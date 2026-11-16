@@ -17,7 +17,8 @@ func TestRupiah(t *testing.T) {
 func TestRateLimiter(t *testing.T) {
 	r := newRateLimiter(2, time.Minute)
 	now := time.Now()
-	if !r.Allow(1, now) || !r.Allow(1, now) || r.Allow(1, now) {
+	first, second, third := r.Allow(1, now), r.Allow(1, now), r.Allow(1, now)
+	if !first || !second || third {
 		t.Fatal("third message within one window must be rejected")
 	}
 	if !r.Allow(2, now) {

@@ -75,7 +75,7 @@ func parseNumber(num, suffix string, hasRp bool) (value int64, ambiguous, ok boo
 
 	groups := strings.FieldsFunc(num, func(r rune) bool { return r == '.' || r == ',' })
 	if len(groups) > 1 {
-		if isThousandsGrouping(groups) && !(suffix != "" && len(groups) == 2) {
+		if isThousandsGrouping(groups) && (suffix == "" || len(groups) != 2) {
 			intPart = strings.Join(groups, "")
 		} else if len(groups) == 2 && suffix != "" {
 			intPart, fracPart = groups[0], groups[1]

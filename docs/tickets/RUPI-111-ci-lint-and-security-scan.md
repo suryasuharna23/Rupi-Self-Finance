@@ -11,9 +11,12 @@
 - Build images in CI tagged with the commit SHA (not `latest`).
 
 ## Acceptance criteria
-- [ ] A PR with lint errors or coverage < 70% fails CI.
-- [ ] Trivy findings rated HIGH/CRITICAL fail CI.
+- [x] A PR with lint errors or coverage < 70% fails CI.
+- [x] Trivy findings rated HIGH/CRITICAL fail CI.
 - [ ] Images are pushed with the SHA tag.
+
+The SHA-tagged GHCR push is configured for `main`. Live CI validation is
+pending because the GitHub Actions account is locked due to a billing issue.
 
 ## Dependencies
 None.

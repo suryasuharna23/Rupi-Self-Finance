@@ -92,7 +92,7 @@ func buildTransaction(seg string, amounts []Amount, occurredAt time.Time) Parsed
 
 func parseCorrection(text string, amounts []Amount, recent []RecentTransaction, now time.Time) Result {
 	var correction Correction
-	target := text
+	var target string
 	switch {
 	case categoryEditRe.MatchString(text):
 		m := categoryEditRe.FindStringSubmatchIndex(text)

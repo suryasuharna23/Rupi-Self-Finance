@@ -24,7 +24,9 @@ eval:
 	go run ./cmd/eval -v
 
 lint:
-	gofmt -l . && go vet ./...
+	test -z "$$(gofmt -l .)"
+	go vet ./...
+	golangci-lint run ./...
 
 build:
 	go build -o bin/rupi ./cmd/rupi
