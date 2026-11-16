@@ -88,6 +88,40 @@ func TestParseRulesCorrection(t *testing.T) {
 	}
 }
 
+func TestParseRulesCorrectionsByField(t *testing.T) {
+	now := time.Date(2026, time.November, 16, 14, 0, 0, 0, time.FixedZone("WIB", 7*3600))
+	recent := []RecentTransaction{{ID: "tx-bakso", Description: "bakso"}, {ID: "tx-bensin", Description: "bensin"}}
+	for _, tc := range []struct{ text, id, field, value string }{
+		{"yang bensin tadi masuk transportasi", "tx-bensin", "category", "Transportasi"},
+		{"yang bakso tadi deskripsinya jadi soto", "tx-bakso", "description", "soto"},
+		{"yang bakso tadi kemarin", "tx-bakso", "occurred_at", "2026-11-15"},
+		{"yang bakso tadi tanggal 15", "tx-bakso", "occurred_at", "2026-11-15"},
+	} {
+		t.Run(tc.text, func(t *testing.T) {
+			res, ok := ParseRules(Request{Text: tc.text, ReceivedAt: now, Location: now.Location(), Context: recent})
+			if !ok || res.Kind != KindCorrection || res.Correction == nil {
+				t.Fatalf("result = %+v, handled %v", res, ok)
+			}
+			c := res.Correction
+			if c.TransactionID != tc.id || c.Field != tc.field {
+				t.Errorf("correction = %+v", c)
+			}
+			var value string
+			switch c.Field {
+			case "category":
+				value = c.NewCategory
+			case "description":
+				value = c.NewDescription
+			case "occurred_at":
+				value = c.NewDate.Format("2006-01-02")
+			}
+			if value != tc.value {
+				t.Errorf("value = %q, want %q", value, tc.value)
+			}
+		})
+	}
+}
+
 func TestResolveTime(t *testing.T) {
 	cases := map[string]time.Time{
 		"kemarin lusa":  time.Date(2026, 10, 28, 12, 0, 0, 0, jakarta),

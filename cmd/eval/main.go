@@ -22,9 +22,19 @@ type expectedTx struct {
 }
 
 type example struct {
-	Text         string       `json:"text"`
-	Kind         string       `json:"kind"`
-	Transactions []expectedTx `json:"transactions"`
+	Text         string                     `json:"text"`
+	Kind         string                     `json:"kind"`
+	Transactions []expectedTx               `json:"transactions"`
+	Context      []parser.RecentTransaction `json:"context"`
+	Correction   *expectedCorrection        `json:"correction"`
+}
+
+type expectedCorrection struct {
+	Field       string `json:"field"`
+	Amount      int64  `json:"amount"`
+	Category    string `json:"category"`
+	Description string `json:"description"`
+	DaysAgo     int    `json:"days_ago"`
 }
 
 var kindNames = map[parser.Kind]string{
@@ -50,7 +60,7 @@ func main() {
 	now := time.Now().In(time.FixedZone("WIB", 7*3600))
 	var correct, txTotal, txCorrect, catCorrect, ruleHandled int
 	for _, ex := range examples {
-		res, ok := parser.ParseRules(parser.Request{Text: ex.Text, Location: now.Location(), ReceivedAt: now})
+		res, ok := parser.ParseRules(parser.Request{Text: ex.Text, Location: now.Location(), ReceivedAt: now, Context: ex.Context})
 		if ok {
 			ruleHandled++
 		}
@@ -60,6 +70,14 @@ func main() {
 			continue
 		}
 		allOK := len(res.Transactions) == len(ex.Transactions)
+		if ex.Correction != nil {
+			c := res.Correction
+			want := ex.Correction
+			if c == nil || c.Field != want.Field || (want.Amount != 0 && c.NewAmount != want.Amount) || (want.Category != "" && c.NewCategory != want.Category) || (want.Description != "" && c.NewDescription != want.Description) || (want.Field == "occurred_at" && c.NewDate.Format("2006-01-02") != now.AddDate(0, 0, -want.DaysAgo).Format("2006-01-02")) {
+				allOK = false
+				report(*verbose, ex.Text, "correction %+v, expected %+v", c, want)
+			}
+		}
 		for i, want := range ex.Transactions {
 			txTotal++
 			if i >= len(res.Transactions) {

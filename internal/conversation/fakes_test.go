@@ -144,6 +144,55 @@ func (f *fakeTxs) UpdateAmount(_ context.Context, userID, txID string, amount in
 	return transaction.Transaction{}, transaction.ErrNotFound
 }
 
+func (f *fakeTxs) UpdateCategory(_ context.Context, userID, txID, category string) (transaction.Transaction, error) {
+	for _, t := range f.live(userID) {
+		if t.ID == txID {
+			t.Category = category
+			return t.Transaction, nil
+		}
+	}
+	return transaction.Transaction{}, transaction.ErrNotFound
+}
+
+func (f *fakeTxs) UpdateDescription(_ context.Context, userID, txID, description string) (transaction.Transaction, error) {
+	for _, t := range f.live(userID) {
+		if t.ID == txID {
+			t.Description = description
+			return t.Transaction, nil
+		}
+	}
+	return transaction.Transaction{}, transaction.ErrNotFound
+}
+
+func (f *fakeTxs) UpdateDate(_ context.Context, userID, txID string, date time.Time) (transaction.Transaction, error) {
+	for _, t := range f.live(userID) {
+		if t.ID == txID {
+			t.OccurredAt = date
+			return t.Transaction, nil
+		}
+	}
+	return transaction.Transaction{}, transaction.ErrNotFound
+}
+
+func (f *fakeTxs) FindByMessage(_ context.Context, userID, messageID string) ([]transaction.Transaction, error) {
+	var out []transaction.Transaction
+	for _, t := range f.live(userID) {
+		if t.messageID == messageID {
+			out = append(out, t.Transaction)
+		}
+	}
+	return out, nil
+}
+
+func (f *fakeTxs) FindByID(_ context.Context, userID, txID string) (transaction.Transaction, error) {
+	for _, t := range f.live(userID) {
+		if t.ID == txID {
+			return t.Transaction, nil
+		}
+	}
+	return transaction.Transaction{}, transaction.ErrNotFound
+}
+
 func (f *fakeTxs) DeleteByMessage(_ context.Context, userID, msgID string) (int64, error) {
 	if f.deleteMsgErr != nil {
 		return 0, f.deleteMsgErr

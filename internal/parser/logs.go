@@ -55,6 +55,11 @@ func (p *Parser) writeLog(ctx context.Context, req Request, res Result, source s
 	for i := range logged.Transactions {
 		logged.Transactions[i].Description = Redact(logged.Transactions[i].Description)
 	}
+	if res.Correction != nil {
+		copy := *res.Correction
+		copy.NewDescription = Redact(copy.NewDescription)
+		logged.Correction = &copy
+	}
 	err := p.logs.WriteLog(ctx, LogEntry{
 		UserHash:     HashUserID(req.UserID),
 		TextRedacted: Redact(req.Text),

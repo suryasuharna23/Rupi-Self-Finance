@@ -6,6 +6,9 @@
 {"text":"makan siang","kind":"clarification"}
 {"text":"bulan ini habis berapa buat makan?","kind":"query"}
 {"text":"halo rupi","kind":"small_talk"}
+{"text":"yang bensin tadi masuk transportasi","kind":"correction","context":[{"ID":"tx-bensin","Description":"bensin"}],"correction":{"field":"category","category":"Transportasi"}}
+{"text":"yang bakso tadi deskripsinya jadi soto","kind":"correction","context":[{"ID":"tx-bakso","Description":"bakso"}],"correction":{"field":"description","description":"soto"}}
+{"text":"yang bakso tadi kemarin","kind":"correction","context":[{"ID":"tx-bakso","Description":"bakso"}],"correction":{"field":"occurred_at","days_ago":1}}
 {"text":"bayar kos 750.000","kind":"transactions","transactions":[{"type":"EXPENSE","amount":750000,"category":"Kos & Utilitas"}]}
 {"text":"beli pulsa 25k","kind":"transactions","transactions":[{"type":"EXPENSE","amount":25000,"category":"Pulsa & Internet"}]}
 {"text":"gajian freelance 2jt","kind":"transactions","transactions":[{"type":"INCOME","amount":2000000,"category":"Gaji/Freelance"}]}

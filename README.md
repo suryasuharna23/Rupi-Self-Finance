@@ -70,6 +70,8 @@ requirements document; add real sentences to `testdata/eval/dataset.jsonl`.
 | `/start`                             | Sign up and onboarding                   |
 | `beli bakso 15rb`                    | Record a transaction                     |
 | `yang bakso tadi 18rb`               | Correct an amount                        |
+| `yang bensin tadi masuk transportasi` | Correct a category                      |
+| `yang bakso tadi kemarin`             | Correct a date                          |
 | `/undo`, `batalin yang terakhir`     | Undo the latest transaction (≤ 24 hours) |
 | `bulan ini habis berapa buat makan?` | Ask for a total                          |
 | `/ringkas`                           | Summary for today, this week, this month |

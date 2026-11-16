@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"log/slog"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -50,6 +51,11 @@ type Users interface {
 type Transactions interface {
 	Create(ctx context.Context, userID, sourceMessageID string, source parser.Source, txs []parser.ParsedTransaction) ([]transaction.Transaction, error)
 	UpdateAmount(ctx context.Context, userID, txID string, amount int64) (transaction.Transaction, error)
+	UpdateCategory(ctx context.Context, userID, txID, category string) (transaction.Transaction, error)
+	UpdateDescription(ctx context.Context, userID, txID, description string) (transaction.Transaction, error)
+	UpdateDate(ctx context.Context, userID, txID string, date time.Time) (transaction.Transaction, error)
+	FindByMessage(ctx context.Context, userID, messageID string) ([]transaction.Transaction, error)
+	FindByID(ctx context.Context, userID, txID string) (transaction.Transaction, error)
 	DeleteByMessage(ctx context.Context, userID, sourceMessageID string) (int64, error)
 	DeleteLast(ctx context.Context, userID string) (transaction.Transaction, error)
 	FindRecent(ctx context.Context, userID string, limit int) ([]parser.RecentTransaction, error)
@@ -146,6 +152,8 @@ func (s *Service) HandleMessage(ctx context.Context, in Incoming) (replies []Rep
 	sess := s.sessions.Get(u.ID, now)
 
 	switch {
+	case sess.editField != "" && !strings.HasPrefix(msg, "/"):
+		return s.finishEdit(ctx, u, sess, msg, now)
 	case sess.awaitingName && !strings.HasPrefix(msg, "/"):
 		return s.finishOnboarding(ctx, u, msg, now)
 	case sess.awaitingBalance && !strings.HasPrefix(msg, "/"):
@@ -305,14 +313,84 @@ func (s *Service) answerQuery(ctx context.Context, u user.User, q parser.ReportQ
 }
 
 func (s *Service) correct(ctx context.Context, u user.User, c parser.Correction) ([]Reply, error) {
-	t, err := s.txs.UpdateAmount(ctx, u.ID, c.TransactionID, c.NewAmount)
+	var t transaction.Transaction
+	var err error
+	switch c.Field {
+	case "", "amount":
+		t, err = s.txs.UpdateAmount(ctx, u.ID, c.TransactionID, c.NewAmount)
+	case "category":
+		t, err = s.txs.UpdateCategory(ctx, u.ID, c.TransactionID, c.NewCategory)
+	case "description":
+		t, err = s.txs.UpdateDescription(ctx, u.ID, c.TransactionID, c.NewDescription)
+	case "occurred_at":
+		t, err = s.txs.UpdateDate(ctx, u.ID, c.TransactionID, c.NewDate)
+	default:
+		return text("Jenis koreksi tidak dikenal."), nil
+	}
+	if errors.Is(err, transaction.ErrNotFound) {
+		return text("Transaksinya tidak ketemu, mungkin sudah dihapus."), nil
+	}
+	if errors.Is(err, transaction.ErrInvalidCategory) {
+		return text("Kategori itu tidak tersedia untuk transaksi ini."), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	switch c.Field {
+	case "category":
+		return text(fmt.Sprintf("Diubah: %s masuk %s.", orDash(t.Description), t.Category)), nil
+	case "description":
+		return text(fmt.Sprintf("Deskripsi diubah jadi %s.", t.Description)), nil
+	case "occurred_at":
+		return text(fmt.Sprintf("Tanggal %s diubah ke %s.", orDash(t.Description), t.OccurredAt.Format("2 Jan 2006"))), nil
+	default:
+		return text(fmt.Sprintf("Diubah: %s jadi %s.", orDash(t.Description), Rupiah(t.Amount))), nil
+	}
+}
+
+func (s *Service) editMenu(ctx context.Context, u user.User, txID string, now time.Time) ([]Reply, error) {
+	t, err := s.txs.FindByID(ctx, u.ID, txID)
 	if errors.Is(err, transaction.ErrNotFound) {
 		return text("Transaksinya tidak ketemu, mungkin sudah dihapus."), nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	return text(fmt.Sprintf("Diubah: %s jadi %s.", orDash(t.Description), Rupiah(t.Amount))), nil
+	s.sessions.Update(u.ID, now, func(st *session) { st.editTxID = txID; st.editType = int(t.Type); st.editField = "" })
+	return []Reply{{Text: "Ubah " + orDash(t.Description) + ":", Buttons: [][]Button{
+		{{Text: "Nominal", Data: "editfield:amount:" + txID}, {Text: "Kategori", Data: "editfield:category:" + txID}},
+		{{Text: "Tanggal", Data: "editfield:occurred_at:" + txID}, {Text: "Deskripsi", Data: "editfield:description:" + txID}},
+	}}}, nil
+}
+
+func (s *Service) finishEdit(ctx context.Context, u user.User, st session, msg string, now time.Time) ([]Reply, error) {
+	c := parser.Correction{TransactionID: st.editTxID, Field: st.editField}
+	switch st.editField {
+	case "amount":
+		amounts := parser.FindAmounts(msg)
+		if len(amounts) != 1 || amounts[0].Ambiguous || strings.TrimSpace(msg[:amounts[0].Start]+msg[amounts[0].End:]) != "" {
+			return text("Tulis nominal dengan jelas, misalnya 18rb."), nil
+		}
+		c.NewAmount = amounts[0].Value
+	case "description":
+		if len([]rune(msg)) == 0 || len([]rune(msg)) > 200 {
+			return text("Deskripsi harus 1–200 karakter."), nil
+		}
+		c.NewDescription = msg
+	case "occurred_at":
+		date, rest := parser.ResolveTime(msg, now)
+		if rest == msg || strings.TrimSpace(rest) != "" {
+			return text("Tulis tanggal, misalnya kemarin atau tanggal 15."), nil
+		}
+		c.NewDate = date
+	default:
+		return text("Pilih field dari tombol Ubah dulu."), nil
+	}
+	replies, err := s.correct(ctx, u, c)
+	if err == nil {
+		s.sessions.Update(u.ID, now, func(st *session) { st.editField = "" })
+	}
+	return replies, err
 }
 
 func (s *Service) undoLast(ctx context.Context, u user.User) ([]Reply, error) {
@@ -378,7 +456,65 @@ func (s *Service) handleCallback(ctx context.Context, u user.User, data string, 
 		}
 		return text(fmt.Sprintf("%d transaksi dibatalkan.", n)), nil
 	case "ubah":
-		return text("Ketik koreksinya, misalnya \"yang bakso tadi 18rb\"."), nil
+		txs, err := s.txs.FindByMessage(ctx, u.ID, arg)
+		if err != nil {
+			return nil, err
+		}
+		if len(txs) == 0 {
+			return text("Transaksinya tidak ketemu, mungkin sudah dihapus."), nil
+		}
+		if len(txs) == 1 {
+			return s.editMenu(ctx, u, txs[0].ID, now)
+		}
+		buttons := make([][]Button, 0, len(txs))
+		for _, t := range txs {
+			buttons = append(buttons, []Button{{Text: orDash(t.Description) + " " + Rupiah(t.Amount), Data: "pilihubah:" + t.ID}})
+		}
+		return []Reply{{Text: "Pilih transaksi yang mau diubah:", Buttons: buttons}}, nil
+	case "pilihubah":
+		return s.editMenu(ctx, u, arg, now)
+	case "editfield":
+		field, txID, ok := strings.Cut(arg, ":")
+		st := s.sessions.Get(u.ID, now)
+		if !ok || st.editTxID != txID {
+			return text("Buka lagi tombol Ubah untuk memilih transaksi."), nil
+		}
+		if field == "category" {
+			categories := parser.ExpenseCategories
+			if st.editType == int(parser.TypeIncome) {
+				categories = parser.IncomeCategories
+			}
+			buttons := make([][]Button, 0, len(categories))
+			for i, category := range categories {
+				buttons = append(buttons, []Button{{Text: category, Data: fmt.Sprintf("editcat:%s:%d", txID, i)}})
+			}
+			return []Reply{{Text: "Pilih kategori baru:", Buttons: buttons}}, nil
+		}
+		if field != "amount" && field != "description" && field != "occurred_at" {
+			return nil, nil
+		}
+		s.sessions.Update(u.ID, now, func(st *session) { st.editField = field })
+		prompt := map[string]string{"amount": "Tulis nominal baru, misalnya 18rb.", "description": "Tulis deskripsi baru.", "occurred_at": "Tulis tanggal baru, misalnya kemarin atau tanggal 15."}
+		return text(prompt[field]), nil
+	case "editcat":
+		txID, index, ok := strings.Cut(arg, ":")
+		st := s.sessions.Get(u.ID, now)
+		if !ok || st.editTxID != txID {
+			return text("Buka lagi tombol Ubah untuk memilih transaksi."), nil
+		}
+		categories := parser.ExpenseCategories
+		if st.editType == int(parser.TypeIncome) {
+			categories = parser.IncomeCategories
+		}
+		i, err := strconv.Atoi(index)
+		if err != nil || i < 0 || i >= len(categories) {
+			return nil, nil
+		}
+		replies, err := s.correct(ctx, u, parser.Correction{TransactionID: txID, Field: "category", NewCategory: categories[i]})
+		if err == nil {
+			s.sessions.Update(u.ID, now, func(st *session) { st.editField = "" })
+		}
+		return replies, err
 	case "hapusakun":
 		if arg != "ya" {
 			return text("Oke, akunmu tidak dihapus."), nil

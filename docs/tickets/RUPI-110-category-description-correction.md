@@ -14,9 +14,9 @@ a text hint.
 - Every change is recorded in `transaction_edits` along with the field name.
 
 ## Acceptance criteria
-- [ ] Category, description, and date can be corrected both via sentences and via buttons.
-- [ ] There is a per-field audit trail.
-- [ ] New example correction sentences are added to the evaluation dataset.
+- [x] Category, description, and date can be corrected both via sentences and via buttons.
+- [x] There is a per-field audit trail.
+- [x] New example correction sentences are added to the evaluation dataset.
 
 ## Dependencies
 RUPI-101.

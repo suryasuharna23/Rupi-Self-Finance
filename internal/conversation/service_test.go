@@ -455,6 +455,45 @@ func TestSavedTransactionsHaveButtons(t *testing.T) {
 	}
 }
 
+func TestEditButtonsCorrectEveryField(t *testing.T) {
+	h := newHarness(t)
+	h.parser.result = expenseResult(15000, "bakso", "Makanan & Minuman", 0.95)
+	in := h.incoming("beli bakso 15rb")
+	h.handle(in)
+	menu := h.tap("ubah:" + in.MessageID)
+	if len(menu) != 1 || len(menu[0].Buttons) != 2 || len(menu[0].Buttons[0]) != 2 {
+		t.Fatalf("edit menu = %+v", menu)
+	}
+	id := h.txs.live(h.dinaID())[0].ID
+	assertContains(t, h.tap("editfield:category:"+id), "Pilih kategori baru")
+	assertContains(t, h.tap("editcat:"+id+":1"), "Transportasi")
+	assertContains(t, h.tap("editfield:description:"+id), "deskripsi baru")
+	assertContains(t, h.send("soto"), "Deskripsi diubah jadi soto")
+	assertContains(t, h.tap("editfield:occurred_at:"+id), "tanggal baru")
+	assertContains(t, h.send("kemarin"), "Tanggal soto diubah")
+	assertContains(t, h.tap("editfield:amount:"+id), "nominal baru")
+	assertContains(t, h.send("18rb"), "Rp18.000")
+	tx := h.txs.live(h.dinaID())[0]
+	if tx.Category != "Transportasi" || tx.Description != "soto" || tx.Amount != 18000 || tx.OccurredAt.Day() != 30 {
+		t.Fatalf("edited tx = %+v", tx)
+	}
+}
+
+func TestEditButtonChoosesTransactionFromMultiMessage(t *testing.T) {
+	h := newHarness(t)
+	h.parser.result = parser.Result{Kind: parser.KindTransactions, Source: parser.SourceRule, Transactions: []parser.ParsedTransaction{
+		{Type: parser.TypeExpense, Amount: 15000, Description: "bakso", Category: "Makanan & Minuman", Confidence: 0.95},
+		{Type: parser.TypeExpense, Amount: 5000, Description: "teh", Category: "Makanan & Minuman", Confidence: 0.95},
+	}}
+	in := h.incoming("bakso 15rb sama teh 5rb")
+	h.handle(in)
+	choices := h.tap("ubah:" + in.MessageID)
+	if len(choices) != 1 || len(choices[0].Buttons) != 2 {
+		t.Fatalf("choices = %+v", choices)
+	}
+	assertContains(t, h.tap(choices[0].Buttons[1][0].Data), "Ubah teh")
+}
+
 func TestParserGetsRecentTransactionsAsContext(t *testing.T) {
 	h := newHarness(t)
 	h.parser.result = expenseResult(15000, "bakso", "Makanan & Minuman", 0.95)
@@ -487,7 +526,7 @@ func TestCallbacks(t *testing.T) {
 	})
 
 	t.Run("edit", func(t *testing.T) {
-		assertContains(t, newHarness(t).tap("ubah:1"), "Ketik koreksinya")
+		assertContains(t, newHarness(t).tap("ubah:1"), "tidak ketemu")
 	})
 
 	t.Run("keep account", func(t *testing.T) {

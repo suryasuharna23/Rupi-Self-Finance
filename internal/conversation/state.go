@@ -13,6 +13,9 @@ type session struct {
 	awaitingBalance bool
 	onboardingName  string
 	onboardingZone  string
+	editTxID        string
+	editType        int
+	editField       string
 	pendingText     string // message waiting for an answer to "Berapa nominalnya?"
 	expiresAt       time.Time
 }

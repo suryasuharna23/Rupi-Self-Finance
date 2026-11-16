@@ -13,6 +13,8 @@ var (
 	spacesRe           = regexp.MustCompile(`\s+`)
 	correctionRe       = regexp.MustCompile(`(?i)^\s*yang\s+`)
 	correctionFillerRe = regexp.MustCompile(`(?i)\b(yang|tadi|harusnya|seharusnya|jadi|diganti|ganti|ubah)\b`)
+	categoryEditRe     = regexp.MustCompile(`(?i)\b(?:masuk|kategori(?:nya)?)\s+(.+)$`)
+	descriptionEditRe  = regexp.MustCompile(`(?i)\b(?:deskripsi(?:nya)?|namanya)\s+(?:jadi|ke)\s+(.+)$`)
 )
 
 var (
@@ -30,8 +32,8 @@ func ParseRules(req Request) (Result, bool) {
 	switch {
 	case containsAny(text, queryWords):
 		return Result{Kind: KindQuery, Query: buildQuery(text, now), Source: SourceRule}, true
-	case correctionRe.MatchString(text) && len(amounts) == 1:
-		return parseCorrection(text, amounts[0], req.Context), true
+	case correctionRe.MatchString(text):
+		return parseCorrection(text, amounts, req.Context, now), true
 	case len(amounts) == 0 && smallTalkRe.MatchString(text):
 		return Result{Kind: KindSmallTalk, Source: SourceRule}, true
 	case len(amounts) == 0 && (containsAny(text, expenseVerbs) || IsIncome(text)):
@@ -88,17 +90,55 @@ func buildTransaction(seg string, amounts []Amount, occurredAt time.Time) Parsed
 	}
 }
 
-func parseCorrection(text string, a Amount, recent []RecentTransaction) Result {
-	words := strings.Fields(strings.ToLower(correctionFillerRe.ReplaceAllString(text[:a.Start]+" "+text[a.End:], " ")))
+func parseCorrection(text string, amounts []Amount, recent []RecentTransaction, now time.Time) Result {
+	var correction Correction
+	target := text
+	switch {
+	case categoryEditRe.MatchString(text):
+		m := categoryEditRe.FindStringSubmatchIndex(text)
+		target = text[:m[0]]
+		value := strings.TrimSpace(text[m[2]:m[3]])
+		for _, category := range append(append([]string{}, ExpenseCategories...), IncomeCategories...) {
+			if strings.EqualFold(category, value) {
+				correction.Field, correction.NewCategory = "category", category
+				break
+			}
+		}
+		if correction.Field == "" {
+			return clarify("Kategori tidak dikenal. Pilih kategori dari tombol Ubah.")
+		}
+	case descriptionEditRe.MatchString(text):
+		m := descriptionEditRe.FindStringSubmatchIndex(text)
+		target = text[:m[0]]
+		value := strings.TrimSpace(text[m[2]:m[3]])
+		if value == "" || len([]rune(value)) > 200 {
+			return clarify("Deskripsi harus 1–200 karakter.")
+		}
+		correction.Field, correction.NewDescription = "description", value
+	case strings.Contains(strings.ToLower(text), "kemarin") || strings.Contains(strings.ToLower(text), "tanggalnya") || strings.Contains(strings.ToLower(text), "tanggal "):
+		date, rest := ResolveTime(text, now)
+		if rest == text {
+			return clarify("Tanggalnya kapan? Contoh: kemarin atau tanggal 15.")
+		}
+		target = strings.ReplaceAll(rest, "tanggalnya", "")
+		correction.Field, correction.NewDate = "occurred_at", date
+	case len(amounts) == 1:
+		a := amounts[0]
+		if a.Ambiguous {
+			return clarify("Tulis nominal dengan satuan, misalnya 18rb.")
+		}
+		target = text[:a.Start] + " " + text[a.End:]
+		correction.Field, correction.NewAmount = "amount", a.Value
+	default:
+		return clarify("Apa yang mau diubah? Nominal, kategori, deskripsi, atau tanggal?")
+	}
+	words := strings.Fields(strings.ToLower(correctionFillerRe.ReplaceAllString(target, " ")))
 	for _, tx := range recent { // recent is ordered newest first
 		desc := strings.ToLower(tx.Description)
 		for _, w := range words {
 			if len(w) >= 3 && strings.Contains(desc, w) {
-				return Result{
-					Kind:       KindCorrection,
-					Correction: &Correction{TransactionID: tx.ID, NewAmount: a.Value},
-					Source:     SourceRule,
-				}
+				correction.TransactionID = tx.ID
+				return Result{Kind: KindCorrection, Correction: &correction, Source: SourceRule}
 			}
 		}
 	}

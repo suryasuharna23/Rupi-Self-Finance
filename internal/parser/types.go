@@ -95,8 +95,12 @@ type ReportQuery struct {
 }
 
 type Correction struct {
-	TransactionID string
-	NewAmount     int64
+	TransactionID  string
+	Field          string // amount, category, description, occurred_at
+	NewAmount      int64
+	NewCategory    string
+	NewDescription string
+	NewDate        time.Time
 }
 
 type Request struct {

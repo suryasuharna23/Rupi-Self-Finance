@@ -86,6 +86,20 @@ func TestLoggedResultIsRedactedButReturnedResultIsNot(t *testing.T) {
 	}
 }
 
+func TestCorrectionDescriptionIsRedactedInParserLog(t *testing.T) {
+	sink := &fakeSink{}
+	res := New(nil).WithLogs(sink).Parse(context.Background(), Request{
+		UserID: "u", Text: "yang bakso tadi deskripsinya jadi transfer ke Budi", Location: jakarta, ReceivedAt: testNow,
+		Context: []RecentTransaction{{ID: "tx-1", Description: "bakso"}},
+	})
+	if res.Kind != KindCorrection || res.Correction.NewDescription != "transfer ke Budi" {
+		t.Fatalf("returned correction = %+v", res)
+	}
+	if got := sink.entries[0].Result.Correction.NewDescription; got != "transfer ke <name>" {
+		t.Errorf("logged correction description = %q", got)
+	}
+}
+
 func TestLogWriteFailureDoesNotBreakParsing(t *testing.T) {
 	p := New(nil).WithLogs(&fakeSink{err: errors.New("db down")})
 	res := p.Parse(context.Background(), Request{UserID: "u", Text: "beli bakso 15rb", Location: jakarta, ReceivedAt: testNow})

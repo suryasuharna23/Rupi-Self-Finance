@@ -138,6 +138,61 @@ func TestUpdateAmountWritesAuditTrail(t *testing.T) {
 	}
 }
 
+func TestUpdateOtherFieldsWriteAuditTrail(t *testing.T) {
+	ctx := context.Background()
+	db := storagetest.DB(t)
+	store := transaction.NewStore(db)
+	owner, other := storagetest.NewUser(t), storagetest.NewUser(t)
+	txs, err := store.Create(ctx, owner, "edit-m1", parser.SourceRule, []parser.ParsedTransaction{expense(15000, "bakso", "Makanan & Minuman")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := txs[0].ID
+	if _, err := store.UpdateCategory(ctx, other, id, "Transportasi"); !errors.Is(err, transaction.ErrNotFound) {
+		t.Fatalf("other user edit: %v", err)
+	}
+	if _, err := store.UpdateCategory(ctx, owner, id, "Uang Saku"); !errors.Is(err, transaction.ErrInvalidCategory) {
+		t.Fatalf("wrong category type: %v", err)
+	}
+	if _, err := store.UpdateCategory(ctx, owner, id, "Transportasi"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.UpdateDescription(ctx, owner, id, "soto"); err != nil {
+		t.Fatal(err)
+	}
+	date := time.Date(2026, time.November, 15, 12, 0, 0, 0, time.FixedZone("WIB", 7*3600))
+	if _, err := store.UpdateDate(ctx, owner, id, date); err != nil {
+		t.Fatal(err)
+	}
+	got, err := store.FindByID(ctx, owner, id)
+	if err != nil || got.Category != "Transportasi" || got.Description != "soto" || !got.OccurredAt.Equal(date) {
+		t.Fatalf("stored transaction = %+v, %v", got, err)
+	}
+	byMessage, err := store.FindByMessage(ctx, owner, "edit-m1")
+	if err != nil || len(byMessage) != 1 || byMessage[0].ID != id {
+		t.Fatalf("FindByMessage = %+v, %v", byMessage, err)
+	}
+	rows, err := db.Query(ctx, `SELECT field, old_value, new_value FROM transaction_svc.transaction_edits WHERE transaction_id = $1 ORDER BY edited_at, id`, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var edits [][3]string
+	for rows.Next() {
+		var e [3]string
+		if err := rows.Scan(&e[0], &e[1], &e[2]); err != nil {
+			t.Fatal(err)
+		}
+		edits = append(edits, e)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if len(edits) != 3 || edits[0] != [3]string{"category", "Makanan & Minuman", "Transportasi"} || edits[1] != [3]string{"description", "bakso", "soto"} || edits[2][0] != "occurred_at" {
+		t.Fatalf("edits = %+v", edits)
+	}
+}
+
 func TestDeleteLastRespectsUndoWindow(t *testing.T) {
 	ctx := context.Background()
 	db := storagetest.DB(t)
