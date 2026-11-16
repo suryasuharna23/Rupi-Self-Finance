@@ -64,6 +64,17 @@ func (f *fakeUsers) CompleteOnboarding(_ context.Context, userID, name string) e
 	return nil
 }
 
+func (f *fakeUsers) SetTimezone(_ context.Context, userID, timezone string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, u := range f.byTG {
+		if u.ID == userID {
+			u.Timezone = timezone
+		}
+	}
+	return nil
+}
+
 func (f *fakeUsers) Delete(_ context.Context, userID string) error {
 	if f.deleteErr != nil {
 		return f.deleteErr

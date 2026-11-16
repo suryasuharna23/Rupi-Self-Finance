@@ -8,9 +8,13 @@ import (
 // session holds the ongoing conversation context. Phase 1 keeps it in
 // process memory; Phase 2 moves it to Redis (key conv:<user_id>).
 type session struct {
-	awaitingName bool
-	pendingText  string // message waiting for an answer to "Berapa nominalnya?"
-	expiresAt    time.Time
+	awaitingName    bool
+	awaitingZone    bool
+	awaitingBalance bool
+	onboardingName  string
+	onboardingZone  string
+	pendingText     string // message waiting for an answer to "Berapa nominalnya?"
+	expiresAt       time.Time
 }
 
 type sessionStore struct {

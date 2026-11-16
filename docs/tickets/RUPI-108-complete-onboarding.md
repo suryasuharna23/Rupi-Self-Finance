@@ -15,9 +15,9 @@ there is no opening balance yet.
 - A `/zonawaktu` command to change the time zone after onboarding.
 
 ## Acceptance criteria
-- [ ] A WITA user who logs "kemarin" gets yesterday's date according to WITA.
-- [ ] The opening balance can be skipped without creating a transaction.
-- [ ] `/zonawaktu` updates `user_svc.users.timezone`.
+- [x] A WITA user who logs "kemarin" gets yesterday's date according to WITA.
+- [x] The opening balance can be skipped without creating a transaction.
+- [x] `/zonawaktu` updates `user_svc.users.timezone`.
 
 ## Dependencies
 RUPI-101.

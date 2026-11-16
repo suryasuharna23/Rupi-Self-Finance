@@ -65,9 +65,18 @@ func run() error {
 		}
 		slog.Info("purged old parser logs", "rows", n)
 	})
+	users := user.NewStore(db)
+	go runDaily(ctx, func(ctx context.Context) {
+		n, err := users.PurgeDeleted(ctx, time.Now().Add(-30*24*time.Hour))
+		if err != nil {
+			slog.Error("purge deleted accounts failed", "err", err)
+			return
+		}
+		slog.Info("purged deleted accounts", "rows", n)
+	})
 
 	svc := conversation.NewService(
-		user.NewStore(db),
+		users,
 		transaction.NewStore(db),
 		report.NewStore(db),
 		conversation.NewIdempotencyStore(db),

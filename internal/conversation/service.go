@@ -43,6 +43,7 @@ type Reply struct {
 type Users interface {
 	GetOrCreate(ctx context.Context, telegramID int64) (user.User, bool, error)
 	CompleteOnboarding(ctx context.Context, userID, displayName string) error
+	SetTimezone(ctx context.Context, userID, timezone string) error
 	Delete(ctx context.Context, userID string) error
 }
 
@@ -102,6 +103,7 @@ const helpText = "Cara pakai Rupi:\n" +
 	"• Batalkan: /undo atau \"batalin yang terakhir\"\n" +
 	"• Tanya: \"bulan ini habis berapa buat makan?\"\n" +
 	"• Ringkasan: /ringkas\n" +
+	"• Zona waktu: /zonawaktu\n" +
 	"• Hapus akun: /hapusakun"
 
 // HandleMessage processes one incoming message. The same message delivered
@@ -137,7 +139,7 @@ func (s *Service) HandleMessage(ctx context.Context, in Incoming) (replies []Rep
 	now := in.ReceivedAt.In(loc)
 
 	if in.CallbackData != "" {
-		return s.handleCallback(ctx, u, in.CallbackData)
+		return s.handleCallback(ctx, u, in.CallbackData, now, in.MessageID)
 	}
 
 	msg := strings.TrimSpace(in.Text)
@@ -146,12 +148,18 @@ func (s *Service) HandleMessage(ctx context.Context, in Incoming) (replies []Rep
 	switch {
 	case sess.awaitingName && !strings.HasPrefix(msg, "/"):
 		return s.finishOnboarding(ctx, u, msg, now)
+	case sess.awaitingBalance && !strings.HasPrefix(msg, "/"):
+		return s.finishBalance(ctx, u, sess, msg, now, in.MessageID)
+	case sess.awaitingZone && !strings.HasPrefix(msg, "/"):
+		return timezonePrompt("Pilih WIB, WITA, atau WIT lewat tombol:"), nil
 	case created || !u.Onboarded || msg == "/start":
 		if u.Onboarded {
 			return text(fmt.Sprintf("Halo lagi, %s! %s", u.DisplayName, helpText)), nil
 		}
-		s.sessions.Update(u.ID, now, func(st *session) { st.awaitingName = true })
+		s.sessions.Update(u.ID, now, func(st *session) { *st = session{awaitingName: true} })
 		return []Reply{{Text: "Halo! Aku Rupi, asisten catat keuanganmu.\n\n" + privacyNotice}, {Text: "Mau dipanggil siapa?"}}, nil
+	case msg == "/zonawaktu":
+		return timezonePrompt("Pilih zona waktumu:"), nil
 	case msg == "/bantuan" || msg == "/help":
 		return text(helpText), nil
 	case msg == "/ringkas":
@@ -199,11 +207,59 @@ func (s *Service) finishOnboarding(ctx context.Context, u user.User, name string
 	if name == "" || len([]rune(name)) > 50 {
 		return text("Nama panggilannya 1–50 karakter ya. Mau dipanggil siapa?"), nil
 	}
-	if err := s.users.CompleteOnboarding(ctx, u.ID, name); err != nil {
+	s.sessions.Update(u.ID, now, func(st *session) {
+		st.awaitingName = false
+		st.awaitingZone = true
+		st.awaitingBalance = false
+		st.onboardingName = name
+	})
+	return timezonePrompt(fmt.Sprintf("Siap, %s! Pilih zona waktumu (WIB sebagai pilihan awal):", name)), nil
+}
+
+func timezonePrompt(message string) []Reply {
+	return []Reply{{Text: message, Buttons: [][]Button{{
+		{Text: "WIB", Data: "zona:WIB"},
+		{Text: "WITA", Data: "zona:WITA"},
+		{Text: "WIT", Data: "zona:WIT"},
+	}}}}
+}
+
+var zones = map[string]string{"WIB": "Asia/Jakarta", "WITA": "Asia/Makassar", "WIT": "Asia/Jayapura"}
+
+func (s *Service) finishBalance(ctx context.Context, u user.User, st session, msg string, now time.Time, messageID string) ([]Reply, error) {
+	var amount int64
+	if strings.EqualFold(msg, "lewati") {
+		amount = 0
+	} else {
+		found := parser.FindAmounts(msg)
+		if len(found) != 1 || found[0].Ambiguous || strings.TrimSpace(msg[found[0].End:]) != "" || strings.TrimSpace(msg[:found[0].Start]) != "" {
+			return text("Tulis saldo awal dengan jelas, misalnya 500rb, atau ketik Lewati."), nil
+		}
+		amount = found[0].Value
+	}
+	if amount > 0 {
+		loc, _ := time.LoadLocation(st.onboardingZone)
+		_, err := s.txs.Create(ctx, u.ID, "saldo-awal:"+messageID, parser.SourceRule, []parser.ParsedTransaction{{
+			Type: parser.TypeIncome, Amount: amount, Description: "Saldo awal", Category: "Lainnya", OccurredAt: now.In(loc), Confidence: 1,
+		}})
+		if err != nil {
+			return nil, err
+		}
+	}
+	if err := s.users.CompleteOnboarding(ctx, u.ID, st.onboardingName); err != nil {
 		return nil, err
 	}
-	s.sessions.Update(u.ID, now, func(st *session) { st.awaitingName = false })
-	return text(fmt.Sprintf("Siap, %s! Zona waktumu WIB.\n\n%s", name, helpText)), nil
+	s.sessions.Delete(u.ID)
+	return text(fmt.Sprintf("Siap, %s! Zona waktumu %s.\n\n%s", st.onboardingName, zoneName(st.onboardingZone), helpText)), nil
+}
+
+func zoneName(location string) string {
+	for name, loc := range zones {
+		if loc == location {
+			return name
+		}
+	}
+	return "WIB"
 }
 
 func (s *Service) saveTransactions(ctx context.Context, u user.User, messageID string, res parser.Result) ([]Reply, error) {
@@ -283,9 +339,35 @@ func (s *Service) summary(ctx context.Context, u user.User, now time.Time) ([]Re
 	return text(strings.TrimSpace(b.String())), nil
 }
 
-func (s *Service) handleCallback(ctx context.Context, u user.User, data string) ([]Reply, error) {
+func (s *Service) handleCallback(ctx context.Context, u user.User, data string, now time.Time, messageID string) ([]Reply, error) {
 	action, arg, _ := strings.Cut(data, ":")
 	switch action {
+	case "zona":
+		location, ok := zones[arg]
+		if !ok {
+			return text("Zona waktu tidak dikenal."), nil
+		}
+		st := s.sessions.Get(u.ID, now)
+		if !u.Onboarded && !st.awaitingZone {
+			return text("Mulai dulu dengan /start."), nil
+		}
+		if err := s.users.SetTimezone(ctx, u.ID, location); err != nil {
+			return nil, err
+		}
+		if st.awaitingZone {
+			s.sessions.Update(u.ID, now, func(st *session) { st.awaitingZone = false; st.awaitingBalance = true; st.onboardingZone = location })
+			return []Reply{{Text: "Saldo awalmu berapa? Tulis nominalnya (misalnya 500rb) atau pilih Lewati.", Buttons: [][]Button{{{Text: "Lewati", Data: "saldo:lewati"}}}}}, nil
+		}
+		return text("Zona waktu diubah ke " + arg + "."), nil
+	case "saldo":
+		if arg != "lewati" {
+			return nil, nil
+		}
+		st := s.sessions.Get(u.ID, now)
+		if !st.awaitingBalance {
+			return text("Mulai dulu dengan /start."), nil
+		}
+		return s.finishBalance(ctx, u, st, "lewati", now, messageID)
 	case "batal":
 		n, err := s.txs.DeleteByMessage(ctx, u.ID, arg)
 		if err != nil {

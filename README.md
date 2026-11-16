@@ -80,5 +80,3 @@ requirements document; add real sentences to `testdata/eval/dataset.jsonl`.
 - LLM implementation: the provider is still an open question in the
   requirements. The `parser.LLM` interface and output validation (SEC-05)
   exist; for now, messages the rules don't understand get a clarifying question.
-- Opening balance during onboarding (optional in FR-02) and changing time zone.
-- Purging soft-deleted accounts after 30 days.

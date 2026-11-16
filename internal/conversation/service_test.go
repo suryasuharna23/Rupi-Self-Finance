@@ -266,12 +266,58 @@ func TestOnboarding(t *testing.T) {
 	}
 
 	assertContains(t, h.handle(msg("  Budi ")), "Siap, Budi!")
+	assertContains(t, h.handle(Incoming{Channel: "telegram", MessageID: "zone-budi", ExternalID: newTG, CallbackData: "zona:WITA", ReceivedAt: h.now}), "Saldo awal")
+	assertContains(t, h.handle(Incoming{Channel: "telegram", MessageID: "skip-budi", ExternalID: newTG, CallbackData: "saldo:lewati", ReceivedAt: h.now}), "Zona waktumu WITA")
 	if u := h.users.byTG[newTG]; !u.Onboarded || u.DisplayName != "Budi" {
 		t.Errorf("user after onboarding = %+v", u)
+	}
+	if h.users.byTG[newTG].Timezone != "Asia/Makassar" || len(h.txs.live(h.users.byTG[newTG].ID)) != 0 {
+		t.Error("skip must save the time zone without creating a transaction")
 	}
 
 	h.parser.result = parser.Result{Kind: parser.KindSmallTalk}
 	assertContains(t, h.handle(msg("halo")), "Halo Budi!")
+}
+
+func TestOpeningBalanceAndTimezoneCommand(t *testing.T) {
+	h := newHarness(t)
+	const tg = 9
+	send := func(message string) []Reply { in := h.incoming(message); in.ExternalID = tg; return h.handle(in) }
+	tap := func(data string) []Reply {
+		in := h.incoming("")
+		in.ExternalID = tg
+		in.CallbackData = data
+		return h.handle(in)
+	}
+	send("/start")
+	send("Ayu")
+	tap("zona:WIT")
+	assertContains(t, send("15rb"), "Zona waktumu WIT")
+	stored := h.txs.live(h.users.byTG[tg].ID)
+	if len(stored) != 1 || stored[0].Amount != 15000 || stored[0].Type != parser.TypeIncome || stored[0].Category != "Lainnya" || stored[0].Description != "Saldo awal" {
+		t.Fatalf("opening balance = %+v", stored)
+	}
+	assertContains(t, send("/zonawaktu"), "Pilih zona")
+	assertContains(t, tap("zona:WIB"), "diubah ke WIB")
+	if h.users.byTG[tg].Timezone != "Asia/Jakarta" {
+		t.Fatal("timezone was not updated")
+	}
+}
+
+func TestWITAYesterdayUsesLocalDate(t *testing.T) {
+	h := newHarness(t)
+	h.users.byTG[dinaTG].Timezone = "Asia/Makassar"
+	h.svc.parser = parser.New(nil)
+	h.now = time.Date(2026, time.November, 15, 16, 29, 0, 0, time.UTC)
+	h.send("beli bakso 15rb kemarin")
+	txs := h.txs.live(h.dinaID())
+	if len(txs) != 1 {
+		t.Fatalf("stored %d transactions, want 1", len(txs))
+	}
+	local := txs[0].OccurredAt.In(time.FixedZone("WITA", 8*3600))
+	if local.Day() != 15 || local.Month() != time.November {
+		t.Errorf("kemarin in WITA = %v, want 15 November", local)
+	}
 }
 
 func TestOnboardingCommandWhileAwaitingNameRestarts(t *testing.T) {
@@ -296,6 +342,13 @@ func TestOnboardingError(t *testing.T) {
 	h.handle(in)
 
 	in = h.incoming("Budi")
+	in.ExternalID = 7
+	h.handle(in)
+	in = h.incoming("")
+	in.ExternalID = 7
+	in.CallbackData = "zona:WIB"
+	h.handle(in)
+	in = h.incoming("lewati")
 	in.ExternalID = 7
 	if _, err := h.svc.HandleMessage(context.Background(), in); !errors.Is(err, errDB) {
 		t.Errorf("err = %v, want %v", err, errDB)

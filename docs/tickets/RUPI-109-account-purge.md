@@ -11,8 +11,8 @@
   parser_logs, budgets).
 
 ## Acceptance criteria
-- [ ] An account deleted 31 days ago is completely gone; one deleted 29 days ago still exists.
-- [ ] An integration test that checks every table owned by the user.
+- [x] An account deleted 31 days ago is completely gone; one deleted 29 days ago still exists.
+- [x] An integration test that checks every table owned by the user.
 
 ## Dependencies
 RUPI-102.
