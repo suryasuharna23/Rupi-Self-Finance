@@ -6,7 +6,9 @@
 
 ## Background
 The Phase 1 gate is ≥ 95% extraction accuracy and ≥ 85% category accuracy on a labeled
-dataset of at least 300 sentences. `testdata/eval/dataset.jsonl` currently contains only 20.
+dataset of at least 300 sentences. `testdata/eval/dataset.jsonl` currently contains
+23 labeled examples, including local-date labels. Evaluation uses a fixed clock
+of 2026-10-30 20:00 WIB so relative dates are reproducible.
 
 ## Scope
 - Collect real sentences from prospective test users (an open question in the requirements document).
@@ -18,9 +20,14 @@ dataset of at least 300 sentences. `testdata/eval/dataset.jsonl` currently conta
 
 ## Acceptance criteria
 - [ ] The dataset has ≥ 300 sentences; each built-in category has ≥ 10 examples.
-- [ ] `go run ./cmd/eval` reports extraction ≥ 95%, category ≥ 85%, rule path ≥ 60%.
-- [ ] The report includes a breakdown per error type.
-- [ ] The dataset contains no personal data (real names, bank account numbers).
+- [x] `go run ./cmd/eval` reports extraction ≥ 95%, category ≥ 85%, rule path ≥ 60% on the current sample.
+- [x] The report includes a breakdown per error type.
+- [x] The current dataset contains no personal data (real names, bank account numbers).
+
+`go run ./cmd/eval -phase1-gate` additionally enforces 300 examples and 10
+examples per built-in category. It currently fails as intended. The remaining
+examples must come from prospective users; the sample's 100% score is not a
+claim that the Phase 1 accuracy gate has been reached.
 
 ## Dependencies
 None. Can be worked on in parallel with other tickets.

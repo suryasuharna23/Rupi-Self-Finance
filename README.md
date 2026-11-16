@@ -77,7 +77,10 @@ On Windows with Docker Desktop, Testcontainers sometimes fails to detect Docker
 
 The Phase 1 gate is ≥ 95% extraction accuracy on a 300-sentence evaluation
 dataset (NFR-03). The dataset currently has 23 examples taken from the
-requirements document; add real sentences to `testdata/eval/dataset.jsonl`.
+requirements document. The evaluator uses a fixed clock (30 Oct 2026, 20:00
+WIB) and checks amount, type, local date, and category separately. Run
+`go run ./cmd/eval -phase1-gate` to enforce the 300-example and category
+coverage requirements. Add real sentences to `testdata/eval/dataset.jsonl`.
 
 ## Bot commands
 

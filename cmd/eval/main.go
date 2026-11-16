@@ -20,6 +20,7 @@ type expectedTx struct {
 	Type     string `json:"type"`
 	Amount   int64  `json:"amount"`
 	Category string `json:"category"`
+	Date     string `json:"date"` // YYYY-MM-DD in the user's local time zone
 }
 
 type example struct {
@@ -46,9 +47,15 @@ var kindNames = map[parser.Kind]string{
 	parser.KindSmallTalk:     "small_talk",
 }
 
+// A fixed clock makes relative-date labels reproducible across CI runs.
+var evaluationNow = time.Date(2026, time.October, 30, 20, 0, 0, 0, time.FixedZone("WIB", 7*3600))
+
 func main() {
 	path := flag.String("dataset", "testdata/eval/dataset.jsonl", "labelled JSONL file")
 	minAccuracy := flag.Float64("min-accuracy", 0.95, "minimum extraction accuracy; exit 1 below it")
+	minCategory := flag.Float64("min-category", 0.85, "minimum category accuracy; exit 1 below it")
+	minRule := flag.Float64("min-rule", 0.60, "minimum rule-path share; exit 1 below it")
+	phase1Gate := flag.Bool("phase1-gate", false, "also require 300 examples and 10 per built-in category")
 	verbose := flag.Bool("v", false, "print every mistake")
 	withLLM := flag.Bool("llm", false, "also use the configured OpenAI fallback (requires OPENAI_API_KEY)")
 	flag.Parse()
@@ -59,7 +66,7 @@ func main() {
 		os.Exit(2)
 	}
 
-	now := time.Now().In(time.FixedZone("WIB", 7*3600))
+	now := evaluationNow
 	var fullParser *parser.Parser
 	if *withLLM {
 		key := os.Getenv("OPENAI_API_KEY")
@@ -69,8 +76,12 @@ func main() {
 		}
 		fullParser = parser.New(parser.NewOpenAI(key, os.Getenv("OPENAI_MODEL"), os.Getenv("OPENAI_API_URL"), nil))
 	}
-	var correct, txTotal, txCorrect, catCorrect, ruleHandled int
+	var correct, txTotal, extracted, amountCorrect, typeCorrect, dateCorrect, catCorrect, ruleHandled int
+	categoryCounts := map[string]int{}
 	for _, ex := range examples {
+		for _, tx := range ex.Transactions {
+			categoryCounts[tx.Type+":"+tx.Category]++
+		}
 		req := parser.Request{Text: ex.Text, Location: now.Location(), ReceivedAt: now, Context: ex.Context}
 		res, ok := parser.ParseRules(req)
 		if ok {
@@ -99,15 +110,35 @@ func main() {
 				continue
 			}
 			got := res.Transactions[i]
-			if got.Amount == want.Amount && got.Type.String() == want.Type {
-				txCorrect++
-			} else {
+			amountOK := got.Amount == want.Amount
+			typeOK := got.Type.String() == want.Type
+			dateOK := got.OccurredAt.In(now.Location()).Format("2006-01-02") == want.Date
+			categoryOK := got.Category == want.Category
+			if amountOK {
+				amountCorrect++
+			}
+			if typeOK {
+				typeCorrect++
+			}
+			if dateOK {
+				dateCorrect++
+			}
+			if categoryOK {
+				catCorrect++
+			}
+			if amountOK && typeOK && dateOK {
+				extracted++
+			}
+			if !amountOK || !typeOK {
 				allOK = false
 				report(*verbose, ex.Text, "tx[%d] %s %d, expected %s %d", i, got.Type, got.Amount, want.Type, want.Amount)
 			}
-			if got.Category == want.Category {
-				catCorrect++
-			} else {
+			if !dateOK {
+				allOK = false
+				report(*verbose, ex.Text, "tx[%d] date %s, expected %s", i, got.OccurredAt.In(now.Location()).Format("2006-01-02"), want.Date)
+			}
+			if !categoryOK {
+				allOK = false
 				report(*verbose, ex.Text, "tx[%d] category %q, expected %q", i, got.Category, want.Category)
 			}
 		}
@@ -117,13 +148,29 @@ func main() {
 	}
 
 	n := len(examples)
-	extraction := ratio(txCorrect, txTotal)
+	coveredCategories := 0
+	for _, category := range parser.ExpenseCategories {
+		if categoryCounts["EXPENSE:"+category] >= 10 {
+			coveredCategories++
+		}
+	}
+	for _, category := range parser.IncomeCategories {
+		if categoryCounts["INCOME:"+category] >= 10 {
+			coveredCategories++
+		}
+	}
+	totalCategories := len(parser.ExpenseCategories) + len(parser.IncomeCategories)
+	extraction := ratio(extracted, txTotal)
 	fmt.Printf("examples            : %d (MVP dataset target: 300)\n", n)
 	fmt.Printf("messages correct    : %d/%d (%.1f%%)\n", correct, n, 100*ratio(correct, n))
-	fmt.Printf("tx extraction       : %d/%d (%.1f%%, target >= 95%%)\n", txCorrect, txTotal, 100*extraction)
+	fmt.Printf("tx extraction       : %d/%d (%.1f%%, target >= 95%%)\n", extracted, txTotal, 100*extraction)
+	fmt.Printf("amount              : %d/%d (%.1f%%)\n", amountCorrect, txTotal, 100*ratio(amountCorrect, txTotal))
+	fmt.Printf("type                : %d/%d (%.1f%%)\n", typeCorrect, txTotal, 100*ratio(typeCorrect, txTotal))
+	fmt.Printf("date                : %d/%d (%.1f%%)\n", dateCorrect, txTotal, 100*ratio(dateCorrect, txTotal))
 	fmt.Printf("category            : %d/%d (%.1f%%, target >= 85%%)\n", catCorrect, txTotal, 100*ratio(catCorrect, txTotal))
 	fmt.Printf("handled by rules    : %d/%d (%.1f%%, target >= 60%%)\n", ruleHandled, n, 100*ratio(ruleHandled, n))
-	if extraction < *minAccuracy {
+	fmt.Printf("category coverage   : %d/%d with >=10 examples\n", coveredCategories, totalCategories)
+	if extraction < *minAccuracy || ratio(catCorrect, txTotal) < *minCategory || ratio(ruleHandled, n) < *minRule || (*phase1Gate && (n < 300 || coveredCategories < totalCategories)) {
 		os.Exit(1)
 	}
 }
@@ -143,6 +190,11 @@ func load(path string) ([]example, error) {
 		var ex example
 		if err := json.Unmarshal(sc.Bytes(), &ex); err != nil {
 			return nil, fmt.Errorf("%s:%d: %w", path, line, err)
+		}
+		for i, tx := range ex.Transactions {
+			if _, err := time.Parse("2006-01-02", tx.Date); err != nil {
+				return nil, fmt.Errorf("%s:%d transaction %d: invalid or missing date %q", path, line, i, tx.Date)
+			}
 		}
 		out = append(out, ex)
 	}
