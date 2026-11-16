@@ -17,6 +17,9 @@ type Config struct {
 	WebhookSecret  string
 	HTTPAddr       string
 	LogLevel       string
+	OpenAIKey      string
+	OpenAIModel    string
+	OpenAIEndpoint string
 }
 
 func Load() (Config, error) {
@@ -29,6 +32,9 @@ func Load() (Config, error) {
 		WebhookSecret:  os.Getenv("TELEGRAM_WEBHOOK_SECRET"),
 		HTTPAddr:       getenv("HTTP_ADDR", ":8080"),
 		LogLevel:       getenv("LOG_LEVEL", "info"),
+		OpenAIKey:      os.Getenv("OPENAI_API_KEY"),
+		OpenAIModel:    getenv("OPENAI_MODEL", "gpt-6-luna"),
+		OpenAIEndpoint: getenv("OPENAI_API_URL", "https://api.openai.com/v1/responses"),
 	}
 	var errs []error
 	if c.DatabaseURL == "" {

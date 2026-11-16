@@ -103,6 +103,9 @@ func TestPurgeDeletedRemovesOwnedDataAfterThirtyDays(t *testing.T) {
 	if _, err := db.Exec(ctx, `INSERT INTO parser_svc.parser_logs (user_id_hash, text_redacted, result, source, latency_ms) VALUES ($1, 'redacted', '{}', 'RULE', 0)`, parser.HashUserID(old)); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := db.Exec(ctx, `INSERT INTO parser_svc.llm_usage (user_id, day, calls) VALUES ($1, CURRENT_DATE, 1)`, old); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := db.Exec(ctx, `UPDATE user_svc.users SET deleted_at = now() - interval '31 days' WHERE id = $1`, old); err != nil {
 		t.Fatal(err)
 	}
@@ -131,6 +134,10 @@ func TestPurgeDeletedRemovesOwnedDataAfterThirtyDays(t *testing.T) {
 	var logs, survivors int
 	if err := db.QueryRow(ctx, `SELECT count(*) FROM parser_svc.parser_logs WHERE user_id_hash = $1`, parser.HashUserID(old)).Scan(&logs); err != nil || logs != 0 {
 		t.Errorf("logs = %d, %v", logs, err)
+	}
+	var usageRows int
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM parser_svc.llm_usage WHERE user_id = $1`, old).Scan(&usageRows); err != nil || usageRows != 0 {
+		t.Errorf("usage rows = %d, %v", usageRows, err)
 	}
 	if err := db.QueryRow(ctx, `SELECT count(*) FROM user_svc.users WHERE id = $1`, recent).Scan(&survivors); err != nil || survivors != 1 {
 		t.Errorf("recent user = %d, %v", survivors, err)

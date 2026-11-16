@@ -18,7 +18,7 @@ later becomes one gRPC service.
 | ------------------------ | ------------------------ | ------------------------------------------------------------ |
 | `internal/telegram`      | Channel Adapter          | Long polling / webhook with `secret_token`                   |
 | `internal/conversation`  | Conversation Service     | Onboarding, clarification, corrections, idempotency, rate limit |
-| `internal/parser`        | Parser Service           | Rules (amounts, time, categories) + LLM interface            |
+| `internal/parser`        | Parser Service           | Rules, optional LLM fallback, and daily usage limits         |
 | `internal/transaction`   | Transaction Service      | Store, correct + audit trail, undo                           |
 | `internal/user`          | User Service             | Profile, time zone, account deletion                         |
 | `internal/report`        | Report Service           | Totals per period/category, `/ringkas`                       |
@@ -34,6 +34,21 @@ Prerequisites: Go 1.27+, Docker, and a bot token from [@BotFather](https://t.me/
 cp .env.example .env        # fill in TELEGRAM_BOT_TOKEN
 make db                     # PostgreSQL 16 via docker compose
 make run                    # runs migrations, then starts long polling
+```
+
+The LLM fallback is optional. Set `OPENAI_API_KEY` in `.env` to enable OpenAI
+Responses with `gpt-6-luna` (override with `OPENAI_MODEL`). Only messages the
+rules cannot parse are sent to the provider. Requests have a 5-second deadline,
+use structured output without tools, and do not ask the provider to store the
+response. Without the key, the bot asks for clarification as before. The
+provider must have API billing enabled for live calls.
+
+Daily per-user LLM calls are capped at 500. View usage with:
+
+```sql
+SELECT day, sum(calls) AS calls, sum(input_tokens) AS input_tokens,
+       sum(output_tokens) AS output_tokens
+FROM parser_svc.llm_usage GROUP BY day ORDER BY day DESC;
 ```
 
 Without `make`, in PowerShell:
@@ -53,6 +68,7 @@ make test         # unit tests
 make integration  # store tests against a throwaway Postgres container (needs Docker)
 make e2e          # full chat flow: real Postgres + fake Telegram
 make eval         # parser accuracy against testdata/eval/dataset.jsonl
+go run ./cmd/eval -llm  # also call the configured LLM for rule misses
 ```
 
 On Windows with Docker Desktop, Testcontainers sometimes fails to detect Docker
@@ -60,7 +76,7 @@ On Windows with Docker Desktop, Testcontainers sometimes fails to detect Docker
 `export DOCKER_HOST=npipe:////./pipe/dockerDesktopLinuxEngine`.
 
 The Phase 1 gate is ≥ 95% extraction accuracy on a 300-sentence evaluation
-dataset (NFR-03). The dataset currently has 20 examples taken from the
+dataset (NFR-03). The dataset currently has 23 examples taken from the
 requirements document; add real sentences to `testdata/eval/dataset.jsonl`.
 
 ## Bot commands
@@ -76,9 +92,3 @@ requirements document; add real sentences to `testdata/eval/dataset.jsonl`.
 | `bulan ini habis berapa buat makan?` | Ask for a total                          |
 | `/ringkas`                           | Summary for today, this week, this month |
 | `/hapusakun`                         | Delete all data                          |
-
-## Not done yet
-
-- LLM implementation: the provider is still an open question in the
-  requirements. The `parser.LLM` interface and output validation (SEC-05)
-  exist; for now, messages the rules don't understand get a clarifying question.

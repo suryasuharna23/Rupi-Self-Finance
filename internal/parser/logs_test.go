@@ -21,12 +21,13 @@ func (f *fakeSink) WriteLog(_ context.Context, e LogEntry) error {
 }
 
 type fakeLLM struct {
-	res Result
-	err error
+	res   Result
+	usage Usage
+	err   error
 }
 
-func (f fakeLLM) Parse(context.Context, string, time.Time, []string) (Result, error) {
-	return f.res, f.err
+func (f fakeLLM) Parse(context.Context, string, time.Time, []string) (Result, Usage, error) {
+	return f.res, f.usage, f.err
 }
 
 func TestParseWritesOneLogPerCall(t *testing.T) {

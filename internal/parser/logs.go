@@ -22,6 +22,7 @@ const (
 	LogSourceLLM       = "LLM"        // the LLM understood the message
 	LogSourceLLMFailed = "LLM_FAILED" // the LLM failed or its output was invalid
 	LogSourceNoLLM     = "NO_LLM"     // the rules failed and no LLM is configured
+	LogSourceLLMLimit  = "LLM_LIMIT"  // daily user limit reached
 )
 
 // LogEntry is one parser_logs row. It never holds the raw message text or
@@ -29,10 +30,10 @@ const (
 type LogEntry struct {
 	UserHash     string
 	TextRedacted string
-	Result       Result // transaction descriptions are redacted too
+	Result       Result // transaction and correction descriptions are redacted too
 	Source       string
 	Latency      time.Duration
-	Tokens       int // filled in once the LLM reports usage (RUPI-106)
+	Tokens       int
 }
 
 type LogSink interface {
@@ -46,7 +47,7 @@ func HashUserID(userID string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func (p *Parser) writeLog(ctx context.Context, req Request, res Result, source string, latency time.Duration) {
+func (p *Parser) writeLog(ctx context.Context, req Request, res Result, source string, latency time.Duration, usage Usage) {
 	if p.logs == nil {
 		return
 	}
@@ -66,6 +67,7 @@ func (p *Parser) writeLog(ctx context.Context, req Request, res Result, source s
 		Result:       logged,
 		Source:       source,
 		Latency:      latency,
+		Tokens:       usage.Total(),
 	})
 	if err != nil {
 		slog.WarnContext(ctx, "write parser log failed", "err", err)

@@ -10,8 +10,8 @@
   (target < Rp50 per active user per month).
 
 ## Acceptance criteria
-- [ ] The 501st call in a day does not call the LLM, and the user gets a follow-up question.
-- [ ] There is a way to view total tokens per day (SQL query or structured log).
+- [x] The 501st call in a day does not call the LLM, and the user gets a follow-up question.
+- [x] There is a way to view total tokens per day (SQL query or structured log).
 
 ## Dependencies
 RUPI-105.

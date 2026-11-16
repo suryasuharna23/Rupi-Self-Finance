@@ -75,13 +75,20 @@ func run() error {
 		slog.Info("purged deleted accounts", "rows", n)
 	})
 
+	var llm parser.LLM
+	if cfg.OpenAIKey != "" {
+		llm = parser.NewOpenAI(cfg.OpenAIKey, cfg.OpenAIModel, cfg.OpenAIEndpoint, nil)
+	}
+	parserService := parser.New(llm).WithLogs(parserLogs)
+	if llm != nil {
+		parserService.WithMeter(parser.NewMeterStore(db))
+	}
 	svc := conversation.NewService(
 		users,
 		transaction.NewStore(db),
 		report.NewStore(db),
 		conversation.NewIdempotencyStore(db),
-		// No LLM yet: messages the rules don't understand get a clarifying question.
-		parser.New(nil).WithLogs(parserLogs),
+		parserService,
 	)
 	tg := telegram.NewClient(cfg.TelegramAPIURL, cfg.TelegramToken)
 	adapter := telegram.NewAdapter(tg, svc)

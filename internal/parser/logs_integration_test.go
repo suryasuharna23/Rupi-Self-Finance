@@ -77,6 +77,37 @@ func TestLogStore(t *testing.T) {
 	}
 }
 
+func TestMeterStoreDailyLimitAndTokens(t *testing.T) {
+	ctx := context.Background()
+	db := storagetest.DB(t)
+	userID := storagetest.NewUser(t)
+	meter := parser.NewMeterStore(db)
+	wib := time.FixedZone("WIB", 7*3600)
+	now := time.Date(2026, 11, 16, 12, 0, 0, 0, wib)
+	for i := 0; i < parser.DailyLLMLimit; i++ {
+		ok, err := meter.Reserve(ctx, userID, now)
+		if err != nil || !ok {
+			t.Fatalf("reserve %d: allowed %v, err %v", i+1, ok, err)
+		}
+	}
+	if ok, err := meter.Reserve(ctx, userID, now); err != nil || ok {
+		t.Fatalf("501st reserve: allowed %v, err %v", ok, err)
+	}
+	if err := meter.Record(ctx, userID, now, parser.Usage{InputTokens: 120, OutputTokens: 30}); err != nil {
+		t.Fatal(err)
+	}
+	var calls, input, output int
+	if err := db.QueryRow(ctx, `SELECT calls, input_tokens, output_tokens FROM parser_svc.llm_usage WHERE user_id = $1 AND day = $2`, userID, "2026-11-16").Scan(&calls, &input, &output); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 500 || input != 120 || output != 30 {
+		t.Errorf("daily usage = %d calls, %d/%d tokens", calls, input, output)
+	}
+	if ok, err := meter.Reserve(ctx, userID, now.AddDate(0, 0, 1)); err != nil || !ok {
+		t.Fatalf("next day reserve: allowed %v, err %v", ok, err)
+	}
+}
+
 func TestLogStoreRetention(t *testing.T) {
 	ctx := context.Background()
 	db := storagetest.DB(t)

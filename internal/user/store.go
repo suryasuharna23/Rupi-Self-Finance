@@ -71,6 +71,9 @@ func (s *Store) PurgeDeleted(ctx context.Context, cutoff time.Time) (int64, erro
 			return err
 		}
 		for _, id := range ids {
+			if _, err := tx.Exec(ctx, `DELETE FROM parser_svc.llm_usage WHERE user_id = $1`, id); err != nil {
+				return err
+			}
 			if _, err := tx.Exec(ctx, `DELETE FROM parser_svc.parser_logs WHERE user_id_hash = $1`, parser.HashUserID(id)); err != nil {
 				return err
 			}

@@ -6,6 +6,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -49,6 +50,7 @@ func main() {
 	path := flag.String("dataset", "testdata/eval/dataset.jsonl", "labelled JSONL file")
 	minAccuracy := flag.Float64("min-accuracy", 0.95, "minimum extraction accuracy; exit 1 below it")
 	verbose := flag.Bool("v", false, "print every mistake")
+	withLLM := flag.Bool("llm", false, "also use the configured OpenAI fallback (requires OPENAI_API_KEY)")
 	flag.Parse()
 
 	examples, err := load(*path)
@@ -58,11 +60,24 @@ func main() {
 	}
 
 	now := time.Now().In(time.FixedZone("WIB", 7*3600))
+	var fullParser *parser.Parser
+	if *withLLM {
+		key := os.Getenv("OPENAI_API_KEY")
+		if key == "" {
+			fmt.Fprintln(os.Stderr, "OPENAI_API_KEY is required with -llm")
+			os.Exit(2)
+		}
+		fullParser = parser.New(parser.NewOpenAI(key, os.Getenv("OPENAI_MODEL"), os.Getenv("OPENAI_API_URL"), nil))
+	}
 	var correct, txTotal, txCorrect, catCorrect, ruleHandled int
 	for _, ex := range examples {
-		res, ok := parser.ParseRules(parser.Request{Text: ex.Text, Location: now.Location(), ReceivedAt: now, Context: ex.Context})
+		req := parser.Request{Text: ex.Text, Location: now.Location(), ReceivedAt: now, Context: ex.Context}
+		res, ok := parser.ParseRules(req)
 		if ok {
 			ruleHandled++
+		}
+		if fullParser != nil {
+			res = fullParser.Parse(context.Background(), req)
 		}
 		if kindNames[res.Kind] != ex.Kind {
 			report(*verbose, ex.Text, "kind %q, expected %q", kindNames[res.Kind], ex.Kind)

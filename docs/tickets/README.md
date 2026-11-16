@@ -4,8 +4,10 @@ These tickets are derived from the [system requirements document (in Indonesian)
 and follow a five-phase roadmap. Each phase starts only after the previous phase's
 gate has been met. Sizes: **S** ≈ 1–2 days, **M** ≈ 3–5 days, **L** ≈ 1–2 weeks.
 
-**Ready to start now** (no dependencies): RUPI-101, RUPI-103, RUPI-104, RUPI-107, RUPI-111.
-RUPI-105 can start once the LLM provider has been chosen.
+**Phase 1 progress:** RUPI-101, 102, 103, 105, 106, 107, 108, 109, and 110
+are implemented. RUPI-111 is implemented locally; GitHub Actions execution is
+pending the account billing lock. RUPI-104 still needs a 300-sentence dataset
+collected from prospective users.
 
 ## Phase 1 · Conversation core (monolith)
 Gate: parser accuracy ≥ 95% on the 300-sentence evaluation dataset (NFR-03).

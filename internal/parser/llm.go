@@ -9,14 +9,15 @@ import (
 )
 
 // LLM is the parser's second layer. Implementations receive only the message
-// text and the category list (SEC-04), and only return structured data: the
-// LLM never writes to the database or performs actions (SEC-06).
-//
-// The LLM provider is still an open question in the requirements document, so
-// there is no concrete implementation yet.
+// text, current time, and category list (SEC-04). It returns structured data
+// and token usage; it never writes to the database or performs actions (SEC-06).
 type LLM interface {
-	Parse(ctx context.Context, text string, now time.Time, categories []string) (Result, error)
+	Parse(ctx context.Context, text string, now time.Time, categories []string) (Result, Usage, error)
 }
+
+type Usage struct{ InputTokens, OutputTokens int }
+
+func (u Usage) Total() int { return u.InputTokens + u.OutputTokens }
 
 var ErrInvalidLLMOutput = errors.New("invalid LLM output")
 
@@ -34,6 +35,9 @@ func Validate(res Result, now time.Time) error {
 			if tx.Type != TypeExpense && tx.Type != TypeIncome {
 				return fmt.Errorf("%w: transaction type %s", ErrInvalidLLMOutput, tx.Type)
 			}
+			if tx.Confidence < 0 || tx.Confidence > 1 || len([]rune(tx.Description)) > 200 {
+				return fmt.Errorf("%w: invalid confidence or description", ErrInvalidLLMOutput)
+			}
 			if tx.OccurredAt.After(now.Add(time.Minute)) || tx.OccurredAt.Before(now.AddDate(-1, 0, 0)) {
 				return fmt.Errorf("%w: implausible date %s", ErrInvalidLLMOutput, tx.OccurredAt)
 			}
@@ -49,7 +53,23 @@ func Validate(res Result, now time.Time) error {
 		if res.Query == nil || !res.Query.Range.Start.Before(res.Query.Range.End) {
 			return fmt.Errorf("%w: incomplete query", ErrInvalidLLMOutput)
 		}
-	case KindClarification, KindSmallTalk:
+		if res.Query.Type != TypeExpense && res.Query.Type != TypeIncome {
+			return fmt.Errorf("%w: invalid query type", ErrInvalidLLMOutput)
+		}
+		valid := ExpenseCategories
+		if res.Query.Type == TypeIncome {
+			valid = IncomeCategories
+		}
+		for _, category := range res.Query.Categories {
+			if !slices.Contains(valid, category) {
+				return fmt.Errorf("%w: query category %q", ErrInvalidLLMOutput, category)
+			}
+		}
+	case KindClarification:
+		if res.Clarification == "" {
+			return fmt.Errorf("%w: empty clarification", ErrInvalidLLMOutput)
+		}
+	case KindSmallTalk:
 	default:
 		// Corrections always go through the rule path because they need a transaction ID.
 		return fmt.Errorf("%w: result kind %d", ErrInvalidLLMOutput, res.Kind)
