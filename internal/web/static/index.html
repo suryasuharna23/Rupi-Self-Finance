@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rupi</title>
+<meta name="description" content="Catat dan lihat keuanganmu dengan Rupi.">
+<meta name="theme-color" content="#1b64be" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<noscript><p class="notice">Rupi di web perlu JavaScript.</p></noscript>
+
+<p id="boot" class="notice" role="status">Memuat…</p>
+
+<main id="login" class="login" hidden>
+  <h1>Rupi</h1>
+  <p class="lead">Catat dan lihat keuanganmu dari browser. Akunnya sama dengan di Telegram.</p>
+  <ol class="steps">
+    <li>Buka bot Rupi di Telegram dan ketik <strong>/web</strong>.</li>
+    <li>Salin kode 8 karakter yang dikirim bot.</li>
+    <li>Masukkan kodenya di sini. Kode berlaku 5 menit dan hanya bisa dipakai sekali.</li>
+  </ol>
+  <form id="login-form" autocomplete="off">
+    <label for="code">Kode dari Telegram</label>
+    <input id="code" name="code" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="ABCD-EFGH" required>
+    <button type="submit" class="primary">Masuk</button>
+    <p id="login-error" class="error" role="alert"></p>
+  </form>
+</main>
+
+<div id="app" class="app" hidden>
+  <header class="top">
+    <h1>Rupi</h1>
+    <span id="who" class="who"></span>
+    <button id="logout" type="button" class="quiet">Keluar</button>
+  </header>
+  <p id="net" class="net" role="status" hidden>Tidak ada koneksi. Data terakhir tetap ditampilkan.</p>
+
+  <section id="view-chat" class="view" aria-labelledby="tab-chat">
+    <div id="log" class="log" role="log" aria-live="polite"></div>
+    <form id="chat-form" class="compose" autocomplete="off">
+      <label for="message" class="sr">Pesan</label>
+      <input id="message" name="message" type="text" maxlength="2000" placeholder="Contoh: bakso 15rb sama es teh goceng" enterkeyhint="send" required>
+      <button type="submit" class="primary" id="send">Kirim</button>
+    </form>
+  </section>
+
+  <section id="view-dash" class="view" aria-labelledby="tab-dash" hidden>
+    <div class="month">
+      <button id="prev" type="button" class="quiet" aria-label="Bulan sebelumnya">‹</button>
+      <h2 id="month-label"></h2>
+      <button id="next" type="button" class="quiet" aria-label="Bulan berikutnya">›</button>
+    </div>
+
+    <div class="tiles">
+      <div class="tile"><span class="tile-label">Pengeluaran</span><span class="tile-value" id="t-expense">–</span></div>
+      <div class="tile"><span class="tile-label">Pemasukan</span><span class="tile-value" id="t-income">–</span></div>
+      <div class="tile"><span class="tile-label">Selisih</span><span class="tile-value" id="t-net">–</span></div>
+    </div>
+
+    <section class="card" aria-labelledby="h-cats">
+      <h3 id="h-cats">Pengeluaran per kategori</h3>
+      <div id="cats" class="cats"></div>
+      <details class="as-table"><summary>Tampilkan sebagai tabel</summary><table id="cats-table"></table></details>
+    </section>
+
+    <section class="card" aria-labelledby="h-days">
+      <h3 id="h-days">Pengeluaran per hari</h3>
+      <div id="days" class="days"></div>
+      <details class="as-table"><summary>Tampilkan sebagai tabel</summary><table id="days-table"></table></details>
+    </section>
+
+    <section class="card" aria-labelledby="h-recent">
+      <h3 id="h-recent">Transaksi terbaru</h3>
+      <ul id="recent" class="recent"></ul>
+    </section>
+
+    <p id="dash-note" class="note" role="status"></p>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Bagian aplikasi">
+    <button id="tab-chat" type="button" role="tab" aria-selected="true" aria-controls="view-chat">Obrolan</button>
+    <button id="tab-dash" type="button" role="tab" aria-selected="false" aria-controls="view-dash">Dasbor</button>
+  </nav>
+</div>
+</body>
+</html>

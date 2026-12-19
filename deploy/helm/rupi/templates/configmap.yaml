@@ -19,6 +19,9 @@ data:
   {{- end }}
   TELEGRAM_MODE: {{ .Values.config.telegramMode | quote }}
   TELEGRAM_WEBHOOK_URL: {{ .Values.config.telegramWebhookUrl | quote }}
+  WEB_APP_URL: {{ .Values.config.webAppUrl | quote }}
+  WEB_INSECURE_COOKIES: {{ .Values.web.insecureCookies | quote }}
+  WEB_TRUST_PROXY: {{ .Values.web.trustProxy | quote }}
   REDIS_ADDR: "redis.{{ .Release.Namespace }}.svc.cluster.local:6379"
   PARSER_SERVICE_ADDR: {{ include "rupi.target" (list . "parser-service") | quote }}
   TRANSACTION_SERVICE_ADDR: {{ include "rupi.target" (list . "transaction-service") | quote }}

@@ -13,7 +13,7 @@ image:
 secrets:
   # Name of a Secret that already exists in the namespace. Required keys:
   #   DATABASE_URL, REPORT_DATABASE_URL, REPORT_DB_PASSWORD, POSTGRES_PASSWORD,
-  #   REDIS_PASSWORD, TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET
+  #   REDIS_PASSWORD, TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, WEB_SESSION_SECRET
   # Optional: OPENAI_API_KEY (without it the parser uses rules only).
   existingSecret: ""
 
@@ -36,6 +36,16 @@ config:
   telegramMode: webhook
   # Public URL Telegram sends webhooks to, for example https://rupi.example.com/telegram/webhook
   telegramWebhookUrl: https://rupi.invalid/telegram/webhook
+  # Where people open the web app. The bot shows it with the /web code.
+  webAppUrl: ""
+
+web:
+  # Allow the login cookie over plain HTTP. Only for a local kind cluster:
+  # anywhere else the cookie must be Secure.
+  insecureCookies: false
+  # Read the client address from X-Forwarded-For. Turn on only behind an ingress
+  # that sets it; the login attempt limit counts per client address.
+  trustProxy: false
 
 # Replicas and resources follow the table in the requirements document. The
 # table's "limit" is applied as the memory limit; requests are the CPU figure
@@ -51,7 +61,13 @@ services:
     replicas: 2
     resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {memory: 256Mi}}
     secretEnv: [DATABASE_URL, REDIS_PASSWORD]
-    env: [REDIS_ADDR, PARSER_SERVICE_ADDR, TRANSACTION_SERVICE_ADDR, USER_SERVICE_ADDR, REPORT_SERVICE_ADDR]
+    env: [REDIS_ADDR, PARSER_SERVICE_ADDR, TRANSACTION_SERVICE_ADDR, USER_SERVICE_ADDR, REPORT_SERVICE_ADDR, WEB_APP_URL]
+  web-adapter:
+    replicas: 2
+    protocol: http
+    resources: {requests: {cpu: 100m, memory: 64Mi}, limits: {memory: 128Mi}}
+    secretEnv: [WEB_SESSION_SECRET, REDIS_PASSWORD]
+    env: [REDIS_ADDR, CONVERSATION_SERVICE_ADDR, USER_SERVICE_ADDR, REPORT_SERVICE_ADDR, HTTP_ADDR, WEB_INSECURE_COOKIES, WEB_TRUST_PROXY]
   parser-service:
     replicas: 2
     resources: {requests: {cpu: 250m, memory: 256Mi}, limits: {memory: 512Mi}}
@@ -98,4 +114,5 @@ fakes:
 ingress:
   enabled: false
   className: nginx
-  host: ""
+  host: ""        # the Telegram webhook
+  webHost: ""     # the web app; leave empty to keep it off the internet

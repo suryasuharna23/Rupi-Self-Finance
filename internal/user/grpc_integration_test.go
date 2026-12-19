@@ -195,3 +195,41 @@ func TestPurgeExpiredUsesErasersNotCrossSchemaSQL(t *testing.T) {
 		t.Errorf("rows after purge: gone=%v kept=%v broken=%v, want false true true", exists(gone), exists(kept), exists(broken))
 	}
 }
+
+// The web app reads the profile on every request and treats NOT_FOUND as
+// "this login is over" (RUPI-501).
+func TestGetUserIsForTheCallerAndNotFoundAfterDelete(t *testing.T) {
+	c, client := startUserServer(t, nil)
+	ctx := context.Background()
+	id := storagetest.NewUser(t)
+	if err := client.CompleteOnboarding(ctx, id, "Budi"); err != nil {
+		t.Fatal(err)
+	}
+	if err := client.SetTimezone(ctx, id, "Asia/Makassar"); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := client.Get(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.ID != id || got.DisplayName != "Budi" || got.Timezone != "Asia/Makassar" || !got.Onboarded {
+		t.Errorf("profile = %+v", got)
+	}
+
+	// Only the user can read their own profile.
+	other := storagetest.NewUser(t)
+	if _, err := c.GetUser(grpcx.WithUserID(ctx, other), &userv1.GetUserRequest{UserId: id}); status.Code(err) != codes.PermissionDenied {
+		t.Errorf("another caller: got %v, want PERMISSION_DENIED", err)
+	}
+	if _, err := c.GetUser(ctx, &userv1.GetUserRequest{UserId: id}); status.Code(err) != codes.Unauthenticated {
+		t.Errorf("no caller: got %v, want UNAUTHENTICATED", err)
+	}
+
+	if err := client.Delete(ctx, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Get(ctx, id); !errors.Is(err, user.ErrNotFound) {
+		t.Errorf("after delete: got %v, want ErrNotFound", err)
+	}
+}

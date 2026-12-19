@@ -386,6 +386,94 @@ func (*DeleteUserResponse) Descriptor() ([]byte, []int) {
 	return file_rupi_user_v1_user_proto_rawDescGZIP(), []int{6}
 }
 
+type GetUserRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"` // must equal the x-user-id of the call
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUserRequest) Reset() {
+	*x = GetUserRequest{}
+	mi := &file_rupi_user_v1_user_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUserRequest) ProtoMessage() {}
+
+func (x *GetUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rupi_user_v1_user_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUserRequest.ProtoReflect.Descriptor instead.
+func (*GetUserRequest) Descriptor() ([]byte, []int) {
+	return file_rupi_user_v1_user_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetUserRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type GetUserResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	User          *User                  `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUserResponse) Reset() {
+	*x = GetUserResponse{}
+	mi := &file_rupi_user_v1_user_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUserResponse) ProtoMessage() {}
+
+func (x *GetUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rupi_user_v1_user_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUserResponse.ProtoReflect.Descriptor instead.
+func (*GetUserResponse) Descriptor() ([]byte, []int) {
+	return file_rupi_user_v1_user_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *GetUserResponse) GetUser() *User {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
 var File_rupi_user_v1_user_proto protoreflect.FileDescriptor
 
 const file_rupi_user_v1_user_proto_rawDesc = "" +
@@ -417,9 +505,14 @@ const file_rupi_user_v1_user_proto_rawDesc = "" +
 	"\x04user\x18\x01 \x01(\v2\x12.rupi.user.v1.UserR\x04user\",\n" +
 	"\x11DeleteUserRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"\x14\n" +
-	"\x12DeleteUserResponse2\x98\x02\n" +
+	"\x12DeleteUserResponse\")\n" +
+	"\x0eGetUserRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"9\n" +
+	"\x0fGetUserResponse\x12&\n" +
+	"\x04user\x18\x01 \x01(\v2\x12.rupi.user.v1.UserR\x04user2\xe0\x02\n" +
 	"\vUserService\x12^\n" +
-	"\x0fGetOrCreateUser\x12$.rupi.user.v1.GetOrCreateUserRequest\x1a%.rupi.user.v1.GetOrCreateUserResponse\x12X\n" +
+	"\x0fGetOrCreateUser\x12$.rupi.user.v1.GetOrCreateUserRequest\x1a%.rupi.user.v1.GetOrCreateUserResponse\x12F\n" +
+	"\aGetUser\x12\x1c.rupi.user.v1.GetUserRequest\x1a\x1d.rupi.user.v1.GetUserResponse\x12X\n" +
 	"\rUpdateProfile\x12\".rupi.user.v1.UpdateProfileRequest\x1a#.rupi.user.v1.UpdateProfileResponse\x12O\n" +
 	"\n" +
 	"DeleteUser\x12\x1f.rupi.user.v1.DeleteUserRequest\x1a .rupi.user.v1.DeleteUserResponseB8Z6github.com/suryasuharna23/rupi/gen/rupi/user/v1;userv1b\x06proto3"
@@ -436,7 +529,7 @@ func file_rupi_user_v1_user_proto_rawDescGZIP() []byte {
 	return file_rupi_user_v1_user_proto_rawDescData
 }
 
-var file_rupi_user_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_rupi_user_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_rupi_user_v1_user_proto_goTypes = []any{
 	(*User)(nil),                    // 0: rupi.user.v1.User
 	(*GetOrCreateUserRequest)(nil),  // 1: rupi.user.v1.GetOrCreateUserRequest
@@ -445,21 +538,26 @@ var file_rupi_user_v1_user_proto_goTypes = []any{
 	(*UpdateProfileResponse)(nil),   // 4: rupi.user.v1.UpdateProfileResponse
 	(*DeleteUserRequest)(nil),       // 5: rupi.user.v1.DeleteUserRequest
 	(*DeleteUserResponse)(nil),      // 6: rupi.user.v1.DeleteUserResponse
+	(*GetUserRequest)(nil),          // 7: rupi.user.v1.GetUserRequest
+	(*GetUserResponse)(nil),         // 8: rupi.user.v1.GetUserResponse
 }
 var file_rupi_user_v1_user_proto_depIdxs = []int32{
 	0, // 0: rupi.user.v1.GetOrCreateUserResponse.user:type_name -> rupi.user.v1.User
 	0, // 1: rupi.user.v1.UpdateProfileResponse.user:type_name -> rupi.user.v1.User
-	1, // 2: rupi.user.v1.UserService.GetOrCreateUser:input_type -> rupi.user.v1.GetOrCreateUserRequest
-	3, // 3: rupi.user.v1.UserService.UpdateProfile:input_type -> rupi.user.v1.UpdateProfileRequest
-	5, // 4: rupi.user.v1.UserService.DeleteUser:input_type -> rupi.user.v1.DeleteUserRequest
-	2, // 5: rupi.user.v1.UserService.GetOrCreateUser:output_type -> rupi.user.v1.GetOrCreateUserResponse
-	4, // 6: rupi.user.v1.UserService.UpdateProfile:output_type -> rupi.user.v1.UpdateProfileResponse
-	6, // 7: rupi.user.v1.UserService.DeleteUser:output_type -> rupi.user.v1.DeleteUserResponse
-	5, // [5:8] is the sub-list for method output_type
-	2, // [2:5] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	0, // 2: rupi.user.v1.GetUserResponse.user:type_name -> rupi.user.v1.User
+	1, // 3: rupi.user.v1.UserService.GetOrCreateUser:input_type -> rupi.user.v1.GetOrCreateUserRequest
+	7, // 4: rupi.user.v1.UserService.GetUser:input_type -> rupi.user.v1.GetUserRequest
+	3, // 5: rupi.user.v1.UserService.UpdateProfile:input_type -> rupi.user.v1.UpdateProfileRequest
+	5, // 6: rupi.user.v1.UserService.DeleteUser:input_type -> rupi.user.v1.DeleteUserRequest
+	2, // 7: rupi.user.v1.UserService.GetOrCreateUser:output_type -> rupi.user.v1.GetOrCreateUserResponse
+	8, // 8: rupi.user.v1.UserService.GetUser:output_type -> rupi.user.v1.GetUserResponse
+	4, // 9: rupi.user.v1.UserService.UpdateProfile:output_type -> rupi.user.v1.UpdateProfileResponse
+	6, // 10: rupi.user.v1.UserService.DeleteUser:output_type -> rupi.user.v1.DeleteUserResponse
+	7, // [7:11] is the sub-list for method output_type
+	3, // [3:7] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_rupi_user_v1_user_proto_init() }
@@ -474,7 +572,7 @@ func file_rupi_user_v1_user_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_rupi_user_v1_user_proto_rawDesc), len(file_rupi_user_v1_user_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

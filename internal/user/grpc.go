@@ -80,6 +80,17 @@ func self(ctx context.Context, userID string) error {
 	return nil
 }
 
+func (s *Server) GetUser(ctx context.Context, in *userv1.GetUserRequest) (*userv1.GetUserResponse, error) {
+	if err := self(ctx, in.GetUserId()); err != nil {
+		return nil, err
+	}
+	u, err := s.store.Get(ctx, in.GetUserId())
+	if err != nil {
+		return nil, grpcx.Error(err, statusRules...)
+	}
+	return &userv1.GetUserResponse{User: toProto(u)}, nil
+}
+
 func (s *Server) UpdateProfile(ctx context.Context, in *userv1.UpdateProfileRequest) (*userv1.UpdateProfileResponse, error) {
 	if err := self(ctx, in.GetUserId()); err != nil {
 		return nil, err
@@ -156,6 +167,7 @@ account:
 func ClientOptions() grpcx.ClientOptions {
 	return grpcx.ClientOptions{Idempotent: []string{
 		userv1.UserService_GetOrCreateUser_FullMethodName,
+		userv1.UserService_GetUser_FullMethodName,
 		userv1.UserService_UpdateProfile_FullMethodName,
 		userv1.UserService_DeleteUser_FullMethodName,
 	}}
@@ -172,6 +184,15 @@ func (c *Client) GetOrCreate(ctx context.Context, telegramID int64) (User, bool,
 		return User{}, false, grpcx.Domain(err, statusRules...)
 	}
 	return fromProto(out.GetUser()), out.GetCreated(), nil
+}
+
+// Get reads the user's own profile. ErrNotFound means the account was deleted.
+func (c *Client) Get(ctx context.Context, userID string) (User, error) {
+	out, err := c.c.GetUser(grpcx.WithUserID(ctx, userID), &userv1.GetUserRequest{UserId: userID})
+	if err != nil {
+		return User{}, grpcx.Domain(err, statusRules...)
+	}
+	return fromProto(out.GetUser()), nil
 }
 
 func (c *Client) update(ctx context.Context, req *userv1.UpdateProfileRequest) error {

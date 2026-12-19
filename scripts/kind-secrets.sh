@@ -9,12 +9,19 @@ set -euo pipefail
 ns="${1:?usage: kind-secrets.sh <namespace>}"
 name="${SECRET_NAME:-rupi-secrets}"
 
+rand() { openssl rand -hex 16; }
+
 if kubectl -n "$ns" get secret "$name" >/dev/null 2>&1; then
-  echo "secret $name already exists in $ns; leaving it unchanged"
+  # A Secret from before the web app lacks its signing key: add only that key.
+  if [[ -z "$(kubectl -n "$ns" get secret "$name" -o jsonpath='{.data.WEB_SESSION_SECRET}')" ]]; then
+    key="$(openssl rand -hex 32 | base64 | tr -d '\n')"
+    kubectl -n "$ns" patch secret "$name" -p "{\"data\":{\"WEB_SESSION_SECRET\":\"$key\"}}" >/dev/null
+    echo "added WEB_SESSION_SECRET to secret $name in $ns"
+  else
+    echo "secret $name already exists in $ns; leaving it unchanged"
+  fi
   exit 0
 fi
-
-rand() { openssl rand -hex 16; }
 pg_password="$(rand)"
 report_password="$(rand)"
 host="postgres.${ns}.svc.cluster.local:5432"
@@ -26,6 +33,7 @@ args=(
   --from-literal=REPORT_DATABASE_URL="postgres://report_svc:${report_password}@${host}/rupi?sslmode=disable"
   --from-literal=REDIS_PASSWORD="$(rand)"
   --from-literal=TELEGRAM_WEBHOOK_SECRET="$(rand)"
+  --from-literal=WEB_SESSION_SECRET="$(openssl rand -hex 32)"
   # A real token comes from @BotFather. The default only works against a fake Telegram.
   --from-literal=TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-000000:kind-placeholder-token}"
 )

@@ -10,6 +10,9 @@ service UserService {
   // GetOrCreateUser is idempotent: the same Telegram id always returns the
   // same user.
   rpc GetOrCreateUser(GetOrCreateUserRequest) returns (GetOrCreateUserResponse);
+  // GetUser reads the caller's own profile. NOT_FOUND means the account was
+  // deleted, which is how the web app notices that a login is no longer valid.
+  rpc GetUser(GetUserRequest) returns (GetUserResponse);
   rpc UpdateProfile(UpdateProfileRequest) returns (UpdateProfileResponse);
   // DeleteUser soft-deletes the account; data is purged after 30 days.
   rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResponse);
@@ -49,3 +52,11 @@ message DeleteUserRequest {
 }
 
 message DeleteUserResponse {}
+
+message GetUserRequest {
+  string user_id = 1; // must equal the x-user-id of the call
+}
+
+message GetUserResponse {
+  User user = 1;
+}
