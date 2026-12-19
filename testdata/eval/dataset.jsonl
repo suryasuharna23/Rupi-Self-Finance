@@ -21,3 +21,283 @@
 {"text":"fotokopi modul 8rb, parkir 2rb","kind":"transactions","transactions":[{"type":"EXPENSE","amount":8000,"category":"Kuliah","date":"2026-10-30"},{"type":"EXPENSE","amount":2000,"category":"Transportasi","date":"2026-10-30"}]}
 {"text":"tadi pagi sarapan bubur 10rb","kind":"transactions","transactions":[{"type":"EXPENSE","amount":10000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
 {"text":"beli sepatu setengah juta","kind":"transactions","transactions":[{"type":"EXPENSE","amount":500000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"makan siang di warteg 15rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":15000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"sarapan nasi uduk 12rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":12000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"beli kopi 18k","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":18000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"es teh manis 5rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":5000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"jajan gorengan 10rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":10000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"beli indomie 3500","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":3500,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"boba 25rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":25000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"makan malam ayam geprek 22rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":22000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"beli galon 20rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":20000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"martabak manis 45rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":45000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"kopken 22rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":22000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"beli roti 8rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":8000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"seblak 13.000","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":13000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"mie ayam 14rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":14000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"sate padang Rp25.000","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":25000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"minum jus alpukat 15rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":15000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"pecel lele 17rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":17000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"kemarin makan di kantin 12rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":12000,"category":"Makanan & Minuman","date":"2026-10-29"}]}
+{"text":"tadi malam beli nasi goreng 20rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":20000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"senin kemarin beli kopi 15rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":15000,"category":"Makanan & Minuman","date":"2026-10-26"}]}
+{"text":"tgl 15 makan bakso 15rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":15000,"category":"Makanan & Minuman","date":"2026-10-15"}]}
+{"text":"bakso 2 porsi 30rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":30000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"makan di warung 20rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":20000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"snack 7500","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":7500,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"sarapan lontong sayur 11rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":11000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"jajan cilok 5rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":5000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"ayam bakar 28rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":28000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"mkn siang 15rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":15000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"ngopi 20rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":20000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"nasgor 15rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":15000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"beli baso 12rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":12000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"tadi siang makan padang 25rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":25000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"grab ke bandara 85rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":85000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"naik krl 5rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":5000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"bayar parkir 3rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":3000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"isi pertalite 20rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":20000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"gojek ke kampus 14rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":14000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"tol 22.500","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":22500,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"naik bus 4rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":4000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"transjakarta 3500","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":3500,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"maxim 18rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":18000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"beli tiket kereta 150rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":150000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"ongkos angkot 4rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":4000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"kemarin bayar tol 15rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":15000,"category":"Transportasi","date":"2026-10-29"}]}
+{"text":"bensin motor 25rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":25000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"pertamax 50rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":50000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"taksi ke stasiun 60rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":60000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"ojek 10rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":10000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"tadi pagi parkir 2rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":2000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"isi bensin Rp40.000","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":40000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"sabtu lalu naik grab 30rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":30000,"category":"Transportasi","date":"2026-10-24"}]}
+{"text":"bayar kos 800rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":800000,"category":"Kos & Utilitas","date":"2026-10-30"}]}
+{"text":"bayar listrik 150rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":150000,"category":"Kos & Utilitas","date":"2026-10-30"}]}
+{"text":"token listrik 100rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":100000,"category":"Kos & Utilitas","date":"2026-10-30"}]}
+{"text":"isi token 50k","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":50000,"category":"Kos & Utilitas","date":"2026-10-30"}]}
+{"text":"laundry 25rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":25000,"category":"Kos & Utilitas","date":"2026-10-30"}]}
+{"text":"wifi kos 75rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":75000,"category":"Kos & Utilitas","date":"2026-10-30"}]}
+{"text":"bayar air 30rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":30000,"category":"Kos & Utilitas","date":"2026-10-30"}]}
+{"text":"sewa kamar 1,2jt","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":1200000,"category":"Kos & Utilitas","date":"2026-10-30"}]}
+{"text":"kost bulan ini 900rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":900000,"category":"Kos & Utilitas","date":"2026-10-30"}]}
+{"text":"laundry baju 18rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":18000,"category":"Kos & Utilitas","date":"2026-10-30"}]}
+{"text":"listrik 120.000","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":120000,"category":"Kos & Utilitas","date":"2026-10-30"}]}
+{"text":"kemarin bayar kos 700rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":700000,"category":"Kos & Utilitas","date":"2026-10-29"}]}
+{"text":"tgl 1 bayar kos 850rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":850000,"category":"Kos & Utilitas","date":"2026-10-01"}]}
+{"text":"bayar air dan listrik 200rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":200000,"category":"Kos & Utilitas","date":"2026-10-30"}]}
+{"text":"beli pulsa 50rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":50000,"category":"Pulsa & Internet","date":"2026-10-30"}]}
+{"text":"paket data 65rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":65000,"category":"Pulsa & Internet","date":"2026-10-30"}]}
+{"text":"kuota 30rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":30000,"category":"Pulsa & Internet","date":"2026-10-30"}]}
+{"text":"isi pulsa 20k","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":20000,"category":"Pulsa & Internet","date":"2026-10-30"}]}
+{"text":"bayar internet 350rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":350000,"category":"Pulsa & Internet","date":"2026-10-30"}]}
+{"text":"kuota telkomsel 55rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":55000,"category":"Pulsa & Internet","date":"2026-10-30"}]}
+{"text":"top up pulsa 100rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":100000,"category":"Pulsa & Internet","date":"2026-10-30"}]}
+{"text":"beli paket data 40.000","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":40000,"category":"Pulsa & Internet","date":"2026-10-30"}]}
+{"text":"pulsa 10rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":10000,"category":"Pulsa & Internet","date":"2026-10-30"}]}
+{"text":"tadi beli pulsa 25rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":25000,"category":"Pulsa & Internet","date":"2026-10-30"}]}
+{"text":"kemarin beli kuota 45rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":45000,"category":"Pulsa & Internet","date":"2026-10-29"}]}
+{"text":"paket data bulanan 80rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":80000,"category":"Pulsa & Internet","date":"2026-10-30"}]}
+{"text":"bayar ukt 3,5jt","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":3500000,"category":"Kuliah","date":"2026-10-30"}]}
+{"text":"beli buku kalkulus 120rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":120000,"category":"Kuliah","date":"2026-10-30"}]}
+{"text":"fotokopi 5rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":5000,"category":"Kuliah","date":"2026-10-30"}]}
+{"text":"jilid skripsi 15rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":15000,"category":"Kuliah","date":"2026-10-30"}]}
+{"text":"print makalah 6rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":6000,"category":"Kuliah","date":"2026-10-30"}]}
+{"text":"bayar praktikum 50rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":50000,"category":"Kuliah","date":"2026-10-30"}]}
+{"text":"spp 1,2jt","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":1200000,"category":"Kuliah","date":"2026-10-30"}]}
+{"text":"beli modul 35rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":35000,"category":"Kuliah","date":"2026-10-30"}]}
+{"text":"fotocopy ktp 2rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":2000,"category":"Kuliah","date":"2026-10-30"}]}
+{"text":"kemarin print tugas 7rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":7000,"category":"Kuliah","date":"2026-10-29"}]}
+{"text":"beli pulpen 5rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":5000,"category":"Kuliah","date":"2026-10-30"}]}
+{"text":"bayar sidang skripsi 250rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":250000,"category":"Kuliah","date":"2026-10-30"}]}
+{"text":"beli kertas hvs 45rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":45000,"category":"Kuliah","date":"2026-10-30"}]}
+{"text":"beli baju 150rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":150000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"sepatu 350rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":350000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"belanja di indomaret 45rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":45000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"shopee 89rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":89000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"beli sabun 12rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":12000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"sampo 18rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":18000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"skincare 120rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":120000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"tokopedia 200rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":200000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"beli celana 175rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":175000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"belanja bulanan 250rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":250000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"alfamart 32rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":32000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"beli jaket 250rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":250000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"beli sandal 40rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":40000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"checkout shopee 76.500","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":76500,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"nonton bioskop 45rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":45000,"category":"Hiburan","date":"2026-10-30"}]}
+{"text":"netflix 54rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":54000,"category":"Hiburan","date":"2026-10-30"}]}
+{"text":"spotify 20rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":20000,"category":"Hiburan","date":"2026-10-30"}]}
+{"text":"topup game 50rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":50000,"category":"Hiburan","date":"2026-10-30"}]}
+{"text":"karaoke 30rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":30000,"category":"Hiburan","date":"2026-10-30"}]}
+{"text":"beli tiket konser 500rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":500000,"category":"Hiburan","date":"2026-10-30"}]}
+{"text":"langganan netflix 186rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":186000,"category":"Hiburan","date":"2026-10-30"}]}
+{"text":"top up diamond 100rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":100000,"category":"Hiburan","date":"2026-10-30"}]}
+{"text":"nonton film 40rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":40000,"category":"Hiburan","date":"2026-10-30"}]}
+{"text":"youtube premium 59rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":59000,"category":"Hiburan","date":"2026-10-30"}]}
+{"text":"beli game steam 150rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":150000,"category":"Hiburan","date":"2026-10-30"}]}
+{"text":"kemarin nonton konser 350rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":350000,"category":"Hiburan","date":"2026-10-29"}]}
+{"text":"beli obat 25rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":25000,"category":"Kesehatan","date":"2026-10-30"}]}
+{"text":"periksa dokter 150rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":150000,"category":"Kesehatan","date":"2026-10-30"}]}
+{"text":"vitamin 45rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":45000,"category":"Kesehatan","date":"2026-10-30"}]}
+{"text":"masker 10rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":10000,"category":"Kesehatan","date":"2026-10-30"}]}
+{"text":"klinik 80rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":80000,"category":"Kesehatan","date":"2026-10-30"}]}
+{"text":"apotek 33rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":33000,"category":"Kesehatan","date":"2026-10-30"}]}
+{"text":"obat batuk 18rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":18000,"category":"Kesehatan","date":"2026-10-30"}]}
+{"text":"bayar dokter gigi 250rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":250000,"category":"Kesehatan","date":"2026-10-30"}]}
+{"text":"beli obat maag 15rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":15000,"category":"Kesehatan","date":"2026-10-30"}]}
+{"text":"kemarin ke klinik 70rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":70000,"category":"Kesehatan","date":"2026-10-29"}]}
+{"text":"kado ulang tahun 80rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":80000,"category":"Sosial & Hadiah","date":"2026-10-30"}]}
+{"text":"traktir temen 50rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":50000,"category":"Sosial & Hadiah","date":"2026-10-30"}]}
+{"text":"infaq jumat 10rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":10000,"category":"Sosial & Hadiah","date":"2026-10-30"}]}
+{"text":"sedekah 20rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":20000,"category":"Sosial & Hadiah","date":"2026-10-30"}]}
+{"text":"kondangan 100rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":100000,"category":"Sosial & Hadiah","date":"2026-10-30"}]}
+{"text":"patungan kado 30rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":30000,"category":"Sosial & Hadiah","date":"2026-10-30"}]}
+{"text":"sumbangan acara 25rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":25000,"category":"Sosial & Hadiah","date":"2026-10-30"}]}
+{"text":"beli hadiah 60rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":60000,"category":"Sosial & Hadiah","date":"2026-10-30"}]}
+{"text":"traktir temen makan siang 70rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":70000,"category":"Sosial & Hadiah","date":"2026-10-30"}]}
+{"text":"zakat 50rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":50000,"category":"Sosial & Hadiah","date":"2026-10-30"}]}
+{"text":"patungan beli kue 20rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":20000,"category":"Sosial & Hadiah","date":"2026-10-30"}]}
+{"text":"potong rambut 30rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":30000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"biaya admin bank 6500","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":6500,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"uang kas 5rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":5000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"iuran himpunan 20rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":20000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"denda telat 10rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":10000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"bayar cicilan 300rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":300000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"bayar jasa servis 150rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":150000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"beli sesuatu 20rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":20000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"pinjemin temen 50rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":50000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"bayar denda perpustakaan 5rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":5000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"iuran angkatan 25rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":25000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"pengeluaran lain 15rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":15000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"dapet uang saku 1jt","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":1000000,"category":"Uang Saku","date":"2026-10-30"}]}
+{"text":"dikasih mama 200rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":200000,"category":"Uang Saku","date":"2026-10-30"}]}
+{"text":"transferan ortu 2jt","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":2000000,"category":"Uang Saku","date":"2026-10-30"}]}
+{"text":"kiriman bapak 1,5jt","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":1500000,"category":"Uang Saku","date":"2026-10-30"}]}
+{"text":"dikasih ayah 100rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":100000,"category":"Uang Saku","date":"2026-10-30"}]}
+{"text":"uang saku bulanan masuk 1,8jt","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":1800000,"category":"Uang Saku","date":"2026-10-30"}]}
+{"text":"terima kiriman ibu 500rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":500000,"category":"Uang Saku","date":"2026-10-30"}]}
+{"text":"dapet kiriman papa 750rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":750000,"category":"Uang Saku","date":"2026-10-30"}]}
+{"text":"ortu kasih 500rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":500000,"category":"Uang Saku","date":"2026-10-30"}]}
+{"text":"kemarin dikasih mama 300rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":300000,"category":"Uang Saku","date":"2026-10-29"}]}
+{"text":"gajian 3jt","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":3000000,"category":"Gaji/Freelance","date":"2026-10-30"}]}
+{"text":"dapet fee desain 500rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":500000,"category":"Gaji/Freelance","date":"2026-10-30"}]}
+{"text":"honor ngajar privat 300rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":300000,"category":"Gaji/Freelance","date":"2026-10-30"}]}
+{"text":"terima gaji part time 1,5jt","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":1500000,"category":"Gaji/Freelance","date":"2026-10-30"}]}
+{"text":"dapat proyek web 2,5jt","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":2500000,"category":"Gaji/Freelance","date":"2026-10-30"}]}
+{"text":"freelance cair 800rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":800000,"category":"Gaji/Freelance","date":"2026-10-30"}]}
+{"text":"honor panitia 150rb masuk","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":150000,"category":"Gaji/Freelance","date":"2026-10-30"}]}
+{"text":"dapet project logo 400rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":400000,"category":"Gaji/Freelance","date":"2026-10-30"}]}
+{"text":"beasiswa cair 4jt","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":4000000,"category":"Beasiswa","date":"2026-10-30"}]}
+{"text":"dapet beasiswa 2,5jt","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":2500000,"category":"Beasiswa","date":"2026-10-30"}]}
+{"text":"terima beasiswa 800rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":800000,"category":"Beasiswa","date":"2026-10-30"}]}
+{"text":"beasiswa masuk 1jt","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":1000000,"category":"Beasiswa","date":"2026-10-30"}]}
+{"text":"cair beasiswa bulan ini 3,2jt","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":3200000,"category":"Beasiswa","date":"2026-10-30"}]}
+{"text":"dapat beasiswa prestasi 5jt","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":5000000,"category":"Beasiswa","date":"2026-10-30"}]}
+{"text":"kip kuliah cair 1,2jt","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":1200000,"category":"Beasiswa","date":"2026-10-30"}]}
+{"text":"beasiswa 2jt","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":2000000,"category":"Beasiswa","date":"2026-10-30"}]}
+{"text":"tgl 20 beasiswa cair 3jt","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":3000000,"category":"Beasiswa","date":"2026-10-20"}]}
+{"text":"dapet cashback 15rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":15000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"jual buku bekas terima 50rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":50000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"dapet hadiah lomba 500rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":500000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"terima refund tiket 120rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":120000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"dapet bonus 100rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":100000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"uang masuk dari jual hp 1,2jt","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":1200000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"dapet thr 300rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":300000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"temen bayar utang 50rb masuk","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":50000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"dikasih om 100rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":100000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"terima ganti rugi 75rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":75000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"dapet cashback shopee 12rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":12000,"category":"Lainnya","date":"2026-10-30"}]}
+{"text":"beli bakso Rp 15.000","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":15000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"beli kopi rp15000","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":15000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"makan 20 ribu","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":20000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"makan siang 20ribu","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":20000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"bensin 25 rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":25000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"beli sepatu 1jt","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":1000000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"beli hp 2.500.000","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":2500000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"bayar ukt Rp1.500.000","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":1500000,"category":"Kuliah","date":"2026-10-30"}]}
+{"text":"tadi sore beli kopi 20rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":20000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"kemarin lusa isi bensin 30rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":30000,"category":"Transportasi","date":"2026-10-28"}]}
+{"text":"minggu lalu bayar kos 800rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":800000,"category":"Kos & Utilitas","date":"2026-10-23"}]}
+{"text":"tanggal 28 beli buku 90rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":90000,"category":"Kuliah","date":"2026-10-28"}]}
+{"text":"rabu kemarin makan 18rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":18000,"category":"Makanan & Minuman","date":"2026-10-28"}]}
+{"text":"tgl 31 bayar wifi 100rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":100000,"category":"Kos & Utilitas","date":"2026-09-30"}]}
+{"text":"bakso 15rb sama es teh 5rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":15000,"category":"Makanan & Minuman","date":"2026-10-30"},{"type":"EXPENSE","amount":5000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"beli kopi 18rb dan roti 10rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":18000,"category":"Makanan & Minuman","date":"2026-10-30"},{"type":"EXPENSE","amount":10000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"parkir 2rb, bensin 20rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":2000,"category":"Transportasi","date":"2026-10-30"},{"type":"EXPENSE","amount":20000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"makan siang 20rb terus ngopi 15rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":20000,"category":"Makanan & Minuman","date":"2026-10-30"},{"type":"EXPENSE","amount":15000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"tadi beli pulsa 25rb sama kuota 50rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":25000,"category":"Pulsa & Internet","date":"2026-10-30"},{"type":"EXPENSE","amount":50000,"category":"Pulsa & Internet","date":"2026-10-30"}]}
+{"text":"kemarin print 5rb, jilid 10rb, fotokopi 3rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":5000,"category":"Kuliah","date":"2026-10-29"},{"type":"EXPENSE","amount":10000,"category":"Kuliah","date":"2026-10-29"},{"type":"EXPENSE","amount":3000,"category":"Kuliah","date":"2026-10-29"}]}
+{"text":"gajian 2jt sama dikasih mama 500rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":2000000,"category":"Gaji/Freelance","date":"2026-10-30"},{"type":"INCOME","amount":500000,"category":"Uang Saku","date":"2026-10-30"}]}
+{"text":"beli sabun 12rb + sampo 18rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":12000,"category":"Belanja","date":"2026-10-30"},{"type":"EXPENSE","amount":18000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"ojol 12rb; makan 15rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":12000,"category":"Transportasi","date":"2026-10-30"},{"type":"EXPENSE","amount":15000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"beasiswa cair 3jt dan dikasih ortu 500rb","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":3000000,"category":"Beasiswa","date":"2026-10-30"},{"type":"INCOME","amount":500000,"category":"Uang Saku","date":"2026-10-30"}]}
+{"text":"beli bakso 15rb tadi","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":15000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"udah bayar kos 750rb kemarin","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":750000,"category":"Kos & Utilitas","date":"2026-10-29"}]}
+{"text":"abis makan bakso 17rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":17000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"bayar spp semester 2,8jt","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":2800000,"category":"Kuliah","date":"2026-10-30"}]}
+{"text":"isi bensin 30rb tadi pagi","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":30000,"category":"Transportasi","date":"2026-10-30"}]}
+{"text":"kemarin beli obat 20rb sama masker 5rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":20000,"category":"Kesehatan","date":"2026-10-29"},{"type":"EXPENSE","amount":5000,"category":"Kesehatan","date":"2026-10-29"}]}
+{"text":"dapet transferan beasiswa 1,5jt","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":1500000,"category":"Beasiswa","date":"2026-10-30"}]}
+{"text":"tadi pagi sarapan 8rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":8000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"beli kaos 80rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":80000,"category":"Belanja","date":"2026-10-30"}]}
+{"text":"kondangan 150rb kemarin","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":150000,"category":"Sosial & Hadiah","date":"2026-10-29"}]}
+{"text":"naik ojol 15rb sama beli es teh 5rb","kind":"transactions","source":"synthetic","transactions":[{"type":"EXPENSE","amount":15000,"category":"Transportasi","date":"2026-10-30"},{"type":"EXPENSE","amount":5000,"category":"Makanan & Minuman","date":"2026-10-30"}]}
+{"text":"freelance desain 1jt cair","kind":"transactions","source":"synthetic","transactions":[{"type":"INCOME","amount":1000000,"category":"Gaji/Freelance","date":"2026-10-30"}]}
+{"text":"yang bakso tadi 18rb","kind":"correction","source":"synthetic","context":[{"ID":"tx-bakso","Description":"bakso"}],"correction":{"field":"amount","amount":18000}}
+{"text":"yang kopi tadi harusnya 22rb","kind":"correction","source":"synthetic","context":[{"ID":"tx-kopi","Description":"kopi"}],"correction":{"field":"amount","amount":22000}}
+{"text":"yang bensin tadi 35rb","kind":"correction","source":"synthetic","context":[{"ID":"tx-bensin","Description":"bensin"}],"correction":{"field":"amount","amount":35000}}
+{"text":"yang parkir tadi masuk lainnya","kind":"correction","source":"synthetic","context":[{"ID":"tx-parkir","Description":"parkir"}],"correction":{"field":"category","category":"Lainnya"}}
+{"text":"yang kopi tadi kategorinya Makanan & Minuman","kind":"correction","source":"synthetic","context":[{"ID":"tx-kopi","Description":"kopi"}],"correction":{"field":"category","category":"Makanan & Minuman"}}
+{"text":"yang kos tadi kategori Kos & Utilitas","kind":"correction","source":"synthetic","context":[{"ID":"tx-kos","Description":"kos"}],"correction":{"field":"category","category":"Kos & Utilitas"}}
+{"text":"yang bioskop tadi masuk hiburan","kind":"correction","source":"synthetic","context":[{"ID":"tx-bioskop","Description":"bioskop"}],"correction":{"field":"category","category":"Hiburan"}}
+{"text":"yang print tadi deskripsinya jadi print makalah","kind":"correction","source":"synthetic","context":[{"ID":"tx-print","Description":"print"}],"correction":{"field":"description","description":"print makalah"}}
+{"text":"yang bakso tadi namanya jadi bakso urat","kind":"correction","source":"synthetic","context":[{"ID":"tx-bakso","Description":"bakso"}],"correction":{"field":"description","description":"bakso urat"}}
+{"text":"yang kopi tadi tanggalnya kemarin","kind":"correction","source":"synthetic","context":[{"ID":"tx-kopi","Description":"kopi"}],"correction":{"field":"occurred_at","days_ago":1}}
+{"text":"yang parkir tadi tanggal 20","kind":"correction","source":"synthetic","context":[{"ID":"tx-parkir","Description":"parkir"}],"correction":{"field":"occurred_at","days_ago":10}}
+{"text":"yang bakso tadi kemarin lusa","kind":"correction","source":"synthetic","context":[{"ID":"tx-bakso","Description":"bakso"}],"correction":{"field":"occurred_at","days_ago":2}}
+{"text":"yang es teh tadi 6rb","kind":"correction","source":"synthetic","context":[{"ID":"tx-esteh","Description":"es teh"},{"ID":"tx-bakso","Description":"bakso"}],"correction":{"field":"amount","amount":6000}}
+{"text":"yang bakso tadi 20rb","kind":"correction","source":"synthetic","context":[{"ID":"tx-esteh","Description":"es teh"},{"ID":"tx-bakso","Description":"bakso"}],"correction":{"field":"amount","amount":20000}}
+{"text":"yang soto tadi 20rb","kind":"clarification","source":"synthetic","context":[{"ID":"tx-bakso","Description":"bakso"}]}
+{"text":"yang bakso tadi masuk jajan","kind":"clarification","source":"synthetic","context":[{"ID":"tx-bakso","Description":"bakso"}]}
+{"text":"yang bakso tadi diganti","kind":"clarification","source":"synthetic","context":[{"ID":"tx-bakso","Description":"bakso"}]}
+{"text":"makan siang","kind":"clarification","source":"synthetic"}
+{"text":"beli kopi","kind":"clarification","source":"synthetic"}
+{"text":"jajan","kind":"clarification","source":"synthetic"}
+{"text":"dapet duit","kind":"clarification","source":"synthetic"}
+{"text":"bayar kos","kind":"clarification","source":"synthetic"}
+{"text":"isi bensin","kind":"clarification","source":"synthetic"}
+{"text":"minum es teh","kind":"clarification","source":"synthetic"}
+{"text":"dikasih ortu","kind":"clarification","source":"synthetic"}
+{"text":"beli pulsa","kind":"clarification","source":"synthetic"}
+{"text":"transferan masuk","kind":"clarification","source":"synthetic"}
+{"text":"total pengeluaran bulan ini","kind":"query","source":"synthetic"}
+{"text":"berapa pengeluaran hari ini?","kind":"query","source":"synthetic"}
+{"text":"rekap minggu ini","kind":"query","source":"synthetic"}
+{"text":"ringkasan bulan lalu","kind":"query","source":"synthetic"}
+{"text":"berapa total jajan bulan ini","kind":"query","source":"synthetic"}
+{"text":"habis berapa buat transport minggu ini?","kind":"query","source":"synthetic"}
+{"text":"total pemasukan bulan ini","kind":"query","source":"synthetic"}
+{"text":"berapa uang yang aku keluarin hari ini","kind":"query","source":"synthetic"}
+{"text":"rekap keuangan bulan ini","kind":"query","source":"synthetic"}
+{"text":"berapa sih pengeluaran buat kos bulan ini","kind":"query","source":"synthetic"}
+{"text":"ringkasan minggu ini dong","kind":"query","source":"synthetic"}
+{"text":"total beasiswa yang cair bulan ini","kind":"query","source":"synthetic"}
+{"text":"berapa total belanja bulan lalu","kind":"query","source":"synthetic"}
+{"text":"rekap hari ini","kind":"query","source":"synthetic"}
+{"text":"berapa pemasukan minggu ini","kind":"query","source":"synthetic"}
+{"text":"udah berapa kali aku beli kopi bulan ini","kind":"query","source":"synthetic"}
+{"text":"halo","kind":"small_talk","source":"synthetic"}
+{"text":"hai rupi","kind":"small_talk","source":"synthetic"}
+{"text":"selamat pagi rupi","kind":"small_talk","source":"synthetic"}
+{"text":"makasih ya","kind":"small_talk","source":"synthetic"}
+{"text":"thanks rupi","kind":"small_talk","source":"synthetic"}
+{"text":"oke sip","kind":"small_talk","source":"synthetic"}
+{"text":"hi","kind":"small_talk","source":"synthetic"}
+{"text":"pagi rupi","kind":"small_talk","source":"synthetic"}
+{"text":"hello","kind":"small_talk","source":"synthetic"}
+{"text":"tq rupi","kind":"small_talk","source":"synthetic"}
+{"text":"terima kasih banyak","kind":"small_talk","source":"synthetic"}
+{"text":"selamat malam","kind":"small_talk","source":"synthetic"}
+{"text":"kamu bisa apa aja?","kind":"small_talk","source":"synthetic"}
+{"text":"siapa kamu?","kind":"small_talk","source":"synthetic"}

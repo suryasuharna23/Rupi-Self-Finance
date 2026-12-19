@@ -6,8 +6,9 @@ gate has been met. Sizes: **S** ≈ 1–2 days, **M** ≈ 3–5 days, **L** ≈ 
 
 **Phase 1 progress:** RUPI-101, 102, 103, 105, 106, 107, 108, 109, and 110
 are implemented. RUPI-111 is implemented locally; GitHub Actions execution is
-pending the account billing lock. RUPI-104 still needs a 300-sentence dataset
-collected from prospective users.
+pending the account billing lock. RUPI-104 has a 303-sentence dataset that passes
+`-phase1-gate`, but 280 sentences are synthetic; real sentences from prospective
+users are still needed.
 
 ## Phase 1 · Conversation core (monolith)
 Gate: parser accuracy ≥ 95% on the 300-sentence evaluation dataset (NFR-03).

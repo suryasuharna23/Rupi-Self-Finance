@@ -24,6 +24,7 @@ type expectedTx struct {
 }
 
 type example struct {
+	Source       string                     `json:"source"` // "synthetic" or empty for the requirements-document seed
 	Text         string                     `json:"text"`
 	Kind         string                     `json:"kind"`
 	Transactions []expectedTx               `json:"transactions"`
@@ -78,7 +79,11 @@ func main() {
 	}
 	var correct, txTotal, extracted, amountCorrect, typeCorrect, dateCorrect, catCorrect, ruleHandled int
 	categoryCounts := map[string]int{}
+	synthetic := 0
 	for _, ex := range examples {
+		if ex.Source == "synthetic" {
+			synthetic++
+		}
 		for _, tx := range ex.Transactions {
 			categoryCounts[tx.Type+":"+tx.Category]++
 		}
@@ -161,7 +166,7 @@ func main() {
 	}
 	totalCategories := len(parser.ExpenseCategories) + len(parser.IncomeCategories)
 	extraction := ratio(extracted, txTotal)
-	fmt.Printf("examples            : %d (MVP dataset target: 300)\n", n)
+	fmt.Printf("examples            : %d (MVP dataset target: 300; %d synthetic, %d from the requirements document)\n", n, synthetic, n-synthetic)
 	fmt.Printf("messages correct    : %d/%d (%.1f%%)\n", correct, n, 100*ratio(correct, n))
 	fmt.Printf("tx extraction       : %d/%d (%.1f%%, target >= 95%%)\n", extracted, txTotal, 100*extraction)
 	fmt.Printf("amount              : %d/%d (%.1f%%)\n", amountCorrect, txTotal, 100*ratio(amountCorrect, txTotal))

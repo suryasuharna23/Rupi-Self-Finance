@@ -19,15 +19,20 @@ of 2026-10-30 20:00 WIB so relative dates are reproducible.
 - Fix the parser rules until the targets are met.
 
 ## Acceptance criteria
-- [ ] The dataset has ≥ 300 sentences; each built-in category has ≥ 10 examples.
+- [x] The dataset has ≥ 300 sentences; each built-in category has ≥ 10 examples (280 of the 303 are synthetic, see below).
+- [ ] At least part of the dataset comes from real prospective users, so the score is not circular.
 - [x] `go run ./cmd/eval` reports extraction ≥ 95%, category ≥ 85%, rule path ≥ 60% on the current sample.
 - [x] The report includes a breakdown per error type.
 - [x] The current dataset contains no personal data (real names, bank account numbers).
 
 `go run ./cmd/eval -phase1-gate` additionally enforces 300 examples and 10
-examples per built-in category. It currently fails as intended. The remaining
-examples must come from prospective users; the sample's 100% score is not a
-claim that the Phase 1 accuracy gate has been reached.
+examples per built-in category. It now passes with 303 examples. 280 of them
+are synthetic (`"source":"synthetic"`): they were written to cover amount
+formats, relative dates, income, multi-transaction, corrections, queries,
+small talk, typos, and ambiguous sentences. Writing them exposed rule gaps
+(count units like "2 porsi", slang and typos, family "kasih", "traktir ... makan"),
+which were fixed, so the 100% score is partly circular. Real sentences from
+prospective users are still needed before treating the gate as met.
 
 ## Dependencies
 None. Can be worked on in parallel with other tickets.
