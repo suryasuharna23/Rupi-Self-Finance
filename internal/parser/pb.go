@@ -64,19 +64,12 @@ func RequestFromProto(in *parserv1.ParseRequest) (Request, error) {
 
 // ResultToProto converts a parse result for the wire.
 func ResultToProto(res Result) *parserv1.ParseResult {
-	out := &parserv1.ParseResult{Source: sourceToProto(res.Source)}
+	out := &parserv1.ParseResult{Source: SourceToProto(res.Source)}
 	switch res.Kind {
 	case KindTransactions:
 		batch := &parserv1.TransactionBatch{}
 		for _, t := range res.Transactions {
-			batch.Transactions = append(batch.Transactions, &parserv1.ParsedTransaction{
-				Type:        parserv1.TransactionType(t.Type),
-				Amount:      t.Amount,
-				Description: t.Description,
-				Category:    t.Category,
-				OccurredAt:  timestamppb.New(t.OccurredAt),
-				Confidence:  float32(t.Confidence),
-			})
+			batch.Transactions = append(batch.Transactions, ParsedTransactionToProto(t))
 		}
 		out.Result = &parserv1.ParseResult_Transactions{Transactions: batch}
 	case KindQuery:
@@ -100,19 +93,12 @@ func ResultFromProto(in *parserv1.ParseResult, loc *time.Location) (Result, erro
 	if loc == nil {
 		loc = time.UTC
 	}
-	res := Result{Source: sourceFromProto(in.GetSource())}
+	res := Result{Source: SourceFromProto(in.GetSource())}
 	switch r := in.GetResult().(type) {
 	case *parserv1.ParseResult_Transactions:
 		res.Kind = KindTransactions
 		for _, t := range r.Transactions.GetTransactions() {
-			res.Transactions = append(res.Transactions, ParsedTransaction{
-				Type:        TransactionType(t.GetType()),
-				Amount:      t.GetAmount(),
-				Description: t.GetDescription(),
-				Category:    t.GetCategory(),
-				OccurredAt:  t.GetOccurredAt().AsTime().In(loc),
-				Confidence:  float64(t.GetConfidence()),
-			})
+			res.Transactions = append(res.Transactions, ParsedTransactionFromProto(t, loc))
 		}
 	case *parserv1.ParseResult_Query:
 		res.Kind = KindQuery
@@ -131,6 +117,28 @@ func ResultFromProto(in *parserv1.ParseResult, loc *time.Location) (Result, erro
 		return Result{}, fmt.Errorf("parse result has no content")
 	}
 	return res, nil
+}
+
+func ParsedTransactionToProto(t ParsedTransaction) *parserv1.ParsedTransaction {
+	return &parserv1.ParsedTransaction{
+		Type:        parserv1.TransactionType(t.Type),
+		Amount:      t.Amount,
+		Description: t.Description,
+		Category:    t.Category,
+		OccurredAt:  timestamppb.New(t.OccurredAt),
+		Confidence:  float32(t.Confidence),
+	}
+}
+
+func ParsedTransactionFromProto(t *parserv1.ParsedTransaction, loc *time.Location) ParsedTransaction {
+	return ParsedTransaction{
+		Type:        TransactionType(t.GetType()),
+		Amount:      t.GetAmount(),
+		Description: t.GetDescription(),
+		Category:    t.GetCategory(),
+		OccurredAt:  t.GetOccurredAt().AsTime().In(loc),
+		Confidence:  float64(t.GetConfidence()),
+	}
 }
 
 func QueryToProto(q ReportQuery) *parserv1.ReportQuery {
@@ -183,7 +191,7 @@ func correctionFromProto(c *parserv1.Correction, loc *time.Location) Correction 
 	return out
 }
 
-func sourceToProto(s Source) parserv1.ParserSource {
+func SourceToProto(s Source) parserv1.ParserSource {
 	switch s {
 	case SourceRule:
 		return parserv1.ParserSource_PARSER_SOURCE_RULE
@@ -193,7 +201,7 @@ func sourceToProto(s Source) parserv1.ParserSource {
 	return parserv1.ParserSource_PARSER_SOURCE_UNSPECIFIED
 }
 
-func sourceFromProto(s parserv1.ParserSource) Source {
+func SourceFromProto(s parserv1.ParserSource) Source {
 	switch s {
 	case parserv1.ParserSource_PARSER_SOURCE_RULE:
 		return SourceRule

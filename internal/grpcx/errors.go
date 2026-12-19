@@ -47,3 +47,22 @@ func Code(err error) codes.Code { return status.Code(err) }
 
 // InvalidArgument is shorthand for a status error the caller caused.
 func InvalidArgument(msg string) error { return status.Error(codes.InvalidArgument, msg) }
+
+// Domain is the client-side inverse of Error: when the status carries a
+// rule's message, it returns the original domain error so callers can use
+// errors.Is. Other errors are returned unchanged.
+func Domain(err error, rules ...Rule) error {
+	st, ok := status.FromError(err)
+	if !ok {
+		return err
+	}
+	for _, r := range rules {
+		if st.Code() == r.Code && st.Message() == r.Target.Error() {
+			return r.Target
+		}
+	}
+	return err
+}
+
+// Unauthenticated is shorthand for a call without a caller identity.
+func Unauthenticated(msg string) error { return status.Error(codes.Unauthenticated, msg) }

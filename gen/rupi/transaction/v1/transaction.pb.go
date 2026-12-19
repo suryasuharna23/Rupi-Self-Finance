@@ -109,7 +109,7 @@ func (x *Transaction) GetOccurredAt() *timestamppb.Timestamp {
 
 type CreateTransactionsRequest struct {
 	state           protoimpl.MessageState  `protogen:"open.v1"`
-	SourceMessageId string                  `protobuf:"bytes,1,opt,name=source_message_id,json=sourceMessageId,proto3" json:"source_message_id,omitempty"` // idempotency key within the user
+	SourceMessageId string                  `protobuf:"bytes,1,opt,name=source_message_id,json=sourceMessageId,proto3" json:"source_message_id,omitempty"` // required; idempotency key within the user
 	Source          v1.ParserSource         `protobuf:"varint,2,opt,name=source,proto3,enum=rupi.parser.v1.ParserSource" json:"source,omitempty"`
 	Transactions    []*v1.ParsedTransaction `protobuf:"bytes,3,rep,name=transactions,proto3" json:"transactions,omitempty"`
 	unknownFields   protoimpl.UnknownFields

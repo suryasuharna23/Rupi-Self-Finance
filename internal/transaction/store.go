@@ -9,7 +9,9 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/suryasuharna23/rupi/internal/parser"
@@ -17,6 +19,9 @@ import (
 
 var ErrNotFound = errors.New("transaction not found")
 var ErrInvalidCategory = errors.New("invalid category for transaction")
+
+// ErrAlreadyExists means transactions for this source message were already stored.
+var ErrAlreadyExists = errors.New("transactions for this message already exist")
 
 // UndoWindow is how far back /undo reaches (FR-15).
 const UndoWindow = 24 * time.Hour
@@ -38,19 +43,23 @@ func NewStore(db *pgxpool.Pool) *Store { return &Store{db: db} }
 func (s *Store) Create(ctx context.Context, userID, sourceMessageID string, source parser.Source, txs []parser.ParsedTransaction) ([]Transaction, error) {
 	out := make([]Transaction, 0, len(txs))
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		for _, p := range txs {
+		for i, p := range txs {
 			var id string
 			err := tx.QueryRow(ctx, `
 				INSERT INTO transaction_svc.transactions
-					(user_id, type, amount, description, category_id, occurred_at, source_message_id, parser_source)
+					(user_id, type, amount, description, category_id, occurred_at, source_message_id, parser_source, position)
 				VALUES ($1, $2, $3, $4, (
 					SELECT id FROM transaction_svc.categories
 					WHERE name = $5 AND type = $2 AND (user_id IS NULL OR user_id = $1)
 					ORDER BY user_id NULLS LAST LIMIT 1
-				), $6, $7, $8)
+				), $6, $7, $8, $9)
 				RETURNING id`,
-				userID, int(p.Type), p.Amount, p.Description, p.Category, p.OccurredAt, sourceMessageID, source.String(),
+				userID, int(p.Type), p.Amount, p.Description, p.Category, p.OccurredAt, sourceMessageID, source.String(), i,
 			).Scan(&id)
+			var pgErr *pgconn.PgError
+			if errors.As(err, &pgErr) && pgErr.Code == pgerrcode.UniqueViolation && pgErr.ConstraintName == "transactions_message_position" {
+				return ErrAlreadyExists
+			}
 			if err != nil {
 				return fmt.Errorf("insert transaction: %w", err)
 			}
@@ -189,6 +198,20 @@ func (s *Store) FindByID(ctx context.Context, userID, txID string) (Transaction,
 		return t, ErrNotFound
 	}
 	return t, err
+}
+
+// Delete soft-deletes one transaction.
+func (s *Store) Delete(ctx context.Context, userID, txID string) error {
+	tag, err := s.db.Exec(ctx, `
+		UPDATE transaction_svc.transactions SET deleted_at = now()
+		WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL`, txID, userID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 // DeleteByMessage deletes the transactions from one message (Batalkan button, FR-13).

@@ -11,8 +11,9 @@ option go_package = "github.com/suryasuharna23/rupi/gen/rupi/transaction/v1;tran
 // from the x-user-id metadata; a request without it is UNAUTHENTICATED.
 service TransactionService {
   // CreateTransactions stores every transaction of one message atomically.
-  // Repeating a source_message_id returns the transactions already stored, so
-  // retries are safe.
+  // source_message_id is the idempotency key: repeating it for the same user
+  // returns ALREADY_EXISTS and stores nothing, so a retried message never
+  // creates duplicates. The call is therefore not retried by clients.
   rpc CreateTransactions(CreateTransactionsRequest) returns (CreateTransactionsResponse);
   // UpdateTransaction changes exactly one field and records an audit entry.
   rpc UpdateTransaction(UpdateTransactionRequest) returns (UpdateTransactionResponse);
@@ -36,7 +37,7 @@ message Transaction {
 }
 
 message CreateTransactionsRequest {
-  string source_message_id = 1; // idempotency key within the user
+  string source_message_id = 1; // required; idempotency key within the user
   rupi.parser.v1.ParserSource source = 2;
   repeated rupi.parser.v1.ParsedTransaction transactions = 3;
 }
