@@ -63,7 +63,10 @@ func run() error {
 		p.WithMeter(meter)
 	}
 
-	srv, health := grpcx.NewServer(grpcx.ServerOptions{Logger: logger})
+	srv, health, err := grpcx.NewServerE(grpcx.ServerOptions{Logger: logger})
+	if err != nil {
+		return err
+	}
 	parser.NewServer(p, parser.Erasers{logs, meter}).Register(srv)
 	return grpcx.Run(ctx, config.Env("GRPC_ADDR", ":9090"), srv, health)
 }

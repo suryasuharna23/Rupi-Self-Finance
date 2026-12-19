@@ -73,7 +73,10 @@ func run() error {
 		slog.Info("purged deleted accounts", "rows", n)
 	})
 
-	srv, health := grpcx.NewServer(grpcx.ServerOptions{Logger: logger})
+	srv, health, err := grpcx.NewServerE(grpcx.ServerOptions{Logger: logger})
+	if err != nil {
+		return err
+	}
 	user.NewServer(store, eraseTransactions).Register(srv)
 	return grpcx.Run(ctx, config.Env("GRPC_ADDR", ":9090"), srv, health)
 }

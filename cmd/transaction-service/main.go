@@ -42,7 +42,10 @@ func run() error {
 	}
 	defer db.Close()
 
-	srv, health := grpcx.NewServer(grpcx.ServerOptions{Logger: logger, RequireUser: []string{transaction.ServiceName}})
+	srv, health, err := grpcx.NewServerE(grpcx.ServerOptions{Logger: logger, RequireUser: []string{transaction.ServiceName}})
+	if err != nil {
+		return err
+	}
 	transaction.NewServer(transaction.NewStore(db)).Register(srv)
 	return grpcx.Run(ctx, config.Env("GRPC_ADDR", ":9090"), srv, health)
 }

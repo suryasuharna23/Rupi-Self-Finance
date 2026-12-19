@@ -7,6 +7,8 @@ pin each long-lived HTTP/2 connection to a single Pod.
 {{- range $name, $svc := .Values.services }}
 {{- $http := eq (default "grpc" $svc.protocol) "http" }}
 {{- $port := ternary $.Values.config.httpPort $.Values.config.grpcPort $http }}
+{{- /* The kubelet's gRPC probe cannot do TLS, so with mTLS on it uses a separate plaintext health port. */}}
+{{- $probePort := ternary $.Values.config.healthPort $port (and (not $http) $.Values.tls.enabled) }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -37,6 +39,7 @@ spec:
         runAsNonRoot: true
         runAsUser: 65532
         runAsGroup: 65532
+        fsGroup: 65532   # lets the service read its certificate files
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: {{ $name }}
@@ -44,7 +47,16 @@ spec:
           imagePullPolicy: {{ $.Values.image.pullPolicy }}
           ports:
             - {name: {{ ternary "http" "grpc" $http }}, containerPort: {{ $port }}}
+            {{- if and (not $http) $.Values.tls.enabled }}
+            - {name: health, containerPort: {{ $probePort }}}
+            {{- end }}
           env:
+            {{- if $.Values.tls.enabled }}
+            - {name: TLS_DIR, value: /etc/rupi/tls}
+            {{- if not $http }}
+            - {name: HEALTH_ADDR, value: ":{{ $probePort }}"}
+            {{- end }}
+            {{- end }}
             - name: LOG_LEVEL
               valueFrom:
                 configMapKeyRef: {name: rupi-config, key: LOG_LEVEL}
@@ -68,6 +80,10 @@ spec:
               valueFrom:
                 secretKeyRef: {name: {{ include "rupi.secretName" $ }}, key: {{ . }}, optional: true}
             {{- end }}
+          {{- if $.Values.tls.enabled }}
+          volumeMounts:
+            - {name: tls, mountPath: /etc/rupi/tls, readOnly: true}
+          {{- end }}
           resources: {{- toYaml $svc.resources | nindent 12 }}
           securityContext: {{- include "rupi.containerSecurity" $ | nindent 12 }}
           # Slow starts (waiting for PostgreSQL on a fresh cluster) get up to
@@ -76,7 +92,7 @@ spec:
             {{- if $http }}
             httpGet: {path: /healthz, port: http}
             {{- else }}
-            grpc: {port: {{ $port }}}
+            grpc: {port: {{ $probePort }}}
             {{- end }}
             periodSeconds: 5
             failureThreshold: 30
@@ -84,7 +100,7 @@ spec:
             {{- if $http }}
             httpGet: {path: /healthz, port: http}
             {{- else }}
-            grpc: {port: {{ $port }}}
+            grpc: {port: {{ $probePort }}}
             {{- end }}
             periodSeconds: 5
             failureThreshold: 3
@@ -92,10 +108,17 @@ spec:
             {{- if $http }}
             httpGet: {path: /healthz, port: http}
             {{- else }}
-            grpc: {port: {{ $port }}}
+            grpc: {port: {{ $probePort }}}
             {{- end }}
             periodSeconds: 10
             failureThreshold: 3
+      {{- if $.Values.tls.enabled }}
+      volumes:
+        - name: tls
+          secret:
+            secretName: {{ $name }}-tls
+            defaultMode: 0440
+      {{- end }}
 ---
 apiVersion: v1
 kind: Service

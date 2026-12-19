@@ -25,7 +25,8 @@ const roundRobinConfig = `{"loadBalancingConfig":[{"round_robin":{}}]}`
 
 // ClientOptions configures Dial.
 type ClientOptions struct {
-	// Credentials secures the connection. Nil means plaintext, for tests and local runs only.
+	// Credentials secures the connection. Nil means mTLS from the directory in
+	// TLS_DIR, or plaintext when that is not set (tests and local runs only).
 	Credentials credentials.TransportCredentials
 	// Idempotent lists full method names ("/pkg.Service/Method") that are safe
 	// to retry. Every other method is attempted exactly once.
@@ -38,6 +39,13 @@ type ClientOptions struct {
 // idempotent RPCs, and client-side round robin load balancing.
 func Dial(target string, o ClientOptions) (*grpc.ClientConn, error) {
 	creds := o.Credentials
+	if creds == nil {
+		tlsCreds, err := clientTLSCredentials()
+		if err != nil {
+			return nil, err
+		}
+		creds = tlsCreds
+	}
 	if creds == nil {
 		creds = insecure.NewCredentials()
 	}

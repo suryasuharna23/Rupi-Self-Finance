@@ -87,7 +87,10 @@ func run() error {
 		parser.NewClient(parserv1.NewParserServiceClient(parserConn)),
 	).WithSessions(conversation.NewRedisSessions(rdb)).WithLimiter(conversation.NewRedisLimiter(rdb))
 
-	srv, health := grpcx.NewServer(grpcx.ServerOptions{Logger: logger})
+	srv, health, err := grpcx.NewServerE(grpcx.ServerOptions{Logger: logger})
+	if err != nil {
+		return err
+	}
 	conversation.NewServer(svc, outbound.New(rdb)).Register(srv)
 	return grpcx.Run(ctx, config.Env("GRPC_ADDR", ":9090"), srv, health)
 }

@@ -58,6 +58,14 @@ Replicas and resources come from the table in the requirements document and live
 - **Pods** run with a read-only root filesystem, no capabilities, `RuntimeDefault`
   seccomp, and no service account token.
 
+## Encrypted calls between services
+Every call between services uses mutual TLS. `scripts/kind-up.sh` installs
+cert-manager, and the chart creates a root CA and one certificate per service
+(`tls.enabled`, on by default). Pods read their certificate from `/etc/rupi/tls`
+and pick up renewed files without a restart. Health probes use a plaintext
+port (9091) that serves only the health status. See
+[ADR 0002](decisions/0002-inter-service-mtls.md).
+
 ## Looking around
 
 ```sh

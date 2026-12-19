@@ -26,10 +26,26 @@ type ServerOptions struct {
 	Extra []grpc.ServerOption
 }
 
-// NewServer returns a gRPC server with metadata propagation, per-RPC
-// structured logs, panic recovery, and the grpc.health.v1 service registered.
-// The returned health server reports SERVING; call SetServingStatus to change it.
+// NewServer is NewServerE for callers that cannot continue without a server,
+// such as tests: it panics if TLS_DIR is set but its files are unusable.
 func NewServer(o ServerOptions) (*grpc.Server, *health.Server) {
+	srv, h, err := NewServerE(o)
+	if err != nil {
+		panic(err)
+	}
+	return srv, h
+}
+
+// NewServerE returns a gRPC server with metadata propagation, per-RPC
+// structured logs, panic recovery, and the grpc.health.v1 service registered.
+// When TLS_DIR is set it requires mutual TLS. The returned health server
+// reports SERVING; call SetServingStatus to change it.
+func NewServerE(o ServerOptions) (*grpc.Server, *health.Server, error) {
+	tlsOpts, err := serverTLSOptions()
+	if err != nil {
+		return nil, nil, err
+	}
+	o.Extra = append(o.Extra, tlsOpts...)
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
@@ -44,7 +60,7 @@ func NewServer(o ServerOptions) (*grpc.Server, *health.Server) {
 	}, o.Extra...)...)
 	h := health.NewServer()
 	healthpb.RegisterHealthServer(srv, h)
-	return srv, h
+	return srv, h, nil
 }
 
 type interceptors struct {

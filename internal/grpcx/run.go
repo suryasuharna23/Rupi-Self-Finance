@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"os"
 	"time"
 
 	"google.golang.org/grpc"
@@ -27,11 +28,31 @@ func Run(ctx context.Context, addr string, srv *grpc.Server, h *health.Server) e
 	return RunListener(ctx, lis, srv, h)
 }
 
+// HealthAddrEnv names the variable holding the address of the plaintext health port.
+const HealthAddrEnv = "HEALTH_ADDR"
+
 // RunListener is Run for an existing listener.
+//
+// When HEALTH_ADDR is set it also serves grpc.health.v1, and nothing else, in
+// plaintext on that address. The kubelet's gRPC probe cannot do TLS, so probes
+// need a port that does not require a certificate. It only reports status.
 func RunListener(ctx context.Context, lis net.Listener, srv *grpc.Server, h *health.Server) error {
 	errCh := make(chan error, 1)
 	go func() { errCh <- srv.Serve(lis) }()
 	slog.Info("grpc server listening", "addr", lis.Addr().String())
+
+	if addr := os.Getenv(HealthAddrEnv); addr != "" && h != nil {
+		hl, err := net.Listen("tcp", addr)
+		if err != nil {
+			srv.Stop()
+			return fmt.Errorf("listen for health checks on %s: %w", addr, err)
+		}
+		hs := grpc.NewServer()
+		healthpb.RegisterHealthServer(hs, h)
+		go hs.Serve(hl)
+		defer hs.Stop()
+		slog.Info("health server listening", "addr", addr)
+	}
 
 	select {
 	case err := <-errCh:

@@ -17,9 +17,18 @@ secrets:
   # Optional: OPENAI_API_KEY (without it the parser uses rules only).
   existingSecret: ""
 
+# Mutual TLS between services, with certificates from cert-manager (RUPI-210).
+# Needs cert-manager installed in the cluster (scripts/kind-up.sh does it).
+tls:
+  enabled: true
+  duration: 2160h      # service certificates: 90 days
+  renewBefore: 720h    # renewed 30 days before they expire
+  caDuration: 87600h   # root CA: 10 years
+
 config:
   logLevel: info
   grpcPort: 9090
+  healthPort: 9091   # plaintext grpc.health.v1 only, for kubelet probes when tls.enabled
   httpPort: 8080
   openaiModel: gpt-6-luna
   openaiApiUrl: https://api.openai.com/v1/responses
