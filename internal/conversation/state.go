@@ -5,8 +5,15 @@ import (
 	"time"
 )
 
-// session holds the ongoing conversation context. Phase 1 keeps it in
-// process memory; Phase 2 moves it to Redis (key conv:<user_id>).
+const (
+	sessionTTL = 30 * time.Minute
+	rateLimit  = 30 // messages per window per user (SEC-07)
+	rateWindow = time.Minute
+)
+
+// session holds the ongoing conversation context. NewService keeps it in
+// process memory; the Conversation Service stores it in Redis (key
+// conv:<user_id>) so replicas share it (see sessions.go).
 type session struct {
 	awaitingName    bool
 	awaitingZone    bool

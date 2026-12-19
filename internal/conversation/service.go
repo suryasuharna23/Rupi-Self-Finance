@@ -59,7 +59,6 @@ type Transactions interface {
 	DeleteByMessage(ctx context.Context, userID, sourceMessageID string) (int64, error)
 	DeleteLast(ctx context.Context, userID string) (transaction.Transaction, error)
 	FindRecent(ctx context.Context, userID string, limit int) ([]parser.RecentTransaction, error)
-	DeleteAllForUser(ctx context.Context, userID string) error
 }
 
 type Reports interface {
@@ -82,15 +81,15 @@ type Service struct {
 	reports  Reports
 	idem     Idempotency
 	parser   Parser
-	sessions *sessionStore
-	limiter  *rateLimiter
+	sessions SessionStore
+	limiter  Limiter
 }
 
 func NewService(users Users, txs Transactions, reports Reports, idem Idempotency, p Parser) *Service {
 	return &Service{
 		users: users, txs: txs, reports: reports, idem: idem, parser: p,
-		sessions: newSessionStore(30 * time.Minute),
-		limiter:  newRateLimiter(30, time.Minute), // SEC-07
+		sessions: memorySessions{newSessionStore(sessionTTL)},
+		limiter:  memoryLimiter{newRateLimiter(rateLimit, rateWindow)}, // SEC-07
 	}
 }
 
@@ -130,7 +129,7 @@ func (s *Service) HandleMessage(ctx context.Context, in Incoming) (replies []Rep
 		}
 	}()
 
-	if !s.limiter.Allow(in.ExternalID, in.ReceivedAt) {
+	if !s.limiter.Allow(ctx, in.ExternalID, in.ReceivedAt) {
 		return text("Pelan-pelan ya, coba lagi sebentar lagi."), nil
 	}
 
@@ -149,7 +148,10 @@ func (s *Service) HandleMessage(ctx context.Context, in Incoming) (replies []Rep
 	}
 
 	msg := strings.TrimSpace(in.Text)
-	sess := s.sessions.Get(u.ID, now)
+	sess, err := s.sessions.Get(ctx, u.ID, now)
+	if err != nil {
+		return nil, err
+	}
 
 	switch {
 	case sess.editField != "" && !strings.HasPrefix(msg, "/"):
@@ -164,7 +166,7 @@ func (s *Service) HandleMessage(ctx context.Context, in Incoming) (replies []Rep
 		if u.Onboarded {
 			return text(fmt.Sprintf("Halo lagi, %s! %s", u.DisplayName, helpText)), nil
 		}
-		s.sessions.Update(u.ID, now, func(st *session) { *st = session{awaitingName: true} })
+		s.updateSession(ctx, u.ID, now, func(st *session) { *st = session{awaitingName: true} })
 		return []Reply{{Text: "Halo! Aku Rupi, asisten catat keuanganmu.\n\n" + privacyNotice}, {Text: "Mau dipanggil siapa?"}}, nil
 	case msg == "/zonawaktu":
 		return timezonePrompt("Pilih zona waktumu:"), nil
@@ -185,7 +187,7 @@ func (s *Service) HandleMessage(ctx context.Context, in Incoming) (replies []Rep
 	if sess.pendingText != "" && len(parser.FindAmounts(msg)) > 0 {
 		msg = sess.pendingText + " " + msg
 	}
-	s.sessions.Update(u.ID, now, func(st *session) { st.pendingText = "" })
+	s.updateSession(ctx, u.ID, now, func(st *session) { st.pendingText = "" })
 
 	recent, err := s.txs.FindRecent(ctx, u.ID, recentContextSize)
 	if err != nil {
@@ -202,11 +204,33 @@ func (s *Service) HandleMessage(ctx context.Context, in Incoming) (replies []Rep
 		return s.correct(ctx, u, *res.Correction)
 	case parser.KindClarification:
 		if res.Clarification == "Berapa nominalnya?" {
-			s.sessions.Update(u.ID, now, func(st *session) { st.pendingText = msg })
+			s.updateSession(ctx, u.ID, now, func(st *session) { st.pendingText = msg })
 		}
 		return text(res.Clarification), nil
 	default:
 		return text(fmt.Sprintf("Halo %s! Ceritakan saja pengeluaranmu, misalnya \"beli bakso 15rb\".", u.DisplayName)), nil
+	}
+}
+
+// WithSessions replaces the in-memory session store, for example with Redis so
+// several replicas share conversation context.
+func (s *Service) WithSessions(store SessionStore) *Service { s.sessions = store; return s }
+
+// WithLimiter replaces the in-memory rate limiter, for example with Redis.
+func (s *Service) WithLimiter(l Limiter) *Service { s.limiter = l; return s }
+
+// updateSession writes conversation context on a best-effort basis: the
+// message was already understood, and a lost write only means the bot asks
+// its question again.
+func (s *Service) updateSession(ctx context.Context, userID string, now time.Time, fn func(*session)) {
+	if err := s.sessions.Update(ctx, userID, now, fn); err != nil {
+		slog.ErrorContext(ctx, "update conversation session failed", "err", err)
+	}
+}
+
+func (s *Service) deleteSession(ctx context.Context, userID string) {
+	if err := s.sessions.Delete(ctx, userID); err != nil {
+		slog.ErrorContext(ctx, "delete conversation session failed", "err", err)
 	}
 }
 
@@ -215,7 +239,7 @@ func (s *Service) finishOnboarding(ctx context.Context, u user.User, name string
 	if name == "" || len([]rune(name)) > 50 {
 		return text("Nama panggilannya 1–50 karakter ya. Mau dipanggil siapa?"), nil
 	}
-	s.sessions.Update(u.ID, now, func(st *session) {
+	s.updateSession(ctx, u.ID, now, func(st *session) {
 		st.awaitingName = false
 		st.awaitingZone = true
 		st.awaitingBalance = false
@@ -257,7 +281,7 @@ func (s *Service) finishBalance(ctx context.Context, u user.User, st session, ms
 	if err := s.users.CompleteOnboarding(ctx, u.ID, st.onboardingName); err != nil {
 		return nil, err
 	}
-	s.sessions.Delete(u.ID)
+	s.deleteSession(ctx, u.ID)
 	return text(fmt.Sprintf("Siap, %s! Zona waktumu %s.\n\n%s", st.onboardingName, zoneName(st.onboardingZone), helpText)), nil
 }
 
@@ -356,7 +380,7 @@ func (s *Service) editMenu(ctx context.Context, u user.User, txID string, now ti
 	if err != nil {
 		return nil, err
 	}
-	s.sessions.Update(u.ID, now, func(st *session) { st.editTxID = txID; st.editType = int(t.Type); st.editField = "" })
+	s.updateSession(ctx, u.ID, now, func(st *session) { st.editTxID = txID; st.editType = int(t.Type); st.editField = "" })
 	return []Reply{{Text: "Ubah " + orDash(t.Description) + ":", Buttons: [][]Button{
 		{{Text: "Nominal", Data: "editfield:amount:" + txID}, {Text: "Kategori", Data: "editfield:category:" + txID}},
 		{{Text: "Tanggal", Data: "editfield:occurred_at:" + txID}, {Text: "Deskripsi", Data: "editfield:description:" + txID}},
@@ -388,7 +412,7 @@ func (s *Service) finishEdit(ctx context.Context, u user.User, st session, msg s
 	}
 	replies, err := s.correct(ctx, u, c)
 	if err == nil {
-		s.sessions.Update(u.ID, now, func(st *session) { st.editField = "" })
+		s.updateSession(ctx, u.ID, now, func(st *session) { st.editField = "" })
 	}
 	return replies, err
 }
@@ -425,7 +449,10 @@ func (s *Service) handleCallback(ctx context.Context, u user.User, data string, 
 		if !ok {
 			return text("Zona waktu tidak dikenal."), nil
 		}
-		st := s.sessions.Get(u.ID, now)
+		st, err := s.sessions.Get(ctx, u.ID, now)
+		if err != nil {
+			return nil, err
+		}
 		if !u.Onboarded && !st.awaitingZone {
 			return text("Mulai dulu dengan /start."), nil
 		}
@@ -433,7 +460,7 @@ func (s *Service) handleCallback(ctx context.Context, u user.User, data string, 
 			return nil, err
 		}
 		if st.awaitingZone {
-			s.sessions.Update(u.ID, now, func(st *session) { st.awaitingZone = false; st.awaitingBalance = true; st.onboardingZone = location })
+			s.updateSession(ctx, u.ID, now, func(st *session) { st.awaitingZone = false; st.awaitingBalance = true; st.onboardingZone = location })
 			return []Reply{{Text: "Saldo awalmu berapa? Tulis nominalnya (misalnya 500rb) atau pilih Lewati.", Buttons: [][]Button{{{Text: "Lewati", Data: "saldo:lewati"}}}}}, nil
 		}
 		return text("Zona waktu diubah ke " + arg + "."), nil
@@ -441,7 +468,10 @@ func (s *Service) handleCallback(ctx context.Context, u user.User, data string, 
 		if arg != "lewati" {
 			return nil, nil
 		}
-		st := s.sessions.Get(u.ID, now)
+		st, err := s.sessions.Get(ctx, u.ID, now)
+		if err != nil {
+			return nil, err
+		}
 		if !st.awaitingBalance {
 			return text("Mulai dulu dengan /start."), nil
 		}
@@ -475,7 +505,10 @@ func (s *Service) handleCallback(ctx context.Context, u user.User, data string, 
 		return s.editMenu(ctx, u, arg, now)
 	case "editfield":
 		field, txID, ok := strings.Cut(arg, ":")
-		st := s.sessions.Get(u.ID, now)
+		st, err := s.sessions.Get(ctx, u.ID, now)
+		if err != nil {
+			return nil, err
+		}
 		if !ok || st.editTxID != txID {
 			return text("Buka lagi tombol Ubah untuk memilih transaksi."), nil
 		}
@@ -493,12 +526,15 @@ func (s *Service) handleCallback(ctx context.Context, u user.User, data string, 
 		if field != "amount" && field != "description" && field != "occurred_at" {
 			return nil, nil
 		}
-		s.sessions.Update(u.ID, now, func(st *session) { st.editField = field })
+		s.updateSession(ctx, u.ID, now, func(st *session) { st.editField = field })
 		prompt := map[string]string{"amount": "Tulis nominal baru, misalnya 18rb.", "description": "Tulis deskripsi baru.", "occurred_at": "Tulis tanggal baru, misalnya kemarin atau tanggal 15."}
 		return text(prompt[field]), nil
 	case "editcat":
 		txID, index, ok := strings.Cut(arg, ":")
-		st := s.sessions.Get(u.ID, now)
+		st, err := s.sessions.Get(ctx, u.ID, now)
+		if err != nil {
+			return nil, err
+		}
 		if !ok || st.editTxID != txID {
 			return text("Buka lagi tombol Ubah untuk memilih transaksi."), nil
 		}
@@ -512,20 +548,18 @@ func (s *Service) handleCallback(ctx context.Context, u user.User, data string, 
 		}
 		replies, err := s.correct(ctx, u, parser.Correction{TransactionID: txID, Field: "category", NewCategory: categories[i]})
 		if err == nil {
-			s.sessions.Update(u.ID, now, func(st *session) { st.editField = "" })
+			s.updateSession(ctx, u.ID, now, func(st *session) { st.editField = "" })
 		}
 		return replies, err
 	case "hapusakun":
 		if arg != "ya" {
 			return text("Oke, akunmu tidak dihapus."), nil
 		}
-		if err := s.txs.DeleteAllForUser(ctx, u.ID); err != nil {
-			return nil, err
-		}
+		// The User Service erases the user's transactions before it deletes the account (RUPI-205).
 		if err := s.users.Delete(ctx, u.ID); err != nil {
 			return nil, err
 		}
-		s.sessions.Delete(u.ID)
+		s.deleteSession(ctx, u.ID)
 		return text("Akun dan semua transaksimu sudah dihapus. Sampai jumpa!"), nil
 	}
 	return nil, nil
