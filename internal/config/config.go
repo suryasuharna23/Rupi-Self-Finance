@@ -21,6 +21,12 @@ type Config struct {
 	OpenAIKey      string
 	OpenAIModel    string
 	OpenAIEndpoint string
+
+	// The web app (PWA) is served by this process when WebSessionSecret is set.
+	WebSessionSecret   string
+	WebAppURL          string // shown to people in the /web reply
+	WebInsecureCookies bool   // local HTTP only
+	WebTrustProxy      bool   // behind a proxy that sets X-Forwarded-For
 }
 
 func Load() (Config, error) {
@@ -36,8 +42,20 @@ func Load() (Config, error) {
 		OpenAIKey:      os.Getenv("OPENAI_API_KEY"),
 		OpenAIModel:    getenv("OPENAI_MODEL", "gpt-6-luna"),
 		OpenAIEndpoint: getenv("OPENAI_API_URL", "https://api.openai.com/v1/responses"),
+
+		WebSessionSecret:   os.Getenv("WEB_SESSION_SECRET"),
+		WebAppURL:          os.Getenv("WEB_APP_URL"),
+		WebInsecureCookies: os.Getenv("WEB_INSECURE_COOKIES") == "true",
+		WebTrustProxy:      os.Getenv("WEB_TRUST_PROXY") == "true",
+	}
+	// Hosts such as Render tell the program its port in PORT.
+	if os.Getenv("HTTP_ADDR") == "" && os.Getenv("PORT") != "" {
+		c.HTTPAddr = ":" + os.Getenv("PORT")
 	}
 	var errs []error
+	if c.WebSessionSecret != "" && len(c.WebSessionSecret) < 32 {
+		errs = append(errs, errors.New("WEB_SESSION_SECRET must be at least 32 characters"))
+	}
 	if c.DatabaseURL == "" {
 		errs = append(errs, errors.New("DATABASE_URL is required"))
 	}

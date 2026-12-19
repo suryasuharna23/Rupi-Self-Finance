@@ -204,3 +204,19 @@ func (c *Client) RedeemLinkCode(ctx context.Context, code string) (RedeemedLink,
 	}
 	return RedeemedLink{UserID: out.GetUserId(), ExternalID: out.GetExternalUserId(), DisplayName: out.GetDisplayName(), Timezone: out.GetTimezone()}, nil
 }
+
+// Direct lets the web app call a Service in the same process, as the single-
+// process run does, where the gRPC client is not there.
+type Direct struct{ Svc *Service }
+
+func (d Direct) HandleMessage(ctx context.Context, in Incoming) ([]Reply, error) {
+	return d.Svc.HandleMessage(ctx, in)
+}
+
+func (d Direct) RedeemLinkCode(ctx context.Context, code string) (RedeemedLink, error) {
+	u, err := d.Svc.RedeemLinkCode(ctx, code)
+	if err != nil {
+		return RedeemedLink{}, err
+	}
+	return RedeemedLink{UserID: u.ID, ExternalID: u.TelegramID, DisplayName: u.DisplayName, Timezone: u.Timezone}, nil
+}

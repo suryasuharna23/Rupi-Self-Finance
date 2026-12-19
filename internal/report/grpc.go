@@ -111,7 +111,12 @@ func (s *Server) GetDashboard(ctx context.Context, in *reportv1.GetDashboardRequ
 	if err != nil {
 		return nil, err
 	}
-	zone := in.GetTimezone()
+	return s.Dashboard(ctx, userID, in.GetTimezone(), int(in.GetYear()), int(in.GetMonth()))
+}
+
+// Dashboard is GetDashboard for a caller in the same process, which has no
+// gRPC metadata to carry the user. Its errors are gRPC statuses, like GetDashboard's.
+func (s *Server) Dashboard(ctx context.Context, userID, zone string, year, month int) (*reportv1.GetDashboardResponse, error) {
 	if zone == "" {
 		zone = "Asia/Jakarta"
 	}
@@ -120,7 +125,6 @@ func (s *Server) GetDashboard(ctx context.Context, in *reportv1.GetDashboardRequ
 		return nil, grpcx.InvalidArgument("timezone must be an IANA name such as Asia/Jakarta")
 	}
 	now := s.now().In(loc)
-	year, month := int(in.GetYear()), int(in.GetMonth())
 	if year == 0 {
 		year = now.Year()
 	}

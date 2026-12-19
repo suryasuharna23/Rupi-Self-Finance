@@ -62,8 +62,12 @@ type Options struct {
 	// TrustProxy reads the client address from X-Forwarded-For. Turn it on only
 	// behind an ingress that sets the header.
 	TrustProxy bool
-	Logger     *slog.Logger
-	Now        func() time.Time
+	// AllAttempts, when set, also counts every login attempt under one shared
+	// key. Behind a proxy the client address comes from a header a caller can
+	// vary, so this bounds guessing across all addresses together.
+	AllAttempts AttemptLimiter
+	Logger      *slog.Logger
+	Now         func() time.Time
 }
 
 type Server struct {
@@ -291,6 +295,13 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.serviceError(w, r, err)
 		return
+	}
+	if ok && s.opts.AllAttempts != nil {
+		ok, err = s.opts.AllAttempts.Allow(ctx, "all")
+		if err != nil {
+			s.serviceError(w, r, err)
+			return
+		}
 	}
 	if !ok {
 		w.Header().Set("Retry-After", "300")

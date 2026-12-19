@@ -21,6 +21,15 @@ import (
 	"github.com/suryasuharna23/rupi/internal/telegram"
 	"github.com/suryasuharna23/rupi/internal/transaction"
 	"github.com/suryasuharna23/rupi/internal/user"
+	"github.com/suryasuharna23/rupi/internal/web"
+)
+
+const (
+	// Ten tries per client and sixty in all, per five minutes, against an
+	// 8-character code that lives five minutes.
+	loginAttemptsPerClient = 10
+	loginAttemptsInAll     = 60
+	loginWindow            = 5 * time.Minute
 )
 
 // shutdownTimeout follows the NFR-10 graceful shutdown limit.
@@ -84,13 +93,18 @@ func run() error {
 		parserService.WithMeter(parser.NewMeterStore(db))
 	}
 	txs := transaction.NewStore(db)
+	reports := report.NewStore(db)
 	svc := conversation.NewService(
 		user.NewErasingStore(users, user.EraserFunc(txs.DeleteAllForUser)),
 		txs,
-		report.NewStore(db),
+		reports,
 		conversation.NewIdempotencyStore(db),
 		parserService,
 	)
+	webEnabled := cfg.WebSessionSecret != ""
+	if webEnabled {
+		svc.WithLinkCodes(conversation.NewPostgresLinkCodes(db), cfg.WebAppURL)
+	}
 	tg := telegram.NewClient(cfg.TelegramAPIURL, cfg.TelegramToken)
 	adapter := telegram.NewAdapter(tg, svc)
 
@@ -102,6 +116,30 @@ func run() error {
 		}
 		w.Write([]byte("ok"))
 	})
+	// Cheap liveness check for hosts that probe often: it never touches the
+	// database, which may be asleep.
+	mux.HandleFunc("GET /livez", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
+	if webEnabled {
+		perClient := web.NewPostgresAttempts(db, loginAttemptsPerClient, loginWindow)
+		app, err := web.NewServer(
+			conversation.Direct{Svc: svc}, users, report.NewServer(reports), perClient,
+			web.Options{
+				Secret:      []byte(cfg.WebSessionSecret),
+				Insecure:    cfg.WebInsecureCookies,
+				TrustProxy:  cfg.WebTrustProxy,
+				AllAttempts: web.NewPostgresAttempts(db, loginAttemptsInAll, loginWindow),
+			})
+		if err != nil {
+			return err
+		}
+		mux.Handle("/", app.Handler()) // the narrower routes above and below win over "/"
+		go runDaily(ctx, func(ctx context.Context) {
+			if _, err := perClient.Purge(ctx); err != nil {
+				slog.Error("purge login attempts failed", "err", err)
+			}
+		})
+		slog.Info("web app enabled", "insecure_cookies", cfg.WebInsecureCookies, "trust_proxy", cfg.WebTrustProxy)
+	}
 	if cfg.TelegramMode == "webhook" {
 		mux.Handle("POST /telegram/webhook", adapter.WebhookHandler(cfg.WebhookSecret))
 		if err := tg.SetWebhook(ctx, cfg.WebhookURL, cfg.WebhookSecret); err != nil {

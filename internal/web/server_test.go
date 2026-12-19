@@ -271,6 +271,29 @@ func TestForwardedAddressOnlyCountsBehindATrustedProxy(t *testing.T) {
 	}
 }
 
+// Behind a proxy the client address is a header the caller can vary, so a
+// second counter over all attempts keeps guessing bounded anyway.
+func TestAllAttemptsAreLimitedTogether(t *testing.T) {
+	mr := miniredis.RunT(t)
+	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	t.Cleanup(func() { rdb.Close() })
+	r := newRig(t, func(o *Options) {
+		o.TrustProxy = true
+		o.AllAttempts = NewRedisAttempts(rdb, 3, 5*time.Minute)
+	})
+	var codes []int
+	for i := range 5 {
+		w := r.do("POST", "/api/login", loginRequest{Code: "ZZZZ-ZZZZ"}, nil, "X-Forwarded-For", "10.0.0."+string(rune('1'+i)))
+		codes = append(codes, w.Code)
+	}
+	want := []int{401, 401, 401, 429, 429}
+	for i := range want {
+		if codes[i] != want[i] {
+			t.Fatalf("attempts from rotating addresses = %v, want %v", codes, want)
+		}
+	}
+}
+
 func TestLimiterFailureRefusesLogin(t *testing.T) {
 	r := newRig(t)
 	r.redis.Close()
