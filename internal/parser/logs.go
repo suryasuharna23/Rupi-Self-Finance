@@ -96,3 +96,9 @@ func (s *LogStore) DeleteOlderThan(ctx context.Context, cutoff time.Time) (int64
 	tag, err := s.db.Exec(ctx, `DELETE FROM parser_svc.parser_logs WHERE created_at < $1`, cutoff)
 	return tag.RowsAffected(), err
 }
+
+// DeleteByUser removes every log row of one user.
+func (s *LogStore) DeleteByUser(ctx context.Context, userID string) error {
+	_, err := s.db.Exec(ctx, `DELETE FROM parser_svc.parser_logs WHERE user_id_hash = $1`, HashUserID(userID))
+	return err
+}

@@ -997,6 +997,86 @@ func (*ParseResult_Clarification) isParseResult_Result() {}
 
 func (*ParseResult_SmallTalk) isParseResult_Result() {}
 
+type DeleteUserDataRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteUserDataRequest) Reset() {
+	*x = DeleteUserDataRequest{}
+	mi := &file_rupi_parser_v1_parser_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteUserDataRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteUserDataRequest) ProtoMessage() {}
+
+func (x *DeleteUserDataRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rupi_parser_v1_parser_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteUserDataRequest.ProtoReflect.Descriptor instead.
+func (*DeleteUserDataRequest) Descriptor() ([]byte, []int) {
+	return file_rupi_parser_v1_parser_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *DeleteUserDataRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type DeleteUserDataResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteUserDataResponse) Reset() {
+	*x = DeleteUserDataResponse{}
+	mi := &file_rupi_parser_v1_parser_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteUserDataResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteUserDataResponse) ProtoMessage() {}
+
+func (x *DeleteUserDataResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rupi_parser_v1_parser_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteUserDataResponse.ProtoReflect.Descriptor instead.
+func (*DeleteUserDataResponse) Descriptor() ([]byte, []int) {
+	return file_rupi_parser_v1_parser_proto_rawDescGZIP(), []int{11}
+}
+
 var File_rupi_parser_v1_parser_proto protoreflect.FileDescriptor
 
 const file_rupi_parser_v1_parser_proto_rawDesc = "" +
@@ -1063,7 +1143,10 @@ const file_rupi_parser_v1_parser_proto_rawDesc = "" +
 	"small_talk\x18\x05 \x01(\v2\x19.rupi.parser.v1.SmallTalkH\x00R\tsmallTalk\x124\n" +
 	"\x06source\x18\n" +
 	" \x01(\x0e2\x1c.rupi.parser.v1.ParserSourceR\x06sourceB\b\n" +
-	"\x06result*\x8d\x01\n" +
+	"\x06result\"0\n" +
+	"\x15DeleteUserDataRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"\x18\n" +
+	"\x16DeleteUserDataResponse*\x8d\x01\n" +
 	"\x0fTransactionType\x12 \n" +
 	"\x1cTRANSACTION_TYPE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18TRANSACTION_TYPE_EXPENSE\x10\x01\x12\x1b\n" +
@@ -1085,9 +1168,10 @@ const file_rupi_parser_v1_parser_proto_rawDesc = "" +
 	"\x11GROUP_BY_CATEGORY\x10\x01\x12\x10\n" +
 	"\fGROUP_BY_DAY\x10\x02\x12\x11\n" +
 	"\rGROUP_BY_WEEK\x10\x03\x12\x12\n" +
-	"\x0eGROUP_BY_MONTH\x10\x042S\n" +
+	"\x0eGROUP_BY_MONTH\x10\x042\xb4\x01\n" +
 	"\rParserService\x12B\n" +
-	"\x05Parse\x12\x1c.rupi.parser.v1.ParseRequest\x1a\x1b.rupi.parser.v1.ParseResultB<Z:github.com/suryasuharna23/rupi/gen/rupi/parser/v1;parserv1b\x06proto3"
+	"\x05Parse\x12\x1c.rupi.parser.v1.ParseRequest\x1a\x1b.rupi.parser.v1.ParseResult\x12_\n" +
+	"\x0eDeleteUserData\x12%.rupi.parser.v1.DeleteUserDataRequest\x1a&.rupi.parser.v1.DeleteUserDataResponseB<Z:github.com/suryasuharna23/rupi/gen/rupi/parser/v1;parserv1b\x06proto3"
 
 var (
 	file_rupi_parser_v1_parser_proto_rawDescOnce sync.Once
@@ -1102,38 +1186,40 @@ func file_rupi_parser_v1_parser_proto_rawDescGZIP() []byte {
 }
 
 var file_rupi_parser_v1_parser_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_rupi_parser_v1_parser_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_rupi_parser_v1_parser_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_rupi_parser_v1_parser_proto_goTypes = []any{
-	(TransactionType)(0),          // 0: rupi.parser.v1.TransactionType
-	(ParserSource)(0),             // 1: rupi.parser.v1.ParserSource
-	(Metric)(0),                   // 2: rupi.parser.v1.Metric
-	(GroupBy)(0),                  // 3: rupi.parser.v1.GroupBy
-	(*RecentTransaction)(nil),     // 4: rupi.parser.v1.RecentTransaction
-	(*ParseRequest)(nil),          // 5: rupi.parser.v1.ParseRequest
-	(*ParsedTransaction)(nil),     // 6: rupi.parser.v1.ParsedTransaction
-	(*TransactionBatch)(nil),      // 7: rupi.parser.v1.TransactionBatch
-	(*DateRange)(nil),             // 8: rupi.parser.v1.DateRange
-	(*ReportQuery)(nil),           // 9: rupi.parser.v1.ReportQuery
-	(*Correction)(nil),            // 10: rupi.parser.v1.Correction
-	(*Clarification)(nil),         // 11: rupi.parser.v1.Clarification
-	(*SmallTalk)(nil),             // 12: rupi.parser.v1.SmallTalk
-	(*ParseResult)(nil),           // 13: rupi.parser.v1.ParseResult
-	(*timestamppb.Timestamp)(nil), // 14: google.protobuf.Timestamp
+	(TransactionType)(0),           // 0: rupi.parser.v1.TransactionType
+	(ParserSource)(0),              // 1: rupi.parser.v1.ParserSource
+	(Metric)(0),                    // 2: rupi.parser.v1.Metric
+	(GroupBy)(0),                   // 3: rupi.parser.v1.GroupBy
+	(*RecentTransaction)(nil),      // 4: rupi.parser.v1.RecentTransaction
+	(*ParseRequest)(nil),           // 5: rupi.parser.v1.ParseRequest
+	(*ParsedTransaction)(nil),      // 6: rupi.parser.v1.ParsedTransaction
+	(*TransactionBatch)(nil),       // 7: rupi.parser.v1.TransactionBatch
+	(*DateRange)(nil),              // 8: rupi.parser.v1.DateRange
+	(*ReportQuery)(nil),            // 9: rupi.parser.v1.ReportQuery
+	(*Correction)(nil),             // 10: rupi.parser.v1.Correction
+	(*Clarification)(nil),          // 11: rupi.parser.v1.Clarification
+	(*SmallTalk)(nil),              // 12: rupi.parser.v1.SmallTalk
+	(*ParseResult)(nil),            // 13: rupi.parser.v1.ParseResult
+	(*DeleteUserDataRequest)(nil),  // 14: rupi.parser.v1.DeleteUserDataRequest
+	(*DeleteUserDataResponse)(nil), // 15: rupi.parser.v1.DeleteUserDataResponse
+	(*timestamppb.Timestamp)(nil),  // 16: google.protobuf.Timestamp
 }
 var file_rupi_parser_v1_parser_proto_depIdxs = []int32{
-	14, // 0: rupi.parser.v1.RecentTransaction.occurred_at:type_name -> google.protobuf.Timestamp
-	14, // 1: rupi.parser.v1.ParseRequest.received_at:type_name -> google.protobuf.Timestamp
+	16, // 0: rupi.parser.v1.RecentTransaction.occurred_at:type_name -> google.protobuf.Timestamp
+	16, // 1: rupi.parser.v1.ParseRequest.received_at:type_name -> google.protobuf.Timestamp
 	4,  // 2: rupi.parser.v1.ParseRequest.context:type_name -> rupi.parser.v1.RecentTransaction
 	0,  // 3: rupi.parser.v1.ParsedTransaction.type:type_name -> rupi.parser.v1.TransactionType
-	14, // 4: rupi.parser.v1.ParsedTransaction.occurred_at:type_name -> google.protobuf.Timestamp
+	16, // 4: rupi.parser.v1.ParsedTransaction.occurred_at:type_name -> google.protobuf.Timestamp
 	6,  // 5: rupi.parser.v1.TransactionBatch.transactions:type_name -> rupi.parser.v1.ParsedTransaction
-	14, // 6: rupi.parser.v1.DateRange.start:type_name -> google.protobuf.Timestamp
-	14, // 7: rupi.parser.v1.DateRange.end:type_name -> google.protobuf.Timestamp
+	16, // 6: rupi.parser.v1.DateRange.start:type_name -> google.protobuf.Timestamp
+	16, // 7: rupi.parser.v1.DateRange.end:type_name -> google.protobuf.Timestamp
 	2,  // 8: rupi.parser.v1.ReportQuery.metric:type_name -> rupi.parser.v1.Metric
 	0,  // 9: rupi.parser.v1.ReportQuery.type:type_name -> rupi.parser.v1.TransactionType
 	8,  // 10: rupi.parser.v1.ReportQuery.range:type_name -> rupi.parser.v1.DateRange
 	3,  // 11: rupi.parser.v1.ReportQuery.group_by:type_name -> rupi.parser.v1.GroupBy
-	14, // 12: rupi.parser.v1.Correction.new_occurred_at:type_name -> google.protobuf.Timestamp
+	16, // 12: rupi.parser.v1.Correction.new_occurred_at:type_name -> google.protobuf.Timestamp
 	7,  // 13: rupi.parser.v1.ParseResult.transactions:type_name -> rupi.parser.v1.TransactionBatch
 	9,  // 14: rupi.parser.v1.ParseResult.query:type_name -> rupi.parser.v1.ReportQuery
 	10, // 15: rupi.parser.v1.ParseResult.correction:type_name -> rupi.parser.v1.Correction
@@ -1141,9 +1227,11 @@ var file_rupi_parser_v1_parser_proto_depIdxs = []int32{
 	12, // 17: rupi.parser.v1.ParseResult.small_talk:type_name -> rupi.parser.v1.SmallTalk
 	1,  // 18: rupi.parser.v1.ParseResult.source:type_name -> rupi.parser.v1.ParserSource
 	5,  // 19: rupi.parser.v1.ParserService.Parse:input_type -> rupi.parser.v1.ParseRequest
-	13, // 20: rupi.parser.v1.ParserService.Parse:output_type -> rupi.parser.v1.ParseResult
-	20, // [20:21] is the sub-list for method output_type
-	19, // [19:20] is the sub-list for method input_type
+	14, // 20: rupi.parser.v1.ParserService.DeleteUserData:input_type -> rupi.parser.v1.DeleteUserDataRequest
+	13, // 21: rupi.parser.v1.ParserService.Parse:output_type -> rupi.parser.v1.ParseResult
+	15, // 22: rupi.parser.v1.ParserService.DeleteUserData:output_type -> rupi.parser.v1.DeleteUserDataResponse
+	21, // [21:23] is the sub-list for method output_type
+	19, // [19:21] is the sub-list for method input_type
 	19, // [19:19] is the sub-list for extension type_name
 	19, // [19:19] is the sub-list for extension extendee
 	0,  // [0:19] is the sub-list for field type_name
@@ -1173,7 +1261,7 @@ func file_rupi_parser_v1_parser_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_rupi_parser_v1_parser_proto_rawDesc), len(file_rupi_parser_v1_parser_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   10,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
