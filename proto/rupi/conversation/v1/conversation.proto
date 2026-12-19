@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package rupi.conversation.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/suryasuharna23/rupi/gen/rupi/conversation/v1;conversationv1";
+
+// ConversationService is the only service that drives a conversation. Channel
+// adapters (Telegram today, web and WhatsApp later) talk to it.
+service ConversationService {
+  // HandleMessage processes one incoming message. A repeated (channel,
+  // message_id) is ignored and returns an empty Reply, so retries are safe.
+  rpc HandleMessage(IncomingMessage) returns (Reply);
+  // SubscribeOutbound streams messages the bot starts itself, such as budget
+  // alerts and reminders, for one channel.
+  rpc SubscribeOutbound(SubscribeRequest) returns (stream OutboundMessage);
+}
+
+message IncomingMessage {
+  string channel = 1; // example: telegram
+  string message_id = 2; // unique per channel, for idempotency
+  int64 chat_id = 3;
+  int64 external_user_id = 4; // user id within the channel
+  string text = 5;
+  string callback_data = 6; // set when a button was pressed
+  google.protobuf.Timestamp received_at = 7;
+}
+
+message Button {
+  string text = 1;
+  string data = 2;
+}
+
+message ButtonRow {
+  repeated Button buttons = 1;
+}
+
+message ReplyMessage {
+  string text = 1;
+  repeated ButtonRow button_rows = 2;
+}
+
+message Reply {
+  repeated ReplyMessage messages = 1;
+}
+
+message SubscribeRequest {
+  string channel = 1;
+}
+
+message OutboundMessage {
+  int64 chat_id = 1;
+  ReplyMessage message = 2;
+}

@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+package rupi.transaction.v1;
+
+import "google/protobuf/timestamp.proto";
+import "rupi/parser/v1/parser.proto";
+
+option go_package = "github.com/suryasuharna23/rupi/gen/rupi/transaction/v1;transactionv1";
+
+// TransactionService owns the transaction schema. The caller's identity comes
+// from the x-user-id metadata; a request without it is UNAUTHENTICATED.
+service TransactionService {
+  // CreateTransactions stores every transaction of one message atomically.
+  // Repeating a source_message_id returns the transactions already stored, so
+  // retries are safe.
+  rpc CreateTransactions(CreateTransactionsRequest) returns (CreateTransactionsResponse);
+  // UpdateTransaction changes exactly one field and records an audit entry.
+  rpc UpdateTransaction(UpdateTransactionRequest) returns (UpdateTransactionResponse);
+  // DeleteTransaction removes by id, by source message, or the latest one
+  // within the 24 hour undo window.
+  rpc DeleteTransaction(DeleteTransactionRequest) returns (DeleteTransactionResponse);
+  rpc ListTransactions(ListTransactionsRequest) returns (ListTransactionsResponse);
+  // FindRecent returns the newest transactions first, as context for the parser.
+  rpc FindRecent(FindRecentRequest) returns (FindRecentResponse);
+  // DeleteUserData removes every transaction of the caller (account deletion).
+  rpc DeleteUserData(DeleteUserDataRequest) returns (DeleteUserDataResponse);
+}
+
+message Transaction {
+  string id = 1;
+  rupi.parser.v1.TransactionType type = 2;
+  int64 amount = 3; // rupiah, whole number
+  string description = 4;
+  string category = 5;
+  google.protobuf.Timestamp occurred_at = 6;
+}
+
+message CreateTransactionsRequest {
+  string source_message_id = 1; // idempotency key within the user
+  rupi.parser.v1.ParserSource source = 2;
+  repeated rupi.parser.v1.ParsedTransaction transactions = 3;
+}
+
+message CreateTransactionsResponse {
+  repeated Transaction transactions = 1;
+}
+
+message UpdateTransactionRequest {
+  string transaction_id = 1;
+  oneof change {
+    int64 amount = 2;
+    string category = 3;
+    string description = 4;
+    google.protobuf.Timestamp occurred_at = 5;
+  }
+}
+
+message UpdateTransactionResponse {
+  Transaction transaction = 1;
+}
+
+message DeleteTransactionRequest {
+  oneof target {
+    string transaction_id = 1;
+    string source_message_id = 2;
+    bool latest = 3; // set to true to undo the latest transaction
+  }
+}
+
+message DeleteTransactionResponse {
+  int64 deleted = 1;
+  // Set when the latest transaction was undone.
+  Transaction transaction = 2;
+}
+
+message ListTransactionsRequest {
+  oneof filter {
+    string transaction_id = 1;
+    string source_message_id = 2;
+  }
+}
+
+message ListTransactionsResponse {
+  repeated Transaction transactions = 1;
+}
+
+message FindRecentRequest {
+  int32 limit = 1;
+}
+
+message FindRecentResponse {
+  repeated rupi.parser.v1.RecentTransaction transactions = 1;
+}
+
+message DeleteUserDataRequest {}
+
+message DeleteUserDataResponse {}

@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package rupi.budget.v1;
+
+option go_package = "github.com/suryasuharna23/rupi/gen/rupi/budget/v1;budgetv1";
+
+// BudgetService is implemented in Phase 3 (RUPI-302). The contract is defined
+// now so Conversation Service can be written against it. The caller's
+// identity comes from the x-user-id metadata.
+service BudgetService {
+  rpc SetBudget(SetBudgetRequest) returns (SetBudgetResponse);
+  rpc GetBudgetStatus(GetBudgetStatusRequest) returns (GetBudgetStatusResponse);
+}
+
+enum BudgetPeriod {
+  BUDGET_PERIOD_UNSPECIFIED = 0;
+  BUDGET_PERIOD_WEEK = 1;
+  BUDGET_PERIOD_MONTH = 2;
+}
+
+message Budget {
+  string category = 1; // empty means the overall budget
+  int64 amount = 2; // rupiah
+  BudgetPeriod period = 3;
+}
+
+message SetBudgetRequest {
+  Budget budget = 1;
+}
+
+message SetBudgetResponse {
+  Budget budget = 1;
+}
+
+message GetBudgetStatusRequest {
+  string category = 1; // empty means the overall budget
+  string timezone = 2; // example: Asia/Jakarta
+}
+
+message GetBudgetStatusResponse {
+  Budget budget = 1;
+  int64 spent = 2; // rupiah
+  int64 remaining = 3; // rupiah; negative when over budget
+  int32 percent_used = 4;
+  int32 days_left = 5;
+}
