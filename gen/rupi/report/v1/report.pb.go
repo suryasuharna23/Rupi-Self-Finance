@@ -10,6 +10,7 @@ import (
 	v1 "github.com/suryasuharna23/rupi/gen/rupi/parser/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -282,11 +283,367 @@ func (x *GetSummaryResponse) GetPeriods() []*PeriodTotals {
 	return nil
 }
 
+type GetDashboardRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Timezone      string                 `protobuf:"bytes,1,opt,name=timezone,proto3" json:"timezone,omitempty"` // example: Asia/Jakarta; empty means Asia/Jakarta
+	Year          int32                  `protobuf:"varint,2,opt,name=year,proto3" json:"year,omitempty"`        // 0 means the current year
+	Month         int32                  `protobuf:"varint,3,opt,name=month,proto3" json:"month,omitempty"`      // 1-12; 0 means the current month
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDashboardRequest) Reset() {
+	*x = GetDashboardRequest{}
+	mi := &file_rupi_report_v1_report_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDashboardRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDashboardRequest) ProtoMessage() {}
+
+func (x *GetDashboardRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rupi_report_v1_report_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDashboardRequest.ProtoReflect.Descriptor instead.
+func (*GetDashboardRequest) Descriptor() ([]byte, []int) {
+	return file_rupi_report_v1_report_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GetDashboardRequest) GetTimezone() string {
+	if x != nil {
+		return x.Timezone
+	}
+	return ""
+}
+
+func (x *GetDashboardRequest) GetYear() int32 {
+	if x != nil {
+		return x.Year
+	}
+	return 0
+}
+
+func (x *GetDashboardRequest) GetMonth() int32 {
+	if x != nil {
+		return x.Month
+	}
+	return 0
+}
+
+type CategoryTotal struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Category      string                 `protobuf:"bytes,1,opt,name=category,proto3" json:"category,omitempty"`
+	Amount        int64                  `protobuf:"varint,2,opt,name=amount,proto3" json:"amount,omitempty"` // rupiah
+	Count         int64                  `protobuf:"varint,3,opt,name=count,proto3" json:"count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CategoryTotal) Reset() {
+	*x = CategoryTotal{}
+	mi := &file_rupi_report_v1_report_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CategoryTotal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CategoryTotal) ProtoMessage() {}
+
+func (x *CategoryTotal) ProtoReflect() protoreflect.Message {
+	mi := &file_rupi_report_v1_report_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CategoryTotal.ProtoReflect.Descriptor instead.
+func (*CategoryTotal) Descriptor() ([]byte, []int) {
+	return file_rupi_report_v1_report_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *CategoryTotal) GetCategory() string {
+	if x != nil {
+		return x.Category
+	}
+	return ""
+}
+
+func (x *CategoryTotal) GetAmount() int64 {
+	if x != nil {
+		return x.Amount
+	}
+	return 0
+}
+
+func (x *CategoryTotal) GetCount() int64 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+type DayTotal struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Date          string                 `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"` // YYYY-MM-DD in the requested time zone
+	Expense       int64                  `protobuf:"varint,2,opt,name=expense,proto3" json:"expense,omitempty"`
+	Income        int64                  `protobuf:"varint,3,opt,name=income,proto3" json:"income,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DayTotal) Reset() {
+	*x = DayTotal{}
+	mi := &file_rupi_report_v1_report_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DayTotal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DayTotal) ProtoMessage() {}
+
+func (x *DayTotal) ProtoReflect() protoreflect.Message {
+	mi := &file_rupi_report_v1_report_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DayTotal.ProtoReflect.Descriptor instead.
+func (*DayTotal) Descriptor() ([]byte, []int) {
+	return file_rupi_report_v1_report_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *DayTotal) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *DayTotal) GetExpense() int64 {
+	if x != nil {
+		return x.Expense
+	}
+	return 0
+}
+
+func (x *DayTotal) GetIncome() int64 {
+	if x != nil {
+		return x.Income
+	}
+	return 0
+}
+
+type DashboardTransaction struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Type          v1.TransactionType     `protobuf:"varint,2,opt,name=type,proto3,enum=rupi.parser.v1.TransactionType" json:"type,omitempty"`
+	Amount        int64                  `protobuf:"varint,3,opt,name=amount,proto3" json:"amount,omitempty"`
+	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	Category      string                 `protobuf:"bytes,5,opt,name=category,proto3" json:"category,omitempty"`
+	OccurredAt    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DashboardTransaction) Reset() {
+	*x = DashboardTransaction{}
+	mi := &file_rupi_report_v1_report_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DashboardTransaction) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DashboardTransaction) ProtoMessage() {}
+
+func (x *DashboardTransaction) ProtoReflect() protoreflect.Message {
+	mi := &file_rupi_report_v1_report_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DashboardTransaction.ProtoReflect.Descriptor instead.
+func (*DashboardTransaction) Descriptor() ([]byte, []int) {
+	return file_rupi_report_v1_report_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *DashboardTransaction) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *DashboardTransaction) GetType() v1.TransactionType {
+	if x != nil {
+		return x.Type
+	}
+	return v1.TransactionType(0)
+}
+
+func (x *DashboardTransaction) GetAmount() int64 {
+	if x != nil {
+		return x.Amount
+	}
+	return 0
+}
+
+func (x *DashboardTransaction) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *DashboardTransaction) GetCategory() string {
+	if x != nil {
+		return x.Category
+	}
+	return ""
+}
+
+func (x *DashboardTransaction) GetOccurredAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.OccurredAt
+	}
+	return nil
+}
+
+type GetDashboardResponse struct {
+	state             protoimpl.MessageState  `protogen:"open.v1"`
+	Year              int32                   `protobuf:"varint,1,opt,name=year,proto3" json:"year,omitempty"`
+	Month             int32                   `protobuf:"varint,2,opt,name=month,proto3" json:"month,omitempty"`
+	Expense           int64                   `protobuf:"varint,3,opt,name=expense,proto3" json:"expense,omitempty"` // rupiah, whole month
+	Income            int64                   `protobuf:"varint,4,opt,name=income,proto3" json:"income,omitempty"`
+	ExpenseByCategory []*CategoryTotal        `protobuf:"bytes,5,rep,name=expense_by_category,json=expenseByCategory,proto3" json:"expense_by_category,omitempty"` // largest first
+	Days              []*DayTotal             `protobuf:"bytes,6,rep,name=days,proto3" json:"days,omitempty"`                                                      // every day of the month, oldest first, zero days included
+	Recent            []*DashboardTransaction `protobuf:"bytes,7,rep,name=recent,proto3" json:"recent,omitempty"`                                                  // newest first, at most 20
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *GetDashboardResponse) Reset() {
+	*x = GetDashboardResponse{}
+	mi := &file_rupi_report_v1_report_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDashboardResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDashboardResponse) ProtoMessage() {}
+
+func (x *GetDashboardResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rupi_report_v1_report_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDashboardResponse.ProtoReflect.Descriptor instead.
+func (*GetDashboardResponse) Descriptor() ([]byte, []int) {
+	return file_rupi_report_v1_report_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *GetDashboardResponse) GetYear() int32 {
+	if x != nil {
+		return x.Year
+	}
+	return 0
+}
+
+func (x *GetDashboardResponse) GetMonth() int32 {
+	if x != nil {
+		return x.Month
+	}
+	return 0
+}
+
+func (x *GetDashboardResponse) GetExpense() int64 {
+	if x != nil {
+		return x.Expense
+	}
+	return 0
+}
+
+func (x *GetDashboardResponse) GetIncome() int64 {
+	if x != nil {
+		return x.Income
+	}
+	return 0
+}
+
+func (x *GetDashboardResponse) GetExpenseByCategory() []*CategoryTotal {
+	if x != nil {
+		return x.ExpenseByCategory
+	}
+	return nil
+}
+
+func (x *GetDashboardResponse) GetDays() []*DayTotal {
+	if x != nil {
+		return x.Days
+	}
+	return nil
+}
+
+func (x *GetDashboardResponse) GetRecent() []*DashboardTransaction {
+	if x != nil {
+		return x.Recent
+	}
+	return nil
+}
+
 var File_rupi_report_v1_report_proto protoreflect.FileDescriptor
 
 const file_rupi_report_v1_report_proto_rawDesc = "" +
 	"\n" +
-	"\x1brupi/report/v1/report.proto\x12\x0erupi.report.v1\x1a\x1brupi/parser/v1/parser.proto\"O\n" +
+	"\x1brupi/report/v1/report.proto\x12\x0erupi.report.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1brupi/parser/v1/parser.proto\"O\n" +
 	"\tReportRow\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label\x12\x16\n" +
 	"\x06amount\x18\x02 \x01(\x03R\x06amount\x12\x14\n" +
@@ -301,11 +658,40 @@ const file_rupi_report_v1_report_proto_rawDesc = "" +
 	"\aexpense\x18\x02 \x01(\x03R\aexpense\x12\x16\n" +
 	"\x06income\x18\x03 \x01(\x03R\x06income\"L\n" +
 	"\x12GetSummaryResponse\x126\n" +
-	"\aperiods\x18\x01 \x03(\v2\x1c.rupi.report.v1.PeriodTotalsR\aperiods2\xab\x01\n" +
+	"\aperiods\x18\x01 \x03(\v2\x1c.rupi.report.v1.PeriodTotalsR\aperiods\"[\n" +
+	"\x13GetDashboardRequest\x12\x1a\n" +
+	"\btimezone\x18\x01 \x01(\tR\btimezone\x12\x12\n" +
+	"\x04year\x18\x02 \x01(\x05R\x04year\x12\x14\n" +
+	"\x05month\x18\x03 \x01(\x05R\x05month\"Y\n" +
+	"\rCategoryTotal\x12\x1a\n" +
+	"\bcategory\x18\x01 \x01(\tR\bcategory\x12\x16\n" +
+	"\x06amount\x18\x02 \x01(\x03R\x06amount\x12\x14\n" +
+	"\x05count\x18\x03 \x01(\x03R\x05count\"P\n" +
+	"\bDayTotal\x12\x12\n" +
+	"\x04date\x18\x01 \x01(\tR\x04date\x12\x18\n" +
+	"\aexpense\x18\x02 \x01(\x03R\aexpense\x12\x16\n" +
+	"\x06income\x18\x03 \x01(\x03R\x06income\"\xee\x01\n" +
+	"\x14DashboardTransaction\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x123\n" +
+	"\x04type\x18\x02 \x01(\x0e2\x1f.rupi.parser.v1.TransactionTypeR\x04type\x12\x16\n" +
+	"\x06amount\x18\x03 \x01(\x03R\x06amount\x12 \n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\x1a\n" +
+	"\bcategory\x18\x05 \x01(\tR\bcategory\x12;\n" +
+	"\voccurred_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"occurredAt\"\xad\x02\n" +
+	"\x14GetDashboardResponse\x12\x12\n" +
+	"\x04year\x18\x01 \x01(\x05R\x04year\x12\x14\n" +
+	"\x05month\x18\x02 \x01(\x05R\x05month\x12\x18\n" +
+	"\aexpense\x18\x03 \x01(\x03R\aexpense\x12\x16\n" +
+	"\x06income\x18\x04 \x01(\x03R\x06income\x12M\n" +
+	"\x13expense_by_category\x18\x05 \x03(\v2\x1d.rupi.report.v1.CategoryTotalR\x11expenseByCategory\x12,\n" +
+	"\x04days\x18\x06 \x03(\v2\x18.rupi.report.v1.DayTotalR\x04days\x12<\n" +
+	"\x06recent\x18\a \x03(\v2$.rupi.report.v1.DashboardTransactionR\x06recent2\x86\x02\n" +
 	"\rReportService\x12E\n" +
 	"\bRunQuery\x12\x1b.rupi.parser.v1.ReportQuery\x1a\x1c.rupi.report.v1.ReportResult\x12S\n" +
 	"\n" +
-	"GetSummary\x12!.rupi.report.v1.GetSummaryRequest\x1a\".rupi.report.v1.GetSummaryResponseB<Z:github.com/suryasuharna23/rupi/gen/rupi/report/v1;reportv1b\x06proto3"
+	"GetSummary\x12!.rupi.report.v1.GetSummaryRequest\x1a\".rupi.report.v1.GetSummaryResponse\x12Y\n" +
+	"\fGetDashboard\x12#.rupi.report.v1.GetDashboardRequest\x1a$.rupi.report.v1.GetDashboardResponseB<Z:github.com/suryasuharna23/rupi/gen/rupi/report/v1;reportv1b\x06proto3"
 
 var (
 	file_rupi_report_v1_report_proto_rawDescOnce sync.Once
@@ -319,27 +705,41 @@ func file_rupi_report_v1_report_proto_rawDescGZIP() []byte {
 	return file_rupi_report_v1_report_proto_rawDescData
 }
 
-var file_rupi_report_v1_report_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_rupi_report_v1_report_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_rupi_report_v1_report_proto_goTypes = []any{
-	(*ReportRow)(nil),          // 0: rupi.report.v1.ReportRow
-	(*ReportResult)(nil),       // 1: rupi.report.v1.ReportResult
-	(*GetSummaryRequest)(nil),  // 2: rupi.report.v1.GetSummaryRequest
-	(*PeriodTotals)(nil),       // 3: rupi.report.v1.PeriodTotals
-	(*GetSummaryResponse)(nil), // 4: rupi.report.v1.GetSummaryResponse
-	(*v1.ReportQuery)(nil),     // 5: rupi.parser.v1.ReportQuery
+	(*ReportRow)(nil),             // 0: rupi.report.v1.ReportRow
+	(*ReportResult)(nil),          // 1: rupi.report.v1.ReportResult
+	(*GetSummaryRequest)(nil),     // 2: rupi.report.v1.GetSummaryRequest
+	(*PeriodTotals)(nil),          // 3: rupi.report.v1.PeriodTotals
+	(*GetSummaryResponse)(nil),    // 4: rupi.report.v1.GetSummaryResponse
+	(*GetDashboardRequest)(nil),   // 5: rupi.report.v1.GetDashboardRequest
+	(*CategoryTotal)(nil),         // 6: rupi.report.v1.CategoryTotal
+	(*DayTotal)(nil),              // 7: rupi.report.v1.DayTotal
+	(*DashboardTransaction)(nil),  // 8: rupi.report.v1.DashboardTransaction
+	(*GetDashboardResponse)(nil),  // 9: rupi.report.v1.GetDashboardResponse
+	(v1.TransactionType)(0),       // 10: rupi.parser.v1.TransactionType
+	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
+	(*v1.ReportQuery)(nil),        // 12: rupi.parser.v1.ReportQuery
 }
 var file_rupi_report_v1_report_proto_depIdxs = []int32{
-	0, // 0: rupi.report.v1.ReportResult.rows:type_name -> rupi.report.v1.ReportRow
-	3, // 1: rupi.report.v1.GetSummaryResponse.periods:type_name -> rupi.report.v1.PeriodTotals
-	5, // 2: rupi.report.v1.ReportService.RunQuery:input_type -> rupi.parser.v1.ReportQuery
-	2, // 3: rupi.report.v1.ReportService.GetSummary:input_type -> rupi.report.v1.GetSummaryRequest
-	1, // 4: rupi.report.v1.ReportService.RunQuery:output_type -> rupi.report.v1.ReportResult
-	4, // 5: rupi.report.v1.ReportService.GetSummary:output_type -> rupi.report.v1.GetSummaryResponse
-	4, // [4:6] is the sub-list for method output_type
-	2, // [2:4] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	0,  // 0: rupi.report.v1.ReportResult.rows:type_name -> rupi.report.v1.ReportRow
+	3,  // 1: rupi.report.v1.GetSummaryResponse.periods:type_name -> rupi.report.v1.PeriodTotals
+	10, // 2: rupi.report.v1.DashboardTransaction.type:type_name -> rupi.parser.v1.TransactionType
+	11, // 3: rupi.report.v1.DashboardTransaction.occurred_at:type_name -> google.protobuf.Timestamp
+	6,  // 4: rupi.report.v1.GetDashboardResponse.expense_by_category:type_name -> rupi.report.v1.CategoryTotal
+	7,  // 5: rupi.report.v1.GetDashboardResponse.days:type_name -> rupi.report.v1.DayTotal
+	8,  // 6: rupi.report.v1.GetDashboardResponse.recent:type_name -> rupi.report.v1.DashboardTransaction
+	12, // 7: rupi.report.v1.ReportService.RunQuery:input_type -> rupi.parser.v1.ReportQuery
+	2,  // 8: rupi.report.v1.ReportService.GetSummary:input_type -> rupi.report.v1.GetSummaryRequest
+	5,  // 9: rupi.report.v1.ReportService.GetDashboard:input_type -> rupi.report.v1.GetDashboardRequest
+	1,  // 10: rupi.report.v1.ReportService.RunQuery:output_type -> rupi.report.v1.ReportResult
+	4,  // 11: rupi.report.v1.ReportService.GetSummary:output_type -> rupi.report.v1.GetSummaryResponse
+	9,  // 12: rupi.report.v1.ReportService.GetDashboard:output_type -> rupi.report.v1.GetDashboardResponse
+	10, // [10:13] is the sub-list for method output_type
+	7,  // [7:10] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_rupi_report_v1_report_proto_init() }
@@ -353,7 +753,7 @@ func file_rupi_report_v1_report_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_rupi_report_v1_report_proto_rawDesc), len(file_rupi_report_v1_report_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

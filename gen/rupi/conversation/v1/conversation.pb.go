@@ -402,6 +402,118 @@ func (x *OutboundMessage) GetMessage() *ReplyMessage {
 	return nil
 }
 
+type RedeemLinkCodeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RedeemLinkCodeRequest) Reset() {
+	*x = RedeemLinkCodeRequest{}
+	mi := &file_rupi_conversation_v1_conversation_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RedeemLinkCodeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RedeemLinkCodeRequest) ProtoMessage() {}
+
+func (x *RedeemLinkCodeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rupi_conversation_v1_conversation_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RedeemLinkCodeRequest.ProtoReflect.Descriptor instead.
+func (*RedeemLinkCodeRequest) Descriptor() ([]byte, []int) {
+	return file_rupi_conversation_v1_conversation_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *RedeemLinkCodeRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+type RedeemLinkCodeResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	UserId         string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`                            // the internal user id (UUID)
+	ExternalUserId int64                  `protobuf:"varint,2,opt,name=external_user_id,json=externalUserId,proto3" json:"external_user_id,omitempty"` // the Telegram id, used as external_user_id on the web channel
+	DisplayName    string                 `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	Timezone       string                 `protobuf:"bytes,4,opt,name=timezone,proto3" json:"timezone,omitempty"` // IANA name
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *RedeemLinkCodeResponse) Reset() {
+	*x = RedeemLinkCodeResponse{}
+	mi := &file_rupi_conversation_v1_conversation_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RedeemLinkCodeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RedeemLinkCodeResponse) ProtoMessage() {}
+
+func (x *RedeemLinkCodeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rupi_conversation_v1_conversation_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RedeemLinkCodeResponse.ProtoReflect.Descriptor instead.
+func (*RedeemLinkCodeResponse) Descriptor() ([]byte, []int) {
+	return file_rupi_conversation_v1_conversation_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *RedeemLinkCodeResponse) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *RedeemLinkCodeResponse) GetExternalUserId() int64 {
+	if x != nil {
+		return x.ExternalUserId
+	}
+	return 0
+}
+
+func (x *RedeemLinkCodeResponse) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *RedeemLinkCodeResponse) GetTimezone() string {
+	if x != nil {
+		return x.Timezone
+	}
+	return ""
+}
+
 var File_rupi_conversation_v1_conversation_proto protoreflect.FileDescriptor
 
 const file_rupi_conversation_v1_conversation_proto_rawDesc = "" +
@@ -432,10 +544,18 @@ const file_rupi_conversation_v1_conversation_proto_rawDesc = "" +
 	"\achannel\x18\x01 \x01(\tR\achannel\"h\n" +
 	"\x0fOutboundMessage\x12\x17\n" +
 	"\achat_id\x18\x01 \x01(\x03R\x06chatId\x12<\n" +
-	"\amessage\x18\x02 \x01(\v2\".rupi.conversation.v1.ReplyMessageR\amessage2\xd0\x01\n" +
+	"\amessage\x18\x02 \x01(\v2\".rupi.conversation.v1.ReplyMessageR\amessage\"+\n" +
+	"\x15RedeemLinkCodeRequest\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\"\x9a\x01\n" +
+	"\x16RedeemLinkCodeResponse\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12(\n" +
+	"\x10external_user_id\x18\x02 \x01(\x03R\x0eexternalUserId\x12!\n" +
+	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\x12\x1a\n" +
+	"\btimezone\x18\x04 \x01(\tR\btimezone2\xbd\x02\n" +
 	"\x13ConversationService\x12S\n" +
 	"\rHandleMessage\x12%.rupi.conversation.v1.IncomingMessage\x1a\x1b.rupi.conversation.v1.Reply\x12d\n" +
-	"\x11SubscribeOutbound\x12&.rupi.conversation.v1.SubscribeRequest\x1a%.rupi.conversation.v1.OutboundMessage0\x01BHZFgithub.com/suryasuharna23/rupi/gen/rupi/conversation/v1;conversationv1b\x06proto3"
+	"\x11SubscribeOutbound\x12&.rupi.conversation.v1.SubscribeRequest\x1a%.rupi.conversation.v1.OutboundMessage0\x01\x12k\n" +
+	"\x0eRedeemLinkCode\x12+.rupi.conversation.v1.RedeemLinkCodeRequest\x1a,.rupi.conversation.v1.RedeemLinkCodeResponseBHZFgithub.com/suryasuharna23/rupi/gen/rupi/conversation/v1;conversationv1b\x06proto3"
 
 var (
 	file_rupi_conversation_v1_conversation_proto_rawDescOnce sync.Once
@@ -449,29 +569,33 @@ func file_rupi_conversation_v1_conversation_proto_rawDescGZIP() []byte {
 	return file_rupi_conversation_v1_conversation_proto_rawDescData
 }
 
-var file_rupi_conversation_v1_conversation_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_rupi_conversation_v1_conversation_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_rupi_conversation_v1_conversation_proto_goTypes = []any{
-	(*IncomingMessage)(nil),       // 0: rupi.conversation.v1.IncomingMessage
-	(*Button)(nil),                // 1: rupi.conversation.v1.Button
-	(*ButtonRow)(nil),             // 2: rupi.conversation.v1.ButtonRow
-	(*ReplyMessage)(nil),          // 3: rupi.conversation.v1.ReplyMessage
-	(*Reply)(nil),                 // 4: rupi.conversation.v1.Reply
-	(*SubscribeRequest)(nil),      // 5: rupi.conversation.v1.SubscribeRequest
-	(*OutboundMessage)(nil),       // 6: rupi.conversation.v1.OutboundMessage
-	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
+	(*IncomingMessage)(nil),        // 0: rupi.conversation.v1.IncomingMessage
+	(*Button)(nil),                 // 1: rupi.conversation.v1.Button
+	(*ButtonRow)(nil),              // 2: rupi.conversation.v1.ButtonRow
+	(*ReplyMessage)(nil),           // 3: rupi.conversation.v1.ReplyMessage
+	(*Reply)(nil),                  // 4: rupi.conversation.v1.Reply
+	(*SubscribeRequest)(nil),       // 5: rupi.conversation.v1.SubscribeRequest
+	(*OutboundMessage)(nil),        // 6: rupi.conversation.v1.OutboundMessage
+	(*RedeemLinkCodeRequest)(nil),  // 7: rupi.conversation.v1.RedeemLinkCodeRequest
+	(*RedeemLinkCodeResponse)(nil), // 8: rupi.conversation.v1.RedeemLinkCodeResponse
+	(*timestamppb.Timestamp)(nil),  // 9: google.protobuf.Timestamp
 }
 var file_rupi_conversation_v1_conversation_proto_depIdxs = []int32{
-	7, // 0: rupi.conversation.v1.IncomingMessage.received_at:type_name -> google.protobuf.Timestamp
+	9, // 0: rupi.conversation.v1.IncomingMessage.received_at:type_name -> google.protobuf.Timestamp
 	1, // 1: rupi.conversation.v1.ButtonRow.buttons:type_name -> rupi.conversation.v1.Button
 	2, // 2: rupi.conversation.v1.ReplyMessage.button_rows:type_name -> rupi.conversation.v1.ButtonRow
 	3, // 3: rupi.conversation.v1.Reply.messages:type_name -> rupi.conversation.v1.ReplyMessage
 	3, // 4: rupi.conversation.v1.OutboundMessage.message:type_name -> rupi.conversation.v1.ReplyMessage
 	0, // 5: rupi.conversation.v1.ConversationService.HandleMessage:input_type -> rupi.conversation.v1.IncomingMessage
 	5, // 6: rupi.conversation.v1.ConversationService.SubscribeOutbound:input_type -> rupi.conversation.v1.SubscribeRequest
-	4, // 7: rupi.conversation.v1.ConversationService.HandleMessage:output_type -> rupi.conversation.v1.Reply
-	6, // 8: rupi.conversation.v1.ConversationService.SubscribeOutbound:output_type -> rupi.conversation.v1.OutboundMessage
-	7, // [7:9] is the sub-list for method output_type
-	5, // [5:7] is the sub-list for method input_type
+	7, // 7: rupi.conversation.v1.ConversationService.RedeemLinkCode:input_type -> rupi.conversation.v1.RedeemLinkCodeRequest
+	4, // 8: rupi.conversation.v1.ConversationService.HandleMessage:output_type -> rupi.conversation.v1.Reply
+	6, // 9: rupi.conversation.v1.ConversationService.SubscribeOutbound:output_type -> rupi.conversation.v1.OutboundMessage
+	8, // 10: rupi.conversation.v1.ConversationService.RedeemLinkCode:output_type -> rupi.conversation.v1.RedeemLinkCodeResponse
+	8, // [8:11] is the sub-list for method output_type
+	5, // [5:8] is the sub-list for method input_type
 	5, // [5:5] is the sub-list for extension type_name
 	5, // [5:5] is the sub-list for extension extendee
 	0, // [0:5] is the sub-list for field type_name
@@ -488,7 +612,7 @@ func file_rupi_conversation_v1_conversation_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_rupi_conversation_v1_conversation_proto_rawDesc), len(file_rupi_conversation_v1_conversation_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

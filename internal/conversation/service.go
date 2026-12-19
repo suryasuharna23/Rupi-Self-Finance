@@ -83,6 +83,8 @@ type Service struct {
 	parser   Parser
 	sessions SessionStore
 	limiter  Limiter
+	links    LinkCodes
+	webURL   string
 }
 
 func NewService(users Users, txs Transactions, reports Reports, idem Idempotency, p Parser) *Service {
@@ -109,6 +111,7 @@ const helpText = "Cara pakai Rupi:\n" +
 	"• Tanya: \"bulan ini habis berapa buat makan?\"\n" +
 	"• Ringkasan: /ringkas\n" +
 	"• Zona waktu: /zonawaktu\n" +
+	"• Buka di web: /web\n" +
 	"• Hapus akun: /hapusakun"
 
 // HandleMessage processes one incoming message. The same message delivered
@@ -174,6 +177,8 @@ func (s *Service) HandleMessage(ctx context.Context, in Incoming) (replies []Rep
 		return text(helpText), nil
 	case msg == "/ringkas":
 		return s.summary(ctx, u, now)
+	case msg == "/web":
+		return s.webLink(ctx, u)
 	case msg == "/hapusakun":
 		return []Reply{{
 			Text:    "Yakin hapus akun? Semua transaksimu akan dihapus permanen.",
@@ -215,6 +220,49 @@ func (s *Service) HandleMessage(ctx context.Context, in Incoming) (replies []Rep
 // WithSessions replaces the in-memory session store, for example with Redis so
 // several replicas share conversation context.
 func (s *Service) WithSessions(store SessionStore) *Service { s.sessions = store; return s }
+
+// WithLinkCodes turns on /web: the one-time codes that connect the web app to
+// this account. webURL is where the person enters the code; it may be empty.
+func (s *Service) WithLinkCodes(codes LinkCodes, webURL string) *Service {
+	s.links, s.webURL = codes, webURL
+	return s
+}
+
+func (s *Service) webLink(ctx context.Context, u user.User) ([]Reply, error) {
+	if s.links == nil {
+		return text("Versi web Rupi belum diaktifkan."), nil
+	}
+	code, err := s.links.Issue(ctx, Link{UserID: u.ID, ExternalID: u.TelegramID})
+	if err != nil {
+		return nil, err
+	}
+	msg := fmt.Sprintf("Kode untuk membuka Rupi di web:\n\n%s\n\nBerlaku %d menit dan hanya bisa dipakai sekali. Jangan bagikan ke siapa pun.",
+		FormatLinkCode(code), int(LinkCodeTTL.Minutes()))
+	if s.webURL != "" {
+		msg += "\n\nBuka " + s.webURL + " lalu masukkan kodenya."
+	}
+	return text(msg), nil
+}
+
+// RedeemLinkCode exchanges a code from /web for the account it belongs to.
+func (s *Service) RedeemLinkCode(ctx context.Context, code string) (user.User, error) {
+	if s.links == nil {
+		return user.User{}, ErrLinkCodeInvalid
+	}
+	link, err := s.links.Redeem(ctx, code)
+	if err != nil {
+		return user.User{}, err
+	}
+	u, _, err := s.users.GetOrCreate(ctx, link.ExternalID)
+	if err != nil {
+		return user.User{}, err
+	}
+	// The account may have been deleted and created again since the code was issued.
+	if u.ID != link.UserID || !u.Onboarded {
+		return user.User{}, ErrLinkCodeInvalid
+	}
+	return u, nil
+}
 
 // WithLimiter replaces the in-memory rate limiter, for example with Redis.
 func (s *Service) WithLimiter(l Limiter) *Service { s.limiter = l; return s }

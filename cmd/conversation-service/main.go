@@ -85,7 +85,8 @@ func run() error {
 		report.NewClient(reportv1.NewReportServiceClient(reportConn)),
 		conversation.NewIdempotencyStore(db),
 		parser.NewClient(parserv1.NewParserServiceClient(parserConn)),
-	).WithSessions(conversation.NewRedisSessions(rdb)).WithLimiter(conversation.NewRedisLimiter(rdb))
+	).WithSessions(conversation.NewRedisSessions(rdb)).WithLimiter(conversation.NewRedisLimiter(rdb)).
+		WithLinkCodes(conversation.NewRedisLinkCodes(rdb), os.Getenv("WEB_APP_URL")) // /web, for the web app (RUPI-501)
 
 	srv, health, err := grpcx.NewServerE(grpcx.ServerOptions{Logger: logger})
 	if err != nil {
