@@ -1,0 +1,112 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Geist Variable', sans-serif;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-good: var(--good);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    color-scheme: light dark;
+    --background: #f9f9f9;
+    --foreground: #191919;
+    --card: #ffffff;
+    --card-foreground: #191919;
+    --popover: #ffffff;
+    --popover-foreground: #191919;
+    --primary: #1b64be;
+    --primary-foreground: #ffffff;
+    --secondary: #efefef;
+    --secondary-foreground: #191919;
+    --muted: #efefef;
+    --muted-foreground: #666666;
+    --accent: #efefef;
+    --accent-foreground: #191919;
+    --destructive: #b3261e;
+    --border: rgb(11 11 11 / 10%);
+    --input: rgb(11 11 11 / 16%);
+    --ring: #257de0;
+    /* One blue for money amounts, validated for light and dark (see docs/web-design.md). */
+    --chart-1: #257de0;
+    --chart-2: #1b64be;
+    --good: #006c10;
+    --radius: 0.75rem;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --background: #0b0b0b;
+        --foreground: #efefef;
+        --card: #191919;
+        --card-foreground: #efefef;
+        --popover: #191919;
+        --popover-foreground: #efefef;
+        --primary: #338ced;
+        --primary-foreground: #0b0b0b;
+        --secondary: #2a2a2a;
+        --secondary-foreground: #efefef;
+        --muted: #2a2a2a;
+        --muted-foreground: #9c9c9c;
+        --accent: #2a2a2a;
+        --accent-foreground: #efefef;
+        --destructive: #f2b8b5;
+        --border: rgb(255 255 255 / 10%);
+        --input: rgb(255 255 255 / 16%);
+        --ring: #338ced;
+        --chart-1: #338ced;
+        --chart-2: #6aabf1;
+        --good: #53c556;
+    }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    }
+}

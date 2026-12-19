@@ -129,7 +129,7 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 		id := grpcx.NewRequestID()
 		r = r.WithContext(grpcx.WithRequestID(r.Context(), id))
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "+
+		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; "+
 			"connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
@@ -491,9 +491,14 @@ func (s *Server) static() http.Handler {
 	}
 	files := http.FileServer(http.FS(sub))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// The files are small. Always revalidating keeps an update from being
-		// hidden behind a cached copy, and the service worker caches for offline use.
+		// Always revalidating the page and the service worker keeps an update from
+		// being hidden behind a cached copy; the service worker caches for offline use.
 		w.Header().Set("Cache-Control", "no-cache")
+		if strings.HasPrefix(r.URL.Path, "/assets/") {
+			// Built files carry a hash of their content in the name, so a copy
+			// under that name never goes stale.
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		}
 		if r.URL.Path == "/sw.js" {
 			w.Header().Set("Service-Worker-Allowed", "/")
 		}

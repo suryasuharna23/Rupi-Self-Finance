@@ -4,7 +4,10 @@ import (
 	"encoding/json"
 	"io/fs"
 	"net/http"
+	"os"
+	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -18,7 +21,7 @@ func TestTheAppIsServed(t *testing.T) {
 	if cc := w.Header().Get("Cache-Control"); cc != "no-cache" {
 		t.Errorf("Cache-Control = %q, want no-cache so an update is never hidden", cc)
 	}
-	for _, want := range []string{`<link rel="manifest" href="/manifest.webmanifest">`, `src="/app.js"`, `lang="id"`} {
+	for _, want := range []string{`rel="manifest" href="/manifest.webmanifest"`, `src="/assets/`, `lang="id"`, `<div id="root">`} {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Errorf("index.html lacks %s", want)
 		}
@@ -88,38 +91,99 @@ func TestTheServiceWorkerNeverStoresTheAPI(t *testing.T) {
 		t.Errorf("sw.js caches API paths: %s", list[1])
 	}
 	// Only files in the list are ever answered from the cache.
-	if !strings.Contains(src, "if (!SHELL.includes(path)) return;") {
+	if !strings.Contains(src, "if (!SHELL.includes(path)) return") {
 		t.Error("sw.js no longer passes everything outside the list to the network")
 	}
 }
 
-// The page's CSP forbids inline script and style. These checks keep the app
-// compatible with it, and keep server text away from innerHTML.
-func TestTheAppWorksUnderItsOwnContentSecurityPolicy(t *testing.T) {
-	read := func(name string) string {
-		b, err := fs.ReadFile(staticFiles, "static/"+name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return string(b)
+// Every file the page loads is in the service worker's list, so the app opens
+// offline; and every file in the list is really served.
+func TestTheOfflineListMatchesTheBuild(t *testing.T) {
+	r := newRig(t)
+	src := r.do("GET", "/sw.js", nil, nil).Body.String()
+	list := regexp.MustCompile(`SHELL = (\[[^\]]*\])`).FindStringSubmatch(src)
+	if list == nil {
+		t.Fatal("cannot find the list of cached files in sw.js")
 	}
-	html := read("index.html")
-	if m := regexp.MustCompile(`<script(\s[^>]*)?>`).FindAllString(html, -1); len(m) != 1 || !strings.Contains(m[0], "src=") {
+	var shell []string
+	if err := json.Unmarshal([]byte(list[1]), &shell); err != nil {
+		t.Fatalf("the list in sw.js is not JSON: %v", err)
+	}
+	if strings.Contains(src, "__SHELL__") || strings.Contains(src, "__BUILD__") {
+		t.Error("sw.js still has a build placeholder: run make web")
+	}
+	for _, path := range shell {
+		if w := r.do("GET", path, nil, nil); w.Code != 200 {
+			t.Errorf("%s is in the offline list but answers %d", path, w.Code)
+		}
+	}
+	page := r.do("GET", "/", nil, nil).Body.String()
+	for _, ref := range regexp.MustCompile(`(?:src|href)="(/assets/[^"]+)"`).FindAllStringSubmatch(page, -1) {
+		if !slices.Contains(shell, ref[1]) {
+			t.Errorf("the page loads %s but it is not in the offline list", ref[1])
+		}
+	}
+}
+
+func TestBuiltFilesAreCachedForeverAndThePageIsNot(t *testing.T) {
+	r := newRig(t)
+	page := r.do("GET", "/", nil, nil).Body.String()
+	asset := regexp.MustCompile(`"(/assets/[^"]+\.js)"`).FindStringSubmatch(page)
+	if asset == nil {
+		t.Fatal("index.html loads no script from /assets")
+	}
+	if cc := r.do("GET", asset[1], nil, nil).Header().Get("Cache-Control"); !strings.Contains(cc, "immutable") {
+		t.Errorf("%s Cache-Control = %q, want immutable", asset[1], cc)
+	}
+	if cc := r.do("GET", "/", nil, nil).Header().Get("Cache-Control"); cc != "no-cache" {
+		t.Errorf("/ Cache-Control = %q, want no-cache", cc)
+	}
+}
+
+// The page's CSP forbids inline script and style. These checks keep the app
+// compatible with it, and keep server text away from raw HTML.
+func TestTheAppWorksUnderItsOwnContentSecurityPolicy(t *testing.T) {
+	html, err := fs.ReadFile(staticFiles, "static/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := regexp.MustCompile(`<script(\s[^>]*)?>`).FindAllString(string(html), -1); len(m) != 1 || !strings.Contains(m[0], "src=") {
 		t.Errorf("index.html scripts = %v, want one external script and no inline script", m)
 	}
-	if regexp.MustCompile(`\sstyle\s*=`).MatchString(html) || strings.Contains(html, "<style") {
+	if regexp.MustCompile(`\sstyle\s*=`).MatchString(string(html)) || strings.Contains(string(html), "<style") {
 		t.Error("index.html has inline style")
 	}
-	if regexp.MustCompile(`\son[a-z]+\s*=`).MatchString(html) {
+	if regexp.MustCompile(`\son[a-z]+\s*=`).MatchString(string(html)) {
 		t.Error("index.html has an inline event handler")
 	}
-	js := read("app.js")
-	for _, bad := range []string{"innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", `setAttribute('style'`, `setAttribute("style"`} {
-		if strings.Contains(js, bad) {
-			t.Errorf("app.js uses %s", bad)
+	// The built CSS must not pull anything from another origin.
+	entries, _ := fs.ReadDir(staticFiles, "static/assets")
+	for _, e := range entries {
+		if !strings.HasSuffix(e.Name(), ".css") {
+			continue
+		}
+		css, _ := fs.ReadFile(staticFiles, "static/assets/"+e.Name())
+		if regexp.MustCompile(`(?i)@import|url\(\s*["']?(https?:)?//`).Match(css) {
+			t.Errorf("%s loads something from another origin", e.Name())
 		}
 	}
-	if strings.Contains(read("app.css"), "@import") {
-		t.Error("app.css imports another origin")
+	// Our own source never writes HTML or a <style> element from a string.
+	err = filepath.WalkDir("../../web/src", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !(strings.HasSuffix(path, ".tsx") || strings.HasSuffix(path, ".ts")) {
+			return err
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		for _, bad := range []string{"dangerouslySetInnerHTML", "innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "<style"} {
+			if strings.Contains(string(b), bad) {
+				t.Errorf("%s uses %s", path, bad)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
