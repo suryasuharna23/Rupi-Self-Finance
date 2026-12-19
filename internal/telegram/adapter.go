@@ -17,13 +17,33 @@ type Handler interface {
 	HandleMessage(ctx context.Context, msg conversation.Incoming) ([]conversation.Reply, error)
 }
 
+// Deduper remembers which messages were already handled, so the same webhook
+// delivered twice produces one set of transactions (NFR-07).
+type Deduper interface {
+	// First reports whether this is the first time key was seen.
+	First(ctx context.Context, key string) (bool, error)
+	// Forget lets key be handled again, used when handling failed.
+	Forget(ctx context.Context, key string) error
+}
+
 type Adapter struct {
 	client  *Client
 	handler Handler
+	dedupe  Deduper
 }
 
 func NewAdapter(client *Client, handler Handler) *Adapter {
 	return &Adapter{client: client, handler: handler}
+}
+
+// WithDedupe makes the adapter skip messages it has already handled.
+func (a *Adapter) WithDedupe(d Deduper) *Adapter { a.dedupe = d; return a }
+
+// Deliver sends a proactive message (alert, reminder, report) to one chat.
+func (a *Adapter) Deliver(ctx context.Context, chatID int64, r conversation.Reply) {
+	if err := a.client.SendMessage(ctx, chatID, r.Text, toButtons(r.Buttons)); err != nil {
+		slog.Error("deliver outbound message failed", "err", err)
+	}
 }
 
 // Poll runs long polling until ctx is cancelled.
@@ -43,7 +63,9 @@ func (a *Adapter) Poll(ctx context.Context) error {
 		}
 		for _, u := range updates {
 			offset = u.UpdateID + 1
-			a.process(ctx, u)
+			if err := a.process(ctx, u); err != nil {
+				slog.Error("process update failed", "err", err, "update_id", u.UpdateID)
+			}
 		}
 	}
 	return nil
@@ -62,15 +84,33 @@ func (a *Adapter) WebhookHandler(secretToken string) http.Handler {
 			http.Error(w, "bad request", http.StatusBadRequest)
 			return
 		}
-		a.process(r.Context(), u)
+		if err := a.process(r.Context(), u); err != nil {
+			// Telegram retries an update that was answered with a 5xx.
+			slog.Error("process update failed", "err", err, "update_id", u.UpdateID)
+			http.Error(w, "temporarily unavailable", http.StatusServiceUnavailable)
+			return
+		}
 		w.WriteHeader(http.StatusOK)
 	})
 }
 
-func (a *Adapter) process(ctx context.Context, u Update) {
+// process handles one update. It returns an error only when the update could
+// not be checked for duplicates, so the caller can ask Telegram to retry it.
+func (a *Adapter) process(ctx context.Context, u Update) error {
 	msg, ok := toIncoming(u)
 	if !ok {
-		return
+		return nil
+	}
+	key := msg.Channel + ":" + msg.MessageID
+	if a.dedupe != nil {
+		first, err := a.dedupe.First(ctx, key)
+		if err != nil {
+			return err
+		}
+		if !first {
+			slog.Info("duplicate update ignored", "message_id", msg.MessageID)
+			return nil
+		}
 	}
 	if u.CallbackQuery != nil {
 		if err := a.client.AnswerCallback(ctx, u.CallbackQuery.ID); err != nil {
@@ -80,6 +120,11 @@ func (a *Adapter) process(ctx context.Context, u Update) {
 	replies, err := a.handler.HandleMessage(ctx, msg)
 	if err != nil {
 		slog.Error("handle message failed", "err", err, "message_id", msg.MessageID)
+		if a.dedupe != nil {
+			if ferr := a.dedupe.Forget(context.WithoutCancel(ctx), key); ferr != nil {
+				slog.Error("forget message failed", "err", ferr)
+			}
+		}
 		replies = []conversation.Reply{{Text: "Maaf, ada gangguan. Coba lagi sebentar lagi ya."}}
 	}
 	for _, r := range replies {
@@ -87,6 +132,7 @@ func (a *Adapter) process(ctx context.Context, u Update) {
 			slog.Error("sendMessage failed", "err", err)
 		}
 	}
+	return nil
 }
 
 func toIncoming(u Update) (conversation.Incoming, bool) {
