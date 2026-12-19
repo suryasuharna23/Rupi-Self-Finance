@@ -83,9 +83,10 @@ func run() error {
 	if llm != nil {
 		parserService.WithMeter(parser.NewMeterStore(db))
 	}
+	txs := transaction.NewStore(db)
 	svc := conversation.NewService(
-		users,
-		transaction.NewStore(db),
+		user.NewErasingStore(users, user.EraserFunc(txs.DeleteAllForUser)),
+		txs,
 		report.NewStore(db),
 		conversation.NewIdempotencyStore(db),
 		parserService,

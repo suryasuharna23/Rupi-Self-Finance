@@ -94,7 +94,8 @@ func setup(t *testing.T) *harness {
 	tgServer := httptest.NewServer(tg)
 	t.Cleanup(tgServer.Close)
 
-	svc := conversation.NewService(user.NewStore(db), transaction.NewStore(db), report.NewStore(db),
+	txs := transaction.NewStore(db)
+	svc := conversation.NewService(user.NewErasingStore(user.NewStore(db), user.EraserFunc(txs.DeleteAllForUser)), txs, report.NewStore(db),
 		conversation.NewIdempotencyStore(db), parser.New(nil).WithLogs(parser.NewLogStore(db)))
 	adapter := telegram.NewAdapter(telegram.NewClient(tgServer.URL, "test-token"), svc)
 	webhook := httptest.NewServer(adapter.WebhookHandler(webhookSecret))
@@ -188,7 +189,9 @@ func TestChatFlow(t *testing.T) {
 	t.Run("onboarding", func(t *testing.T) {
 		got := h.say(dina, "/start")
 		expectText(t, got, "Aku Rupi", "/hapusakun", "Mau dipanggil siapa?")
-		expectText(t, h.say(dina, "Dina"), "Siap, Dina!")
+		expectText(t, h.say(dina, "Dina"), "Siap, Dina!", "zona waktumu")
+		expectText(t, h.click(dina, "zona:WIB"), "Saldo awalmu berapa?")
+		expectText(t, h.say(dina, "Lewati"), "Zona waktumu WIB")
 		if n := h.count(`SELECT count(*) FROM user_svc.users WHERE telegram_id = $1 AND onboarded`, dina); n != 1 {
 			t.Fatalf("onboarded users = %d, want 1", n)
 		}
@@ -274,6 +277,8 @@ func TestChatFlow(t *testing.T) {
 		raka := h.newUser()
 		h.say(raka, "/start")
 		h.say(raka, "Raka")
+		h.click(raka, "zona:WIB")
+		h.say(raka, "Lewati")
 		expectText(t, h.say(raka, "bulan ini habis berapa?"), "Rp0")
 		expectText(t, h.say(raka, "yang bakso tadi 20rb"), "Belum ketemu")
 	})

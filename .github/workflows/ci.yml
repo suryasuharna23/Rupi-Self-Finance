@@ -92,8 +92,34 @@ jobs:
           ! helm template rupi deploy/helm/rupi --set secrets.existingSecret=x 2>/dev/null
           ! helm template rupi deploy/helm/rupi --set image.tag=ci 2>/dev/null
 
+  e2e-kind:
+    # The MVP gate (RUPI-211): the chart on a real cluster with mTLS on, fake Telegram and fake LLM.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: azure/setup-helm@v4
+      - name: Create the kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: rupi
+          config: deploy/kind/kind-config.yaml
+      - name: Install cert-manager and create namespaces
+        run: scripts/kind-up.sh
+      - name: Build images and deploy the chart
+        run: USE_FAKES=1 scripts/kind-deploy.sh rupi-dev
+      - name: End-to-end scenarios
+        run: go test -tags kind -count=1 -v ./internal/e2e/stack
+      - name: Show cluster state when something failed
+        if: failure()
+        run: |
+          kubectl -n rupi-dev get pods,certificates || true
+          kubectl -n rupi-dev logs --all-containers --prefix --tail=80 -l app.kubernetes.io/part-of=rupi || true
+
   security-and-image:
-    needs: [test, integration, lint, proto, chart]
+    needs: [test, integration, lint, proto, chart, e2e-kind]
     runs-on: ubuntu-latest
     permissions:
       contents: read

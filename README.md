@@ -77,8 +77,9 @@ USE_FAKES=1 scripts/kind-deploy.sh rupi-dev   # fake Telegram and LLM, no bot to
 
 ```sh
 make test         # unit tests
-make integration  # store tests against a throwaway Postgres container (needs Docker)
-make e2e          # full chat flow: real Postgres + fake Telegram
+make integration  # store tests and the Phase 2 end-to-end scenarios in process (needs Docker)
+make e2e          # Phase 1 chat flow in one process: real Postgres + fake Telegram
+make e2e-kind     # the Phase 2 end-to-end scenarios against the chart on kind (see above)
 make eval         # parser accuracy against testdata/eval/dataset.jsonl
 go run ./cmd/eval -llm  # also call the configured LLM for rule misses
 ```
