@@ -51,8 +51,33 @@ jobs:
         with:
           version: v2.15.0
 
+  proto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # buf breaking compares against the base branch
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: buf lint
+        run: go tool -modfile=tools/go.mod buf lint
+      - name: generated code is up to date
+        run: |
+          go tool -modfile=tools/go.mod buf generate
+          git diff --exit-code -- gen || (echo "run 'make proto' and commit gen/" && exit 1)
+      - name: buf breaking
+        if: github.event_name == 'pull_request'
+        run: |
+          # Skip until the base branch has a buf module (the PR that adds it).
+          if git cat-file -e "origin/${{ github.base_ref }}:buf.yaml" 2>/dev/null; then
+            go tool -modfile=tools/go.mod buf breaking --against ".git#branch=origin/${{ github.base_ref }}"
+          else
+            echo "base branch has no buf.yaml yet; skipping"
+          fi
+
   security-and-image:
-    needs: [test, integration, lint]
+    needs: [test, integration, lint, proto]
     runs-on: ubuntu-latest
     permissions:
       contents: read

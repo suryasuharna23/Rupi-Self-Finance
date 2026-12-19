@@ -1,4 +1,6 @@
-.PHONY: db run test integration e2e cover eval lint build
+.PHONY: db run test integration e2e cover eval lint build proto proto-lint proto-breaking
+
+BUF = go tool -modfile=tools/go.mod buf
 
 db:
 	docker compose up -d postgres
@@ -30,3 +32,14 @@ lint:
 
 build:
 	go build -o bin/rupi ./cmd/rupi
+
+# Regenerate gen/ from proto/ (buf and the protoc plugins are pinned in tools/go.mod).
+proto:
+	$(BUF) generate
+
+proto-lint:
+	$(BUF) lint
+
+# Fails when a change breaks compatibility with main, e.g. renumbering a field.
+proto-breaking:
+	$(BUF) breaking --against '.git#branch=main'

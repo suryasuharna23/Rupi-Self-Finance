@@ -1,0 +1,16 @@
+version: v2
+modules:
+  - path: proto
+lint:
+  use:
+    - STANDARD
+  except:
+    # The requirements document names its RPCs Parse(ParseRequest) → ParseResult,
+    # RunQuery(ReportQuery) → ReportResult, and HandleMessage(IncomingMessage) → Reply.
+    # Keep those names instead of forcing <Rpc>Request / <Rpc>Response.
+    - RPC_REQUEST_STANDARD_NAME
+    - RPC_RESPONSE_STANDARD_NAME
+    - RPC_REQUEST_RESPONSE_UNIQUE
+breaking:
+  use:
+    - FILE
