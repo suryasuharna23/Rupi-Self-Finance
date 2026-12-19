@@ -1,0 +1,92 @@
+# Defaults for a local kind cluster. Nothing secret lives in this file: the
+# chart reads credentials from an existing Secret (see secrets.existingSecret
+# and scripts/kind-secrets.sh).
+
+image:
+  # Images are named <registry><prefix>/<service>:<tag>. CI tags them with the
+  # commit SHA; never use "latest".
+  registry: ""
+  prefix: rupi
+  tag: ""            # required
+  pullPolicy: IfNotPresent
+
+secrets:
+  # Name of a Secret that already exists in the namespace. Required keys:
+  #   DATABASE_URL, REPORT_DATABASE_URL, REPORT_DB_PASSWORD, POSTGRES_PASSWORD,
+  #   REDIS_PASSWORD, TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET
+  # Optional: OPENAI_API_KEY (without it the parser uses rules only).
+  existingSecret: ""
+
+config:
+  logLevel: info
+  grpcPort: 9090
+  httpPort: 8080
+  openaiModel: gpt-6-luna
+  openaiApiUrl: https://api.openai.com/v1/responses
+  telegramApiUrl: https://api.telegram.org
+  telegramMode: webhook
+  # Public URL Telegram sends webhooks to, for example https://rupi.example.com/telegram/webhook
+  telegramWebhookUrl: https://rupi.invalid/telegram/webhook
+
+# Replicas and resources follow the table in the requirements document. The
+# table's "limit" is applied as the memory limit; requests are the CPU figure
+# and half of the memory limit. No CPU limit is set, to avoid throttling.
+services:
+  channel-adapter:
+    replicas: 2
+    protocol: http
+    resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {memory: 256Mi}}
+    secretEnv: [TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, REDIS_PASSWORD]
+    env: [REDIS_ADDR, CONVERSATION_SERVICE_ADDR, TELEGRAM_API_URL, TELEGRAM_MODE, TELEGRAM_WEBHOOK_URL, HTTP_ADDR]
+  conversation-service:
+    replicas: 2
+    resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {memory: 256Mi}}
+    secretEnv: [DATABASE_URL, REDIS_PASSWORD]
+    env: [REDIS_ADDR, PARSER_SERVICE_ADDR, TRANSACTION_SERVICE_ADDR, USER_SERVICE_ADDR, REPORT_SERVICE_ADDR]
+  parser-service:
+    replicas: 2
+    resources: {requests: {cpu: 250m, memory: 256Mi}, limits: {memory: 512Mi}}
+    secretEnv: [DATABASE_URL]
+    optionalSecretEnv: [OPENAI_API_KEY]
+    env: [OPENAI_MODEL, OPENAI_API_URL]
+  transaction-service:
+    replicas: 2
+    resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {memory: 256Mi}}
+    secretEnv: [DATABASE_URL]
+    env: []
+  report-service:
+    replicas: 2
+    resources: {requests: {cpu: 200m, memory: 128Mi}, limits: {memory: 256Mi}}
+    secretEnv: [REPORT_DATABASE_URL]
+    env: []
+  user-service:
+    replicas: 2
+    resources: {requests: {cpu: 100m, memory: 64Mi}, limits: {memory: 128Mi}}
+    secretEnv: [DATABASE_URL]
+    env: [TRANSACTION_SERVICE_ADDR, PARSER_SERVICE_ADDR]
+
+migrate:
+  resources: {requests: {cpu: 100m, memory: 64Mi}, limits: {memory: 128Mi}}
+
+postgres:
+  image: postgres:16-alpine
+  storage: 10Gi
+  storageClassName: ""
+  resources: {requests: {cpu: 500m, memory: 512Mi}, limits: {memory: 1Gi}}
+
+redis:
+  image: redis:7-alpine
+  storage: 1Gi
+  storageClassName: ""
+  resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {memory: 256Mi}}
+
+# Test doubles for the Telegram Bot API and the LLM provider, used by the
+# end-to-end tests on kind. When enabled they replace config.telegramApiUrl
+# and config.openaiApiUrl. Never enable them in a real environment.
+fakes:
+  enabled: false
+
+ingress:
+  enabled: false
+  className: nginx
+  host: ""

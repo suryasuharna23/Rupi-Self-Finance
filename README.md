@@ -61,6 +61,18 @@ Get-Content .env | Where-Object { $_ -match "^[A-Z_]+=" } | ForEach-Object {
 go run ./cmd/rupi
 ```
 
+## Running on Kubernetes
+
+Phase 2 runs Rupi as gRPC services on a local kind cluster. See
+[docs/kubernetes.md](docs/kubernetes.md). In short:
+
+```sh
+scripts/kind-up.sh
+USE_FAKES=1 scripts/kind-deploy.sh rupi-dev   # fake Telegram and LLM, no bot token needed
+```
+
+`make run` still starts the Phase 1 single-process version for quick local work.
+
 ## Testing
 
 ```sh

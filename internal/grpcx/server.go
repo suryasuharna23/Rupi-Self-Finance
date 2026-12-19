@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/keepalive"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
@@ -36,6 +37,10 @@ func NewServer(o ServerOptions) (*grpc.Server, *health.Server) {
 	srv := grpc.NewServer(append([]grpc.ServerOption{
 		grpc.ChainUnaryInterceptor(s.unary),
 		grpc.ChainStreamInterceptor(s.stream),
+		// Long-lived HTTP/2 connections do not rebalance on their own. Closing
+		// them gently every few minutes makes clients re-resolve the headless
+		// Service, so new replicas receive traffic after a scale-up.
+		grpc.KeepaliveParams(keepalive.ServerParameters{MaxConnectionAge: 5 * time.Minute, MaxConnectionAgeGrace: 30 * time.Second}),
 	}, o.Extra...)...)
 	h := health.NewServer()
 	healthpb.RegisterHealthServer(srv, h)

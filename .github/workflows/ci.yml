@@ -76,8 +76,24 @@ jobs:
             echo "base branch has no buf.yaml yet; skipping"
           fi
 
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: helm lint
+        run: |
+          helm lint deploy/helm/rupi --set image.tag=ci --set secrets.existingSecret=rupi-secrets
+          helm lint deploy/helm/rupi --set image.tag=ci --set secrets.existingSecret=rupi-secrets --set fakes.enabled=true
+      - name: helm template
+        run: helm template rupi deploy/helm/rupi --namespace rupi-dev --set image.tag=ci --set secrets.existingSecret=rupi-secrets > /dev/null
+      - name: the chart refuses a missing image tag and a missing secret
+        run: |
+          ! helm template rupi deploy/helm/rupi --set secrets.existingSecret=x 2>/dev/null
+          ! helm template rupi deploy/helm/rupi --set image.tag=ci 2>/dev/null
+
   security-and-image:
-    needs: [test, integration, lint, proto]
+    needs: [test, integration, lint, proto, chart]
     runs-on: ubuntu-latest
     permissions:
       contents: read

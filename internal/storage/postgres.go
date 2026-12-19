@@ -6,7 +6,9 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/pgx/v5"
@@ -27,6 +29,30 @@ func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("ping postgres: %w", err)
 	}
 	return pool, nil
+}
+
+// StartupTimeout is how long a service waits for PostgreSQL at startup. On a
+// fresh cluster the database Pod may still be starting.
+const StartupTimeout = 2 * time.Minute
+
+// ConnectWithRetry is Connect, retried every few seconds until limit passes.
+func ConnectWithRetry(ctx context.Context, url string, limit time.Duration) (*pgxpool.Pool, error) {
+	deadline := time.Now().Add(limit)
+	for {
+		db, err := Connect(ctx, url)
+		if err == nil {
+			return db, nil
+		}
+		if time.Now().After(deadline) || ctx.Err() != nil {
+			return nil, err
+		}
+		slog.Info("waiting for the database", "err", err)
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(3 * time.Second):
+		}
+	}
 }
 
 // Migrate applies every migration that has not run yet.

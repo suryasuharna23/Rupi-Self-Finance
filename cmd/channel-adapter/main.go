@@ -81,7 +81,7 @@ func run() error {
 	if mode == "webhook" {
 		secret := os.Getenv("TELEGRAM_WEBHOOK_SECRET")
 		mux.Handle("POST /telegram/webhook", adapter.WebhookHandler(secret))
-		if err := tg.SetWebhook(ctx, os.Getenv("TELEGRAM_WEBHOOK_URL"), secret); err != nil {
+		if err := registerWebhook(ctx, tg, os.Getenv("TELEGRAM_WEBHOOK_URL"), secret); err != nil {
 			return err
 		}
 	} else {
@@ -108,4 +108,22 @@ func run() error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 	return srv.Shutdown(shutdownCtx)
+}
+
+// registerWebhook tells Telegram where to send updates. Right after a deploy
+// the network may not be ready yet, so it retries for a minute before giving up.
+func registerWebhook(ctx context.Context, tg *telegram.Client, url, secret string) error {
+	var err error
+	for attempt := 0; attempt < 12; attempt++ {
+		if err = tg.SetWebhook(ctx, url, secret); err == nil {
+			return nil
+		}
+		slog.Warn("setWebhook failed; retrying", "err", err)
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(5 * time.Second):
+		}
+	}
+	return err
 }
