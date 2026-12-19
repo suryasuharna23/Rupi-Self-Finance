@@ -1,0 +1,31 @@
+# Render Blueprint: the single-process Rupi (bot + web app) on one free web
+# service, with PostgreSQL on Neon. See docs/deploy-render-neon.md.
+#
+# Secrets are never written here: "sync: false" makes Render ask for the value
+# in its dashboard when the Blueprint is first applied.
+services:
+  - type: web
+    name: rupi
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # Cheap and database-free, so a health check never wakes the database.
+    healthCheckPath: /livez
+    envVars:
+      - key: DATABASE_URL # Neon connection string, the direct (not pooled) one
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: OPENAI_API_KEY # optional: without it the bot only uses its rules
+        sync: false
+      - key: TELEGRAM_MODE
+        value: webhook # the program sets the webhook itself on every start
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
+      - key: WEB_SESSION_SECRET
+        generateValue: true
+      - key: WEB_TRUST_PROXY # Render's proxy sets X-Forwarded-For
+        value: "true"
+      - key: LOG_LEVEL
+        value: info

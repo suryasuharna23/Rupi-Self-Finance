@@ -61,6 +61,24 @@ Get-Content .env | Where-Object { $_ -match "^[A-Z_]+=" } | ForEach-Object {
 go run ./cmd/rupi
 ```
 
+## The web app (PWA)
+
+Rupi also has an installable web app: chat with the bot and a dashboard of
+spending per category and per day. People log in with a one-time code from the
+bot's `/web` command. It is React with [shadcn/ui](https://ui.shadcn.com) in
+[`web/`](web/), built into `internal/web/static` (committed, so `go build` needs
+no Node) and served by the same Go program.
+
+```sh
+# in .env: WEB_SESSION_SECRET=$(openssl rand -base64 32)  and  WEB_INSECURE_COOKIES=true
+make db && make run           # then open http://localhost:8080 and send /web to the bot
+make web                      # rebuild the frontend after changing web/
+make web-dev                  # hot reload on :5173, API from make run
+```
+
+Putting it on the internet for other people: [docs/deploy-render-neon.md](docs/deploy-render-neon.md)
+(free tier, no Kubernetes).
+
 ## Running on Kubernetes
 
 Phase 2 runs Rupi as gRPC services on a local kind cluster. See

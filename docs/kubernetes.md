@@ -66,6 +66,23 @@ and pick up renewed files without a restart. Health probes use a plaintext
 port (9091) that serves only the health status. See
 [ADR 0002](decisions/0002-inter-service-mtls.md).
 
+## The web app on the cluster
+
+`web-adapter` (2 replicas) serves the web app (PWA) from the same React build as
+the single-process run, and calls the conversation, user, and report services
+over mTLS. Link codes and login attempt counters live in Redis. With
+`USE_FAKES=1`, `scripts/kind-deploy.sh` turns on plain-HTTP cookies and
+`config.webAppUrl=http://localhost:8082`, so:
+
+```sh
+kubectl -n rupi-dev port-forward svc/web-adapter 8082:8080 &
+scripts/kind-say.sh "/start"; scripts/kind-say.sh "Budi"; scripts/kind-say.sh --click zona:WIB; scripts/kind-say.sh "Lewati"
+scripts/kind-say.sh "/web"     # the code; open http://localhost:8082
+```
+
+For a real host set `ingress.webHost` and leave `web.insecureCookies` off. To run
+the web app without Kubernetes, see [deploy-render-neon.md](deploy-render-neon.md).
+
 ## Looking around
 
 ```sh
