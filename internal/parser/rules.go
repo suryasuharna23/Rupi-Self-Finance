@@ -7,7 +7,7 @@ import (
 )
 
 var (
-	smallTalkRe        = regexp.MustCompile(`(?i)^\s*(halo|hai|hi|hello|hey|pagi|siang|sore|malam|makasih|terima\s*kasih|thanks|thx|tq|ok|oke|sip)\b`)
+	smallTalkRe        = regexp.MustCompile(`(?i)^\s*(halo|hai|hi|hello|hey|selamat|pagi|siang|sore|malam|makasih|terima\s*kasih|thanks|thx|tq|ok|oke|sip|siapa\s+kamu|kamu\s+bisa\s+apa)\b`)
 	segmentSepRe       = regexp.MustCompile(`(?i)\s+(?:sama|dan|terus|trus|plus|\+)\s+|,\s+|;|\n`)
 	fillerRe           = regexp.MustCompile(`(?i)\b(beli|bayar|jajan|abis|habis|buat|untuk|utk|dapet|dapat|sebesar|seharga|harga)\b`)
 	spacesRe           = regexp.MustCompile(`\s+`)
@@ -36,7 +36,7 @@ func ParseRules(req Request) (Result, bool) {
 		return parseCorrection(text, amounts, req.Context, now), true
 	case len(amounts) == 0 && smallTalkRe.MatchString(text):
 		return Result{Kind: KindSmallTalk, Source: SourceRule}, true
-	case len(amounts) == 0 && (containsAny(text, expenseVerbs) || IsIncome(text)):
+	case len(amounts) == 0 && !strings.Contains(text, "?") && (containsAny(text, expenseVerbs) || IsIncome(text)):
 		return clarify("Berapa nominalnya?"), true
 	case len(amounts) == 0:
 		return Result{}, false

@@ -139,3 +139,40 @@ func TestResolveTime(t *testing.T) {
 		}
 	}
 }
+
+func TestParseRulesEvaluationRegressions(t *testing.T) {
+	cases := []struct {
+		in       string
+		typ      TransactionType
+		amount   int64
+		category string
+	}{
+		{"bakso 2 porsi 30rb", TypeExpense, 30_000, CatFood},
+		{"traktir temen makan siang 70rb", TypeExpense, 70_000, CatSocial},
+		{"ortu kasih 500rb", TypeIncome, 500_000, CatAllowance},
+		{"honor ngajar privat 300rb", TypeIncome, 300_000, CatSalary},
+		{"kip kuliah cair 1,2jt", TypeIncome, 1_200_000, CatScholarship},
+		{"kasih tip ojol 5rb", TypeExpense, 5_000, CatTransport},
+	}
+	for _, c := range cases {
+		t.Run(c.in, func(t *testing.T) {
+			res := parse(c.in)
+			if res.Kind != KindTransactions || len(res.Transactions) != 1 {
+				t.Fatalf("got %+v", res)
+			}
+			tx := res.Transactions[0]
+			if tx.Type != c.typ || tx.Amount != c.amount || tx.Category != c.category {
+				t.Errorf("got %+v, want %v %d %q", tx, c.typ, c.amount, c.category)
+			}
+		})
+	}
+}
+
+func TestParseRulesQuestionsAreNotClarifications(t *testing.T) {
+	if _, ok := ParseRules(Request{Text: "kemarin aku jajan apa aja?", Location: jakarta, ReceivedAt: testNow}); ok {
+		t.Error("a question without an amount should fall through to the LLM")
+	}
+	if res := parse("selamat pagi rupi"); res.Kind != KindSmallTalk {
+		t.Errorf("got %+v", res)
+	}
+}

@@ -22,7 +22,9 @@ const (
 
 var (
 	numericAmountRe = regexp.MustCompile(`(?i)(?:\brp\.?\s*|\b)(\d+(?:[.,]\d+)*)(?:\s*(rb|ribu|k|jt|juta)\b)?`)
-	slangAmountRe   = regexp.MustCompile(`(?i)\b(setengah\s+juta|sejuta|goceng|ceban|goban|cepek|gocap)\b`)
+	// A bare number followed by one of these counts items ("2 porsi"), it is not money.
+	countUnitRe   = regexp.MustCompile(`(?i)^\s*(porsi|buah|biji|bungkus|gelas|pcs|potong|botol|mangkok|lembar|orang|kali|x)\b`)
+	slangAmountRe = regexp.MustCompile(`(?i)\b(setengah\s+juta|sejuta|goceng|ceban|goban|cepek|gocap)\b`)
 )
 
 var slangValues = map[string]Amount{
@@ -59,6 +61,9 @@ func FindAmounts(text string) []Amount {
 			suffix = strings.ToLower(text[m[4]:m[5]])
 		}
 		hasRp := strings.HasPrefix(strings.ToLower(text[m[0]:m[1]]), "rp")
+		if suffix == "" && !hasRp && countUnitRe.MatchString(text[m[1]:]) {
+			continue
+		}
 		value, ambiguous, ok := parseNumber(text[m[2]:m[3]], suffix, hasRp)
 		if !ok {
 			continue
