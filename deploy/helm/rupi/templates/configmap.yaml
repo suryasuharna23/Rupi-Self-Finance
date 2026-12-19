@@ -1,0 +1,27 @@
+# Non-secret settings. Each Deployment lists the keys it uses in values.yaml
+# and gets only those as environment variables.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rupi-config
+  labels: {{- include "rupi.labels" . | nindent 4 }}
+data:
+  LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  GRPC_ADDR: ":{{ .Values.config.grpcPort }}"
+  HTTP_ADDR: ":{{ .Values.config.httpPort }}"
+  OPENAI_MODEL: {{ .Values.config.openaiModel | quote }}
+  {{- if .Values.fakes.enabled }}
+  OPENAI_API_URL: "http://fake-llm.{{ .Release.Namespace }}.svc.cluster.local:8081/v1/responses"
+  TELEGRAM_API_URL: "http://fake-telegram.{{ .Release.Namespace }}.svc.cluster.local:8081"
+  {{- else }}
+  OPENAI_API_URL: {{ .Values.config.openaiApiUrl | quote }}
+  TELEGRAM_API_URL: {{ .Values.config.telegramApiUrl | quote }}
+  {{- end }}
+  TELEGRAM_MODE: {{ .Values.config.telegramMode | quote }}
+  TELEGRAM_WEBHOOK_URL: {{ .Values.config.telegramWebhookUrl | quote }}
+  REDIS_ADDR: "redis.{{ .Release.Namespace }}.svc.cluster.local:6379"
+  PARSER_SERVICE_ADDR: {{ include "rupi.target" (list . "parser-service") | quote }}
+  TRANSACTION_SERVICE_ADDR: {{ include "rupi.target" (list . "transaction-service") | quote }}
+  USER_SERVICE_ADDR: {{ include "rupi.target" (list . "user-service") | quote }}
+  REPORT_SERVICE_ADDR: {{ include "rupi.target" (list . "report-service") | quote }}
+  CONVERSATION_SERVICE_ADDR: {{ include "rupi.target" (list . "conversation-service") | quote }}

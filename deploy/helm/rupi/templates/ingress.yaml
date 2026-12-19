@@ -1,0 +1,20 @@
+{{- if .Values.ingress.enabled }}
+# Only the Channel Adapter is reachable from outside the cluster.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: channel-adapter
+  labels: {{- include "rupi.labels" . | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ required "ingress.host is required when ingress.enabled" .Values.ingress.host }}
+      http:
+        paths:
+          - path: /telegram/webhook
+            pathType: Exact
+            backend:
+              service:
+                name: channel-adapter
+                port: {name: http}
+{{- end }}

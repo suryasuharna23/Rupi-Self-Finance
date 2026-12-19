@@ -35,8 +35,9 @@ const (
 // from the x-user-id metadata; a request without it is UNAUTHENTICATED.
 type TransactionServiceClient interface {
 	// CreateTransactions stores every transaction of one message atomically.
-	// Repeating a source_message_id returns the transactions already stored, so
-	// retries are safe.
+	// source_message_id is the idempotency key: repeating it for the same user
+	// returns ALREADY_EXISTS and stores nothing, so a retried message never
+	// creates duplicates. The call is therefore not retried by clients.
 	CreateTransactions(ctx context.Context, in *CreateTransactionsRequest, opts ...grpc.CallOption) (*CreateTransactionsResponse, error)
 	// UpdateTransaction changes exactly one field and records an audit entry.
 	UpdateTransaction(ctx context.Context, in *UpdateTransactionRequest, opts ...grpc.CallOption) (*UpdateTransactionResponse, error)
@@ -126,8 +127,9 @@ func (c *transactionServiceClient) DeleteUserData(ctx context.Context, in *Delet
 // from the x-user-id metadata; a request without it is UNAUTHENTICATED.
 type TransactionServiceServer interface {
 	// CreateTransactions stores every transaction of one message atomically.
-	// Repeating a source_message_id returns the transactions already stored, so
-	// retries are safe.
+	// source_message_id is the idempotency key: repeating it for the same user
+	// returns ALREADY_EXISTS and stores nothing, so a retried message never
+	// creates duplicates. The call is therefore not retried by clients.
 	CreateTransactions(context.Context, *CreateTransactionsRequest) (*CreateTransactionsResponse, error)
 	// UpdateTransaction changes exactly one field and records an audit entry.
 	UpdateTransaction(context.Context, *UpdateTransactionRequest) (*UpdateTransactionResponse, error)

@@ -1,0 +1,6 @@
+Rupi {{ .Chart.AppVersion }} is installed in namespace {{ .Release.Namespace }}.
+
+  kubectl -n {{ .Release.Namespace }} get pods
+  kubectl -n {{ .Release.Namespace }} logs deploy/conversation-service
+
+Only channel-adapter is meant to be reachable from outside the cluster.

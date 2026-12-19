@@ -546,8 +546,9 @@ func TestCallbacks(t *testing.T) {
 			t.Fatalf("confirmation buttons = %v", replies[0].Buttons)
 		}
 		assertContains(t, h.tap(replies[0].Buttons[0][0].Data), "sudah dihapus")
-		if len(h.txs.deletedAllFor) != 1 || len(h.users.deleted) != 1 || h.users.deleted[0] != id {
-			t.Errorf("deleted transactions for %v, users %v; want %s", h.txs.deletedAllFor, h.users.deleted, id)
+		// The User Service erases the transactions itself, so the conversation only deletes the user.
+		if len(h.txs.deletedAllFor) != 0 || len(h.users.deleted) != 1 || h.users.deleted[0] != id {
+			t.Errorf("deleted transactions for %v, users %v; want only user %s", h.txs.deletedAllFor, h.users.deleted, id)
 		}
 		// Signing up again starts fresh onboarding.
 		assertContains(t, h.send("halo"), "Mau dipanggil siapa?")
@@ -565,7 +566,6 @@ func TestCallbacks(t *testing.T) {
 		data   string
 	}{
 		{"cancel fails", func(h *harness) { h.txs.deleteMsgErr = errDB }, "batal:1"},
-		{"deleting transactions fails", func(h *harness) { h.txs.deleteAllErr = errDB }, "hapusakun:ya"},
 		{"deleting user fails", func(h *harness) { h.users.deleteErr = errDB }, "hapusakun:ya"},
 	}
 	for _, c := range errCases {

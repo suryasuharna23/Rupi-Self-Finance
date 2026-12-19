@@ -42,3 +42,22 @@ func (s *MeterStore) Record(ctx context.Context, userID string, localTime time.T
 		WHERE user_id = $1 AND day = $2`, userID, localTime.Format("2006-01-02"), usage.InputTokens, usage.OutputTokens)
 	return err
 }
+
+// DeleteByUser removes the usage rows of one user.
+func (s *MeterStore) DeleteByUser(ctx context.Context, userID string) error {
+	_, err := s.db.Exec(ctx, `DELETE FROM parser_svc.llm_usage WHERE user_id = $1`, userID)
+	return err
+}
+
+// Erasers runs several UserErasers and reports the first failure after trying all.
+type Erasers []UserEraser
+
+func (e Erasers) DeleteByUser(ctx context.Context, userID string) error {
+	var first error
+	for _, x := range e {
+		if err := x.DeleteByUser(ctx, userID); err != nil && first == nil {
+			first = err
+		}
+	}
+	return first
+}

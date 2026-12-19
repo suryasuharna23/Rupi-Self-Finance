@@ -5,6 +5,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 )
 
@@ -60,4 +61,33 @@ func getenv(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// Env returns an environment variable or a fallback.
+func Env(key, fallback string) string { return getenv(key, fallback) }
+
+// Required reads environment variables that must all be set and reports every
+// missing one at once.
+func Required(keys ...string) (map[string]string, error) {
+	out := make(map[string]string, len(keys))
+	var errs []error
+	for _, k := range keys {
+		v := os.Getenv(k)
+		if v == "" {
+			errs = append(errs, fmt.Errorf("%s is required", k))
+		}
+		out[k] = v
+	}
+	return out, errors.Join(errs...)
+}
+
+// SetupLogger installs the JSON logger every service uses and returns it.
+func SetupLogger(level string) (*slog.Logger, error) {
+	var l slog.Level
+	if err := l.UnmarshalText([]byte(level)); err != nil {
+		return nil, fmt.Errorf("invalid LOG_LEVEL %q: %w", level, err)
+	}
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: l}))
+	slog.SetDefault(logger)
+	return logger, nil
 }

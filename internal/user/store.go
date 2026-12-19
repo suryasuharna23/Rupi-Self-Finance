@@ -3,6 +3,7 @@ package user
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -39,11 +40,25 @@ func (s *Store) GetOrCreate(ctx context.Context, telegramID int64) (User, bool, 
 		FROM user_svc.users WHERE telegram_id = $1 AND deleted_at IS NULL
 		LIMIT 1`, telegramID,
 	).Scan(&u.ID, &u.TelegramID, &u.DisplayName, &u.Timezone, &u.Onboarded, &created)
+	if errors.Is(err, pgx.ErrNoRows) {
+		// Two callers raced on the same new Telegram id: the other one inserted
+		// the row after this statement took its snapshot, so ON CONFLICT
+		// skipped the insert and the SELECT did not see the row yet. It is
+		// committed now, so a plain read finds it.
+		err = s.db.QueryRow(ctx, `
+			SELECT id, telegram_id, display_name, timezone, onboarded
+			FROM user_svc.users WHERE telegram_id = $1 AND deleted_at IS NULL`, telegramID,
+		).Scan(&u.ID, &u.TelegramID, &u.DisplayName, &u.Timezone, &u.Onboarded)
+		created = false
+	}
 	if err != nil {
 		return User{}, false, fmt.Errorf("get or create user: %w", err)
 	}
 	return u, created, nil
 }
+
+// ErrNotFound means the user does not exist or was deleted.
+var ErrNotFound = errors.New("user not found")
 
 func (s *Store) CompleteOnboarding(ctx context.Context, userID, displayName string) error {
 	_, err := s.db.Exec(ctx,
@@ -91,6 +106,39 @@ func (s *Store) PurgeDeleted(ctx context.Context, cutoff time.Time) (int64, erro
 		return nil
 	})
 	return count, err
+}
+
+// UpdateProfile changes only the fields that are not nil.
+func (s *Store) UpdateProfile(ctx context.Context, userID string, displayName, timezone *string, onboarded *bool) (User, error) {
+	var u User
+	err := s.db.QueryRow(ctx, `
+		UPDATE user_svc.users SET
+			display_name = COALESCE($2, display_name),
+			timezone     = COALESCE($3, timezone),
+			onboarded    = COALESCE($4, onboarded)
+		WHERE id = $1 AND deleted_at IS NULL
+		RETURNING id, telegram_id, display_name, timezone, onboarded`,
+		userID, displayName, timezone, onboarded,
+	).Scan(&u.ID, &u.TelegramID, &u.DisplayName, &u.Timezone, &u.Onboarded)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return User{}, ErrNotFound
+	}
+	return u, err
+}
+
+// ExpiredIDs lists accounts deleted before the cutoff.
+func (s *Store) ExpiredIDs(ctx context.Context, cutoff time.Time) ([]string, error) {
+	rows, err := s.db.Query(ctx, `SELECT id FROM user_svc.users WHERE deleted_at < $1 ORDER BY deleted_at`, cutoff)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (string, error) { var id string; err := r.Scan(&id); return id, err })
+}
+
+// Remove permanently deletes one user row. Other services' data must be erased first.
+func (s *Store) Remove(ctx context.Context, userID string) error {
+	_, err := s.db.Exec(ctx, `DELETE FROM user_svc.users WHERE id = $1`, userID)
+	return err
 }
 
 // Delete soft-deletes; data is purged permanently after 30 days (SEC-10).

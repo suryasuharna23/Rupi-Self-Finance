@@ -13,6 +13,9 @@ option go_package = "github.com/suryasuharna23/rupi/gen/rupi/parser/v1;parserv1"
 // set a 5 second deadline. Parse is idempotent and safe to retry.
 service ParserService {
   rpc Parse(ParseRequest) returns (ParseResult);
+  // DeleteUserData removes the parser logs and LLM usage of one user. It is
+  // idempotent and is called when an expired account is purged.
+  rpc DeleteUserData(DeleteUserDataRequest) returns (DeleteUserDataResponse);
 }
 
 enum TransactionType {
@@ -117,3 +120,9 @@ message ParseResult {
   }
   ParserSource source = 10; // RULE or LLM, for metrics
 }
+
+message DeleteUserDataRequest {
+  string user_id = 1;
+}
+
+message DeleteUserDataResponse {}

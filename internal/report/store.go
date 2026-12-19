@@ -30,6 +30,21 @@ func (s *Store) Sum(ctx context.Context, userID string, q parser.ReportQuery) (i
 	return total, err
 }
 
+// Count answers a ReportQuery with the COUNT metric: how many transactions match.
+func (s *Store) Count(ctx context.Context, userID string, q parser.ReportQuery) (int64, error) {
+	var n int64
+	err := s.db.QueryRow(ctx, `
+		SELECT count(*)
+		FROM transaction_svc.transactions t
+		JOIN transaction_svc.categories c ON c.id = t.category_id
+		WHERE t.user_id = $1 AND t.deleted_at IS NULL AND t.type = $2
+		  AND t.occurred_at >= $3 AND t.occurred_at < $4
+		  AND (COALESCE(cardinality($5::text[]), 0) = 0 OR c.name = ANY($5))`,
+		userID, int(q.Type), q.Range.Start, q.Range.End, q.Categories,
+	).Scan(&n)
+	return n, err
+}
+
 type Period struct {
 	Label   string
 	Expense int64

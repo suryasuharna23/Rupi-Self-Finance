@@ -1,0 +1,63 @@
+{{- /*
+Inter-service mTLS (RUPI-210, docs/decisions/0002-inter-service-mtls.md).
+
+selfsigned Issuer -> root CA Certificate -> CA Issuer -> one Certificate per
+service. Every certificate has server and client usages and lists the DNS names
+other services dial. cert-manager renews them; the services reload the files
+without a restart.
+*/ -}}
+{{- if .Values.tls.enabled }}
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: rupi-selfsigned
+  labels: {{- include "rupi.labels" . | nindent 4 }}
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: rupi-ca
+  labels: {{- include "rupi.labels" . | nindent 4 }}
+spec:
+  isCA: true
+  commonName: rupi-ca
+  secretName: rupi-ca
+  duration: {{ .Values.tls.caDuration }}
+  privateKey: {algorithm: ECDSA, size: 256}
+  issuerRef: {name: rupi-selfsigned, kind: Issuer, group: cert-manager.io}
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: rupi-ca
+  labels: {{- include "rupi.labels" . | nindent 4 }}
+spec:
+  ca:
+    secretName: rupi-ca
+{{- range $name, $svc := .Values.services }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $name }}-tls
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+    {{- include "rupi.labels" $ | nindent 4 }}
+spec:
+  secretName: {{ $name }}-tls
+  commonName: {{ $name }}
+  dnsNames:
+    - {{ $name }}
+    - {{ $name }}.{{ $.Release.Namespace }}
+    - {{ $name }}.{{ $.Release.Namespace }}.svc
+    - {{ $name }}.{{ $.Release.Namespace }}.svc.cluster.local
+  usages: [digital signature, key encipherment, server auth, client auth]
+  duration: {{ $.Values.tls.duration }}
+  renewBefore: {{ $.Values.tls.renewBefore }}
+  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
+  issuerRef: {name: rupi-ca, kind: Issuer, group: cert-manager.io}
+{{- end }}
+{{- end }}

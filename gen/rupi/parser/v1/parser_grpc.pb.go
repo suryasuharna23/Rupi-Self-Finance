@@ -23,7 +23,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ParserService_Parse_FullMethodName = "/rupi.parser.v1.ParserService/Parse"
+	ParserService_Parse_FullMethodName          = "/rupi.parser.v1.ParserService/Parse"
+	ParserService_DeleteUserData_FullMethodName = "/rupi.parser.v1.ParserService/DeleteUserData"
 )
 
 // ParserServiceClient is the client API for ParserService service.
@@ -34,6 +35,9 @@ const (
 // set a 5 second deadline. Parse is idempotent and safe to retry.
 type ParserServiceClient interface {
 	Parse(ctx context.Context, in *ParseRequest, opts ...grpc.CallOption) (*ParseResult, error)
+	// DeleteUserData removes the parser logs and LLM usage of one user. It is
+	// idempotent and is called when an expired account is purged.
+	DeleteUserData(ctx context.Context, in *DeleteUserDataRequest, opts ...grpc.CallOption) (*DeleteUserDataResponse, error)
 }
 
 type parserServiceClient struct {
@@ -54,6 +58,16 @@ func (c *parserServiceClient) Parse(ctx context.Context, in *ParseRequest, opts 
 	return out, nil
 }
 
+func (c *parserServiceClient) DeleteUserData(ctx context.Context, in *DeleteUserDataRequest, opts ...grpc.CallOption) (*DeleteUserDataResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteUserDataResponse)
+	err := c.cc.Invoke(ctx, ParserService_DeleteUserData_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ParserServiceServer is the server API for ParserService service.
 // All implementations must embed UnimplementedParserServiceServer
 // for forward compatibility.
@@ -62,6 +76,9 @@ func (c *parserServiceClient) Parse(ctx context.Context, in *ParseRequest, opts 
 // set a 5 second deadline. Parse is idempotent and safe to retry.
 type ParserServiceServer interface {
 	Parse(context.Context, *ParseRequest) (*ParseResult, error)
+	// DeleteUserData removes the parser logs and LLM usage of one user. It is
+	// idempotent and is called when an expired account is purged.
+	DeleteUserData(context.Context, *DeleteUserDataRequest) (*DeleteUserDataResponse, error)
 	mustEmbedUnimplementedParserServiceServer()
 }
 
@@ -74,6 +91,9 @@ type UnimplementedParserServiceServer struct{}
 
 func (UnimplementedParserServiceServer) Parse(context.Context, *ParseRequest) (*ParseResult, error) {
 	return nil, status.Error(codes.Unimplemented, "method Parse not implemented")
+}
+func (UnimplementedParserServiceServer) DeleteUserData(context.Context, *DeleteUserDataRequest) (*DeleteUserDataResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteUserData not implemented")
 }
 func (UnimplementedParserServiceServer) mustEmbedUnimplementedParserServiceServer() {}
 func (UnimplementedParserServiceServer) testEmbeddedByValue()                       {}
@@ -114,6 +134,24 @@ func _ParserService_Parse_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ParserService_DeleteUserData_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteUserDataRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ParserServiceServer).DeleteUserData(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ParserService_DeleteUserData_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ParserServiceServer).DeleteUserData(ctx, req.(*DeleteUserDataRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ParserService_ServiceDesc is the grpc.ServiceDesc for ParserService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -124,6 +162,10 @@ var ParserService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Parse",
 			Handler:    _ParserService_Parse_Handler,
+		},
+		{
+			MethodName: "DeleteUserData",
+			Handler:    _ParserService_DeleteUserData_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -1,4 +1,4 @@
-.PHONY: db run test integration e2e cover eval lint build proto proto-lint proto-breaking
+.PHONY: db run test integration e2e e2e-kind cover eval lint build proto proto-lint proto-breaking
 
 BUF = go tool -modfile=tools/go.mod buf
 
@@ -18,6 +18,12 @@ integration:
 # Needs a running Postgres (make db). Telegram is replaced by a fake server.
 e2e:
 	RUPI_TEST_DATABASE_URL=postgres://rupi:rupi@localhost:5432/rupi?sslmode=disable go test -tags e2e -count=1 -v ./internal/e2e/
+
+# The Phase 2 end-to-end scenarios against the chart on kind. Needs
+# scripts/kind-up.sh and USE_FAKES=1 scripts/kind-deploy.sh rupi-dev first.
+# The same scenarios run in process with "make integration".
+e2e-kind:
+	go test -tags kind -count=1 -v ./internal/e2e/stack
 
 cover:
 	go test -coverprofile=coverage.out ./internal/parser/... && go tool cover -func=coverage.out

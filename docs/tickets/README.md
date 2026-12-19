@@ -10,7 +10,9 @@ pending the account billing lock. RUPI-104 has a 303-sentence dataset that passe
 `-phase1-gate`, but 280 sentences are synthetic; real sentences from prospective
 users are still needed.
 
-**Phase 2 progress:** RUPI-201 (protobuf contracts and buf) is implemented.
+**Phase 2 progress:** RUPI-201 to RUPI-211 are implemented. The end-to-end
+scenarios (RUPI-211) pass in process and on a local kind cluster with mTLS. The CI
+jobs for Phase 2 (`proto`, `chart`, `e2e-kind`) have not run on GitHub yet.
 
 ## Phase 1 · Conversation core (monolith)
 Gate: parser accuracy ≥ 95% on the 300-sentence evaluation dataset (NFR-03).

@@ -1,0 +1,140 @@
+{{- /*
+One Deployment and one headless Service per entry in .Values.services.
+A headless Service (clusterIP: None) makes DNS return every Pod IP, so gRPC
+clients can balance across replicas with round_robin. A normal ClusterIP would
+pin each long-lived HTTP/2 connection to a single Pod.
+*/ -}}
+{{- range $name, $svc := .Values.services }}
+{{- $http := eq (default "grpc" $svc.protocol) "http" }}
+{{- $port := ternary $.Values.config.httpPort $.Values.config.grpcPort $http }}
+{{- /* The kubelet's gRPC probe cannot do TLS, so with mTLS on it uses a separate plaintext health port. */}}
+{{- $probePort := ternary $.Values.config.healthPort $port (and (not $http) $.Values.tls.enabled) }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+    {{- include "rupi.labels" $ | nindent 4 }}
+spec:
+  replicas: {{ $svc.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $name }}
+        {{- include "rupi.labels" $ | nindent 8 }}
+      annotations:
+        # Restart Pods when the shared settings change.
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") $ | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 40
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532   # lets the service read its certificate files
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "rupi.image" (list $ $name) }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          ports:
+            - {name: {{ ternary "http" "grpc" $http }}, containerPort: {{ $port }}}
+            {{- if and (not $http) $.Values.tls.enabled }}
+            - {name: health, containerPort: {{ $probePort }}}
+            {{- end }}
+          env:
+            {{- if $.Values.tls.enabled }}
+            - {name: TLS_DIR, value: /etc/rupi/tls}
+            {{- if not $http }}
+            - {name: HEALTH_ADDR, value: ":{{ $probePort }}"}
+            {{- end }}
+            {{- end }}
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef: {name: rupi-config, key: LOG_LEVEL}
+            {{- if not $http }}
+            - name: GRPC_ADDR
+              valueFrom:
+                configMapKeyRef: {name: rupi-config, key: GRPC_ADDR}
+            {{- end }}
+            {{- range $svc.env }}
+            - name: {{ . }}
+              valueFrom:
+                configMapKeyRef: {name: rupi-config, key: {{ . }}}
+            {{- end }}
+            {{- range $svc.secretEnv }}
+            - name: {{ . }}
+              valueFrom:
+                secretKeyRef: {name: {{ include "rupi.secretName" $ }}, key: {{ . }}}
+            {{- end }}
+            {{- range $svc.optionalSecretEnv }}
+            - name: {{ . }}
+              valueFrom:
+                secretKeyRef: {name: {{ include "rupi.secretName" $ }}, key: {{ . }}, optional: true}
+            {{- end }}
+          {{- if $.Values.tls.enabled }}
+          volumeMounts:
+            - {name: tls, mountPath: /etc/rupi/tls, readOnly: true}
+          {{- end }}
+          resources: {{- toYaml $svc.resources | nindent 12 }}
+          securityContext: {{- include "rupi.containerSecurity" $ | nindent 12 }}
+          # Slow starts (waiting for PostgreSQL on a fresh cluster) get up to
+          # 150 seconds before the liveness probe takes over.
+          startupProbe:
+            {{- if $http }}
+            httpGet: {path: /healthz, port: http}
+            {{- else }}
+            grpc: {port: {{ $probePort }}}
+            {{- end }}
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            {{- if $http }}
+            httpGet: {path: /healthz, port: http}
+            {{- else }}
+            grpc: {port: {{ $probePort }}}
+            {{- end }}
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            {{- if $http }}
+            httpGet: {path: /healthz, port: http}
+            {{- else }}
+            grpc: {port: {{ $probePort }}}
+            {{- end }}
+            periodSeconds: 10
+            failureThreshold: 3
+      {{- if $.Values.tls.enabled }}
+      volumes:
+        - name: tls
+          secret:
+            secretName: {{ $name }}-tls
+            defaultMode: 0440
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    app.kubernetes.io/name: {{ $name }}
+    {{- include "rupi.labels" $ | nindent 4 }}
+spec:
+  {{- if $http }}
+  type: ClusterIP
+  {{- else }}
+  clusterIP: None
+  {{- end }}
+  selector:
+    app.kubernetes.io/name: {{ $name }}
+  ports:
+    - {name: {{ ternary "http" "grpc" $http }}, port: {{ $port }}, targetPort: {{ ternary "http" "grpc" $http }}}
+{{- end }}
