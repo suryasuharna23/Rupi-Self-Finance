@@ -5,6 +5,7 @@ package e2e
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"regexp"
@@ -120,7 +121,9 @@ func TestWebAndTelegramShareOneAccount(t *testing.T) {
 	}
 
 	// Web -> Telegram: a transaction made on the web counts in the bot's own summary.
-	status, raw := web.call("POST", "/api/chat", map[string]string{"id": "web-msg-0001", "text": "parkir 2rb"})
+	// The id is unique per run: the database is not reset between runs.
+	msgID := fmt.Sprintf("web-msg-%d", dina)
+	status, raw := web.call("POST", "/api/chat", map[string]string{"id": msgID, "text": "parkir 2rb"})
 	if status != 200 || !strings.Contains(string(raw), "Tercatat") {
 		t.Fatalf("web chat = %d %s", status, raw)
 	}
@@ -130,7 +133,7 @@ func TestWebAndTelegramShareOneAccount(t *testing.T) {
 	}
 
 	// Sending the same message id again does not record it twice.
-	web.call("POST", "/api/chat", map[string]string{"id": "web-msg-0001", "text": "parkir 2rb"})
+	web.call("POST", "/api/chat", map[string]string{"id": msgID, "text": "parkir 2rb"})
 	if n := h.activeTx(dina); n != 2 {
 		t.Errorf("a repeated web message made %d transactions, want 2", n)
 	}
