@@ -8,6 +8,7 @@ import { Profile } from "@/components/profile"
 import { Login } from "@/components/login"
 import { RecoveryCode } from "@/components/recovery-code"
 import { Toaster } from "@/components/toaster"
+import { BirdLoader, BirdScreen } from "@/components/bird-loader"
 import { Wordmark } from "@/components/wordmark"
 import { TxForm } from "@/components/tx-form"
 import { useTheme } from "@/lib/theme"
@@ -64,11 +65,7 @@ export default function App() {
   }
 
   if (screen.kind === "boot") {
-    return (
-      <p role="status" className="p-6 text-center text-muted-foreground">
-        Loading…
-      </p>
-    )
+    return <BirdScreen label="Waking up" />
   }
   if (screen.kind === "failed") {
     return (
@@ -109,7 +106,7 @@ export default function App() {
     setCommand((c) => ({ n: (c?.n ?? 0) + 1, text, send }))
     setTab("chat")
   }
-  const loading = <p role="status" className="p-6 text-center text-muted-foreground">Loading…</p>
+  const loading = <BirdLoader label="Loading" className="py-16" />
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="relative mx-auto h-dvh max-w-2xl gap-0">

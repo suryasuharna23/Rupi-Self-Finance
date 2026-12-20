@@ -260,3 +260,36 @@
 .sunrise-button {
   background-image: linear-gradient(100deg, #c2410c 0%, #dc2626 55%, #be123c 100%);
 }
+
+/* The sunbird loader: hops, flaps, and the sun's rays turn. */
+@media (prefers-reduced-motion: no-preference) {
+  .loader-bird { transform-box: fill-box; transform-origin: 50% 100%; animation: loader-hop 1.2s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
+  .loader-wing { transform-box: fill-box; transform-origin: 85% 35%; animation: loader-flap 0.3s ease-in-out infinite alternate; }
+  .loader-rays { transform-box: view-box; transform-origin: 256px 380px; animation: loader-rays 2.4s ease-in-out infinite; }
+  .loader-glow { transform-box: view-box; transform-origin: 256px 380px; animation: loader-pulse 2.4s ease-in-out infinite; }
+  .loader-dot { animation: loader-dot 1.2s ease-in-out infinite; }
+  .loader-dot:nth-child(2) { animation-delay: 0.15s; }
+  .loader-dot:nth-child(3) { animation-delay: 0.3s; }
+}
+@keyframes loader-hop {
+  0%, 55%, 100% { transform: translateY(0) scale(1, 1); }
+  10% { transform: translateY(0) scale(1.04, 0.94); }
+  30% { transform: translateY(-14%) scale(0.98, 1.03); }
+  48% { transform: translateY(0) scale(1.03, 0.96); }
+}
+@keyframes loader-flap {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-22deg); }
+}
+@keyframes loader-rays {
+  0%, 100% { transform: scale(0.94); opacity: 0.7; }
+  50% { transform: scale(1.04); opacity: 1; }
+}
+@keyframes loader-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.3; }
+  50% { transform: scale(1.08); opacity: 0.5; }
+}
+@keyframes loader-dot {
+  0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
+}

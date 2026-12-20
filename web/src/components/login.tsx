@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, Mail, MessageCircle, PieChart, Send, ShieldCheck, Ticket, UserRound } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Wordmark } from "@/components/wordmark"
+import { BirdLoader } from "@/components/bird-loader"
 import { Segmented } from "@/components/segmented"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -265,9 +266,11 @@ export function Login({ onLogin }: { onLogin: Done }) {
           className="rise rise-2 rounded-[1.75rem] border border-white/70 bg-card/80 p-5 shadow-[0_24px_60px_-24px_rgba(154,52,18,0.35)] backdrop-blur-xl sm:p-6 dark:border-white/10 dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)]"
         >
           {!cfg ? (
-            <p role="status" className="py-8 text-center text-sm text-muted-foreground">
-              {failed || "Loading…"}
-            </p>
+            failed ? (
+              <p role="status" className="py-8 text-center text-sm text-muted-foreground">{failed}</p>
+            ) : (
+              <BirdLoader label="Getting ready" size="sm" className="py-6" />
+            )
           ) : (
             <div className="grid gap-5">
               <div key={recovering ? "recover" : tab} className="fade-in grid gap-1">

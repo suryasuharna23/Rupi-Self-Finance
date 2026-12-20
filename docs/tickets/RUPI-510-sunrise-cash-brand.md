@@ -37,3 +37,7 @@
   - a sunrise-gradient submit button, dark enough for white text (at least 4.5:1);
   - warm time-zone chips;
   - three small notes under the card: Chat to record, See trends, Private.
+
+## Sunbird loader
+
+`BirdLoader` replaces the plain "Loading…" text: the sunbird hops on a half sun while its wing flaps, the rays pulse, and three dots under the label light up in turn. It shows on the first screen ("Waking up"), while a page's code loads, and in the sign-in card while the settings load ("Getting ready"). The label is the `role="status"` text. With reduced motion everything stands still. Skeletons stay where the page layout is already known.
