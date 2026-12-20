@@ -29,6 +29,7 @@ type Incoming struct {
 	Text         string
 	CallbackData string
 	ReceivedAt   time.Time
+	Lang         Lang // the language of the replies; Indonesian when empty
 }
 
 type Button struct {
@@ -99,34 +100,47 @@ const recentContextSize = 10
 
 var undoRe = regexp.MustCompile(`(?i)^\s*(/undo|batal(in|kan)?\s+yang\s+terakhir|hapus\s+yang\s+terakhir)\s*$`)
 
-const privacyNotice = "Rupi menyimpan transaksi yang kamu catat hanya untuk akunmu sendiri. " +
-	"Teks pesan yang tidak dipahami aturan bisa dikirim ke layanan AI tanpa nama atau ID Telegram-mu. " +
-	"Ketik /hapusakun kapan saja untuk menghapus semua datamu."
-
-const helpHead = "Cara pakai Rupi:\n" +
-	"• Catat: \"beli bakso 15rb\", \"bakso 15rb sama es teh goceng\"\n" +
-	"• Pemasukan: \"dapet transferan ortu 1,5jt\"\n" +
-	"• Koreksi: \"yang bakso tadi 18rb\"\n" +
-	"• Batalkan: /undo atau \"batalin yang terakhir\"\n" +
-	"• Tanya: \"bulan ini habis berapa buat makan?\"\n" +
-	"• Ringkasan: /ringkas\n" +
-	"• Zona waktu: /zonawaktu\n"
-
-const helpWeb = "• Buka di web: /web\n"
-
-const helpTail = "• Hapus akun: /hapusakun"
+func privacyNotice(ctx context.Context) string {
+	return say(ctx,
+		"Rupi menyimpan transaksi yang kamu catat hanya untuk akunmu sendiri. "+
+			"Teks pesan yang tidak dipahami aturan bisa dikirim ke layanan AI tanpa nama atau ID Telegram-mu. "+
+			"Ketik /hapusakun kapan saja untuk menghapus semua datamu.",
+		"Rupi keeps the transactions you record for your account only. "+
+			"A message the rules do not understand may be sent to an AI service, without your name or account. "+
+			"Send /deleteaccount at any time to erase all your data.")
+}
 
 // help is the usage text. /web is listed only when it works.
-func (s *Service) help() string {
-	if s.links == nil {
-		return helpHead + helpTail
+func (s *Service) help(ctx context.Context) string {
+	if english(ctx) {
+		return "How to use Rupi (it reads Indonesian amounts like 15rb, 1,5jt, goceng):\n" +
+			"• Record: \"bakso 15rb\", \"lunch 20k\", \"bakso 15rb sama es teh 5rb\"\n" +
+			"• Income: \"gaji 2jt\", \"uang saku 500rb\"\n" +
+			"• Correct: \"yang bakso tadi 18rb\" (make the bakso 18rb), or the Edit button\n" +
+			"• Undo: /undo\n" +
+			"• Ask: \"bulan ini habis berapa buat makan?\" (food spending this month)\n" +
+			"• Summary: /summary\n" +
+			"• Time zone: /timezone\n" +
+			"• Delete account: /deleteaccount"
 	}
-	return helpHead + helpWeb + helpTail
+	head := "Cara pakai Rupi:\n" +
+		"• Catat: \"beli bakso 15rb\", \"bakso 15rb sama es teh goceng\"\n" +
+		"• Pemasukan: \"dapet transferan ortu 1,5jt\"\n" +
+		"• Koreksi: \"yang bakso tadi 18rb\"\n" +
+		"• Batalkan: /undo atau \"batalin yang terakhir\"\n" +
+		"• Tanya: \"bulan ini habis berapa buat makan?\"\n" +
+		"• Ringkasan: /ringkas\n" +
+		"• Zona waktu: /zonawaktu\n"
+	if s.links != nil {
+		head += "• Buka di web: /web\n"
+	}
+	return head + "• Hapus akun: /hapusakun"
 }
 
 // HandleMessage processes one incoming message. The same message delivered
 // again (webhook retry) is never processed twice (NFR-07).
 func (s *Service) HandleMessage(ctx context.Context, in Incoming) (replies []Reply, err error) {
+	ctx = withLang(ctx, in.Lang)
 	first, err := s.idem.MarkProcessed(ctx, in.Channel, in.MessageID)
 	if err != nil {
 		return nil, err
@@ -143,7 +157,7 @@ func (s *Service) HandleMessage(ctx context.Context, in Incoming) (replies []Rep
 	}()
 
 	if !s.limiter.Allow(ctx, in.ExternalID, in.ReceivedAt) {
-		return text("Pelan-pelan ya, coba lagi sebentar lagi."), nil
+		return text(say(ctx, "Pelan-pelan ya, coba lagi sebentar lagi.", "Slow down a little, then try again.")), nil
 	}
 
 	u, created, err := s.users.GetOrCreate(ctx, in.ExternalID)
@@ -174,25 +188,32 @@ func (s *Service) HandleMessage(ctx context.Context, in Incoming) (replies []Rep
 	case sess.awaitingBalance && !strings.HasPrefix(msg, "/"):
 		return s.finishBalance(ctx, u, sess, msg, now, in.MessageID)
 	case sess.awaitingZone && !strings.HasPrefix(msg, "/"):
-		return timezonePrompt("Pilih WIB, WITA, atau WIT lewat tombol:"), nil
+		return timezonePrompt(say(ctx, "Pilih WIB, WITA, atau WIT lewat tombol:", "Choose WIB, WITA or WIT with the buttons:")), nil
 	case created || !u.Onboarded || msg == "/start":
 		if u.Onboarded {
-			return text(fmt.Sprintf("Halo lagi, %s! %s", u.DisplayName, s.help())), nil
+			return text(fmt.Sprintf(say(ctx, "Halo lagi, %s! %s", "Welcome back, %s! %s"), u.DisplayName, s.help(ctx))), nil
 		}
 		s.updateSession(ctx, u.ID, now, func(st *session) { *st = session{awaitingName: true} })
-		return []Reply{{Text: "Halo! Aku Rupi, asisten catat keuanganmu.\n\n" + privacyNotice}, {Text: "Mau dipanggil siapa?"}}, nil
-	case msg == "/zonawaktu":
-		return timezonePrompt("Pilih zona waktumu:"), nil
+		return []Reply{
+			{Text: say(ctx, "Halo! Aku Rupi, asisten catat keuanganmu.", "Hi! I'm Rupi, your money-tracking assistant.") + "\n\n" + privacyNotice(ctx)},
+			{Text: say(ctx, "Mau dipanggil siapa?", "What should I call you?")},
+		}, nil
+	case msg == "/zonawaktu" || msg == "/timezone":
+		return timezonePrompt(say(ctx, "Pilih zona waktumu:", "Choose your time zone:")), nil
 	case msg == "/bantuan" || msg == "/help":
-		return text(s.help()), nil
-	case msg == "/ringkas":
+		return text(s.help(ctx)), nil
+	case msg == "/ringkas" || msg == "/summary":
 		return s.summary(ctx, u, now)
 	case msg == "/web":
 		return s.webLink(ctx, u)
-	case msg == "/hapusakun":
+	case msg == "/hapusakun" || msg == "/deleteaccount":
 		return []Reply{{
-			Text:    "Yakin hapus akun? Semua transaksimu akan dihapus permanen.",
-			Buttons: [][]Button{{{Text: "Ya, hapus", Data: "hapusakun:ya"}, {Text: "Tidak", Data: "hapusakun:tidak"}}},
+			Text: say(ctx, "Yakin hapus akun? Semua transaksimu akan dihapus permanen.",
+				"Delete your account? All your transactions will be erased for good."),
+			Buttons: [][]Button{{
+				{Text: say(ctx, "Ya, hapus", "Yes, delete"), Data: "hapusakun:ya"},
+				{Text: say(ctx, "Tidak", "No"), Data: "hapusakun:tidak"},
+			}},
 		}}, nil
 	case undoRe.MatchString(msg):
 		return s.undoLast(ctx, u)
@@ -221,9 +242,10 @@ func (s *Service) HandleMessage(ctx context.Context, in Incoming) (replies []Rep
 		if res.Clarification == "Berapa nominalnya?" {
 			s.updateSession(ctx, u.ID, now, func(st *session) { st.pendingText = msg })
 		}
-		return text(res.Clarification), nil
+		return text(clarification(ctx, res.Clarification)), nil
 	default:
-		return text(fmt.Sprintf("Halo %s! Ceritakan saja pengeluaranmu, misalnya \"beli bakso 15rb\".", u.DisplayName)), nil
+		return text(fmt.Sprintf(say(ctx, "Halo %s! Ceritakan saja pengeluaranmu, misalnya \"beli bakso 15rb\".",
+			"Hi %s! Just tell me what you spent, for example \"bakso 15rb\" or \"lunch 20k\"."), u.DisplayName)), nil
 	}
 }
 
@@ -240,16 +262,17 @@ func (s *Service) WithLinkCodes(codes LinkCodes, webURL string) *Service {
 
 func (s *Service) webLink(ctx context.Context, u user.User) ([]Reply, error) {
 	if s.links == nil {
-		return text("Versi web Rupi belum diaktifkan."), nil
+		return text(say(ctx, "Versi web Rupi belum diaktifkan.", "The Rupi web app is not turned on.")), nil
 	}
 	code, err := s.links.Issue(ctx, Link{UserID: u.ID, ExternalID: u.TelegramID})
 	if err != nil {
 		return nil, err
 	}
-	msg := fmt.Sprintf("Kode untuk membuka Rupi di web:\n\n%s\n\nBerlaku %d menit dan hanya bisa dipakai sekali. Jangan bagikan ke siapa pun.",
+	msg := fmt.Sprintf(say(ctx, "Kode untuk membuka Rupi di web:\n\n%s\n\nBerlaku %d menit dan hanya bisa dipakai sekali. Jangan bagikan ke siapa pun.",
+		"Your code for the Rupi web app:\n\n%s\n\nIt works for %d minutes, only once. Do not share it with anyone."),
 		FormatLinkCode(code), int(LinkCodeTTL.Minutes()))
 	if s.webURL != "" {
-		msg += "\n\nBuka " + s.webURL + " lalu masukkan kodenya."
+		msg += say(ctx, "\n\nBuka ", "\n\nOpen ") + s.webURL + say(ctx, " lalu masukkan kodenya.", " and enter the code.")
 	}
 	return text(msg), nil
 }
@@ -295,7 +318,7 @@ func (s *Service) deleteSession(ctx context.Context, userID string) {
 func (s *Service) finishOnboarding(ctx context.Context, u user.User, name string, now time.Time) ([]Reply, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || len([]rune(name)) > 50 {
-		return text("Nama panggilannya 1–50 karakter ya. Mau dipanggil siapa?"), nil
+		return text(say(ctx, "Nama panggilannya 1–50 karakter ya. Mau dipanggil siapa?", "Your name must be 1–50 characters. What should I call you?")), nil
 	}
 	s.updateSession(ctx, u.ID, now, func(st *session) {
 		st.awaitingName = false
@@ -303,7 +326,7 @@ func (s *Service) finishOnboarding(ctx context.Context, u user.User, name string
 		st.awaitingBalance = false
 		st.onboardingName = name
 	})
-	return timezonePrompt(fmt.Sprintf("Siap, %s! Pilih zona waktumu (WIB sebagai pilihan awal):", name)), nil
+	return timezonePrompt(fmt.Sprintf(say(ctx, "Siap, %s! Pilih zona waktumu (WIB sebagai pilihan awal):", "Nice to meet you, %s! Choose your time zone:"), name)), nil
 }
 
 func timezonePrompt(message string) []Reply {
@@ -318,12 +341,12 @@ var zones = map[string]string{"WIB": "Asia/Jakarta", "WITA": "Asia/Makassar", "W
 
 func (s *Service) finishBalance(ctx context.Context, u user.User, st session, msg string, now time.Time, messageID string) ([]Reply, error) {
 	var amount int64
-	if strings.EqualFold(msg, "lewati") {
+	if strings.EqualFold(msg, "lewati") || strings.EqualFold(msg, "skip") {
 		amount = 0
 	} else {
 		found := parser.FindAmounts(msg)
 		if len(found) != 1 || found[0].Ambiguous || strings.TrimSpace(msg[found[0].End:]) != "" || strings.TrimSpace(msg[:found[0].Start]) != "" {
-			return text("Tulis saldo awal dengan jelas, misalnya 500rb, atau ketik Lewati."), nil
+			return text(say(ctx, "Tulis saldo awal dengan jelas, misalnya 500rb, atau ketik Lewati.", "Write your starting balance clearly, for example 500rb, or type Skip.")), nil
 		}
 		amount = found[0].Value
 	}
@@ -340,7 +363,7 @@ func (s *Service) finishBalance(ctx context.Context, u user.User, st session, ms
 		return nil, err
 	}
 	s.deleteSession(ctx, u.ID)
-	return text(fmt.Sprintf("Siap, %s! Zona waktumu %s.\n\n%s", st.onboardingName, zoneName(st.onboardingZone), s.help())), nil
+	return text(fmt.Sprintf(say(ctx, "Siap, %s! Zona waktumu %s.\n\n%s", "All set, %s! Your time zone is %s.\n\n%s"), st.onboardingName, zoneName(st.onboardingZone), s.help(ctx))), nil
 }
 
 func zoneName(location string) string {
@@ -355,7 +378,8 @@ func zoneName(location string) string {
 func (s *Service) saveTransactions(ctx context.Context, u user.User, messageID string, res parser.Result) ([]Reply, error) {
 	for _, tx := range res.Transactions {
 		if tx.Confidence < parser.ConfidenceThreshold { // FR-12
-			return text(fmt.Sprintf("Maksudnya %s untuk %q? Tulis ulang dengan satuan ya, misalnya \"%s 15rb\".",
+			return text(fmt.Sprintf(say(ctx, "Maksudnya %s untuk %q? Tulis ulang dengan satuan ya, misalnya \"%s 15rb\".",
+				"Did you mean %s for %q? Write it again with a unit, for example \"%s 15rb\"."),
 				Rupiah(tx.Amount), orDash(tx.Description), orDash(tx.Description))), nil
 		}
 	}
@@ -364,17 +388,20 @@ func (s *Service) saveTransactions(ctx context.Context, u user.User, messageID s
 		return nil, err
 	}
 	var b strings.Builder
-	b.WriteString("Tercatat:\n")
+	b.WriteString(say(ctx, "Tercatat:\n", "Recorded:\n"))
 	for _, t := range saved {
-		label := "Pengeluaran"
+		label := say(ctx, "Pengeluaran", "Expense")
 		if t.Type == parser.TypeIncome {
-			label = "Pemasukan"
+			label = say(ctx, "Pemasukan", "Income")
 		}
-		fmt.Fprintf(&b, "• %s %s — %s (%s)\n", label, orDash(t.Description), Rupiah(t.Amount), t.Category)
+		fmt.Fprintf(&b, "• %s %s — %s (%s)\n", label, orDash(t.Description), Rupiah(t.Amount), categoryName(ctx, t.Category))
 	}
 	return []Reply{{
-		Text:    strings.TrimSpace(b.String()),
-		Buttons: [][]Button{{{Text: "Ubah", Data: "ubah:" + messageID}, {Text: "Batalkan", Data: "batal:" + messageID}}},
+		Text: strings.TrimSpace(b.String()),
+		Buttons: [][]Button{{
+			{Text: say(ctx, "Ubah", "Edit"), Data: "ubah:" + messageID},
+			{Text: say(ctx, "Batalkan", "Undo"), Data: "batal:" + messageID},
+		}},
 	}}, nil
 }
 
@@ -383,12 +410,16 @@ func (s *Service) answerQuery(ctx context.Context, u user.User, q parser.ReportQ
 	if err != nil {
 		return nil, err
 	}
-	what := "Pengeluaran"
+	what := say(ctx, "Pengeluaran", "Spending")
 	if q.Type == parser.TypeIncome {
-		what = "Pemasukan"
+		what = say(ctx, "Pemasukan", "Income")
 	}
 	if len(q.Categories) > 0 {
-		what += " " + strings.Join(q.Categories, ", ")
+		names := make([]string, len(q.Categories))
+		for i, c := range q.Categories {
+			names[i] = categoryName(ctx, c)
+		}
+		what += say(ctx, " ", " on ") + strings.Join(names, ", ")
 	}
 	return text(fmt.Sprintf("%s %s – %s: %s",
 		what, q.Range.Start.Format("2 Jan"), q.Range.End.AddDate(0, 0, -1).Format("2 Jan 2006"), Rupiah(total))), nil
@@ -407,41 +438,41 @@ func (s *Service) correct(ctx context.Context, u user.User, c parser.Correction)
 	case "occurred_at":
 		t, err = s.txs.UpdateDate(ctx, u.ID, c.TransactionID, c.NewDate)
 	default:
-		return text("Jenis koreksi tidak dikenal."), nil
+		return text(say(ctx, "Jenis koreksi tidak dikenal.", "Unknown kind of correction.")), nil
 	}
 	if errors.Is(err, transaction.ErrNotFound) {
-		return text("Transaksinya tidak ketemu, mungkin sudah dihapus."), nil
+		return text(say(ctx, "Transaksinya tidak ketemu, mungkin sudah dihapus.", "I could not find that transaction. It may have been deleted.")), nil
 	}
 	if errors.Is(err, transaction.ErrInvalidCategory) {
-		return text("Kategori itu tidak tersedia untuk transaksi ini."), nil
+		return text(say(ctx, "Kategori itu tidak tersedia untuk transaksi ini.", "That category is not available for this transaction.")), nil
 	}
 	if err != nil {
 		return nil, err
 	}
 	switch c.Field {
 	case "category":
-		return text(fmt.Sprintf("Diubah: %s masuk %s.", orDash(t.Description), t.Category)), nil
+		return text(fmt.Sprintf(say(ctx, "Diubah: %s masuk %s.", "Changed: %s is now in %s."), orDash(t.Description), categoryName(ctx, t.Category))), nil
 	case "description":
-		return text(fmt.Sprintf("Deskripsi diubah jadi %s.", t.Description)), nil
+		return text(fmt.Sprintf(say(ctx, "Deskripsi diubah jadi %s.", "Description changed to %s."), t.Description)), nil
 	case "occurred_at":
-		return text(fmt.Sprintf("Tanggal %s diubah ke %s.", orDash(t.Description), t.OccurredAt.Format("2 Jan 2006"))), nil
+		return text(fmt.Sprintf(say(ctx, "Tanggal %s diubah ke %s.", "The date of %s is now %s."), orDash(t.Description), t.OccurredAt.Format("2 Jan 2006"))), nil
 	default:
-		return text(fmt.Sprintf("Diubah: %s jadi %s.", orDash(t.Description), Rupiah(t.Amount))), nil
+		return text(fmt.Sprintf(say(ctx, "Diubah: %s jadi %s.", "Changed: %s is now %s."), orDash(t.Description), Rupiah(t.Amount))), nil
 	}
 }
 
 func (s *Service) editMenu(ctx context.Context, u user.User, txID string, now time.Time) ([]Reply, error) {
 	t, err := s.txs.FindByID(ctx, u.ID, txID)
 	if errors.Is(err, transaction.ErrNotFound) {
-		return text("Transaksinya tidak ketemu, mungkin sudah dihapus."), nil
+		return text(say(ctx, "Transaksinya tidak ketemu, mungkin sudah dihapus.", "I could not find that transaction. It may have been deleted.")), nil
 	}
 	if err != nil {
 		return nil, err
 	}
 	s.updateSession(ctx, u.ID, now, func(st *session) { st.editTxID = txID; st.editType = int(t.Type); st.editField = "" })
-	return []Reply{{Text: "Ubah " + orDash(t.Description) + ":", Buttons: [][]Button{
-		{{Text: "Nominal", Data: "editfield:amount:" + txID}, {Text: "Kategori", Data: "editfield:category:" + txID}},
-		{{Text: "Tanggal", Data: "editfield:occurred_at:" + txID}, {Text: "Deskripsi", Data: "editfield:description:" + txID}},
+	return []Reply{{Text: say(ctx, "Ubah ", "Edit ") + orDash(t.Description) + ":", Buttons: [][]Button{
+		{{Text: say(ctx, "Nominal", "Amount"), Data: "editfield:amount:" + txID}, {Text: say(ctx, "Kategori", "Category"), Data: "editfield:category:" + txID}},
+		{{Text: say(ctx, "Tanggal", "Date"), Data: "editfield:occurred_at:" + txID}, {Text: say(ctx, "Deskripsi", "Description"), Data: "editfield:description:" + txID}},
 	}}}, nil
 }
 
@@ -451,22 +482,22 @@ func (s *Service) finishEdit(ctx context.Context, u user.User, st session, msg s
 	case "amount":
 		amounts := parser.FindAmounts(msg)
 		if len(amounts) != 1 || amounts[0].Ambiguous || strings.TrimSpace(msg[:amounts[0].Start]+msg[amounts[0].End:]) != "" {
-			return text("Tulis nominal dengan jelas, misalnya 18rb."), nil
+			return text(say(ctx, "Tulis nominal dengan jelas, misalnya 18rb.", "Write the amount clearly, for example 18rb or 18k.")), nil
 		}
 		c.NewAmount = amounts[0].Value
 	case "description":
 		if len([]rune(msg)) == 0 || len([]rune(msg)) > 200 {
-			return text("Deskripsi harus 1–200 karakter."), nil
+			return text(say(ctx, "Deskripsi harus 1–200 karakter.", "The description must be 1–200 characters.")), nil
 		}
 		c.NewDescription = msg
 	case "occurred_at":
 		date, rest := parser.ResolveTime(msg, now)
 		if rest == msg || strings.TrimSpace(rest) != "" {
-			return text("Tulis tanggal, misalnya kemarin atau tanggal 15."), nil
+			return text(say(ctx, "Tulis tanggal, misalnya kemarin atau tanggal 15.", "Write a date, for example kemarin (yesterday) or tanggal 15 (the 15th).")), nil
 		}
 		c.NewDate = date
 	default:
-		return text("Pilih field dari tombol Ubah dulu."), nil
+		return text(say(ctx, "Pilih field dari tombol Ubah dulu.", "Choose what to change with the Edit button first.")), nil
 	}
 	replies, err := s.correct(ctx, u, c)
 	if err == nil {
@@ -478,12 +509,12 @@ func (s *Service) finishEdit(ctx context.Context, u user.User, st session, msg s
 func (s *Service) undoLast(ctx context.Context, u user.User) ([]Reply, error) {
 	t, err := s.txs.DeleteLast(ctx, u.ID)
 	if errors.Is(err, transaction.ErrNotFound) {
-		return text("Tidak ada transaksi dalam 24 jam terakhir yang bisa dibatalkan."), nil
+		return text(say(ctx, "Tidak ada transaksi dalam 24 jam terakhir yang bisa dibatalkan.", "There is nothing from the last 24 hours to undo.")), nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	return text(fmt.Sprintf("Dibatalkan: %s %s.", orDash(t.Description), Rupiah(t.Amount))), nil
+	return text(fmt.Sprintf(say(ctx, "Dibatalkan: %s %s.", "Undone: %s %s."), orDash(t.Description), Rupiah(t.Amount))), nil
 }
 
 func (s *Service) summary(ctx context.Context, u user.User, now time.Time) ([]Reply, error) {
@@ -492,9 +523,9 @@ func (s *Service) summary(ctx context.Context, u user.User, now time.Time) ([]Re
 		return nil, err
 	}
 	var b strings.Builder
-	b.WriteString("Ringkasan:\n")
+	b.WriteString(say(ctx, "Ringkasan:\n", "Summary:\n"))
 	for _, p := range periods {
-		fmt.Fprintf(&b, "• %s: keluar %s, masuk %s\n", p.Label, Rupiah(p.Expense), Rupiah(p.Income))
+		fmt.Fprintf(&b, say(ctx, "• %s: keluar %s, masuk %s\n", "• %s: spent %s, received %s\n"), periodLabel(ctx, p.Label), Rupiah(p.Expense), Rupiah(p.Income))
 	}
 	return text(strings.TrimSpace(b.String())), nil
 }
@@ -505,23 +536,26 @@ func (s *Service) handleCallback(ctx context.Context, u user.User, data string, 
 	case "zona":
 		location, ok := zones[arg]
 		if !ok {
-			return text("Zona waktu tidak dikenal."), nil
+			return text(say(ctx, "Zona waktu tidak dikenal.", "Unknown time zone.")), nil
 		}
 		st, err := s.sessions.Get(ctx, u.ID, now)
 		if err != nil {
 			return nil, err
 		}
 		if !u.Onboarded && !st.awaitingZone {
-			return text("Mulai dulu dengan /start."), nil
+			return text(say(ctx, "Mulai dulu dengan /start.", "Start with /start first.")), nil
 		}
 		if err := s.users.SetTimezone(ctx, u.ID, location); err != nil {
 			return nil, err
 		}
 		if st.awaitingZone {
 			s.updateSession(ctx, u.ID, now, func(st *session) { st.awaitingZone = false; st.awaitingBalance = true; st.onboardingZone = location })
-			return []Reply{{Text: "Saldo awalmu berapa? Tulis nominalnya (misalnya 500rb) atau pilih Lewati.", Buttons: [][]Button{{{Text: "Lewati", Data: "saldo:lewati"}}}}}, nil
+			return []Reply{{
+				Text:    say(ctx, "Saldo awalmu berapa? Tulis nominalnya (misalnya 500rb) atau pilih Lewati.", "What is your starting balance? Write the amount (for example 500rb) or choose Skip."),
+				Buttons: [][]Button{{{Text: say(ctx, "Lewati", "Skip"), Data: "saldo:lewati"}}},
+			}}, nil
 		}
-		return text("Zona waktu diubah ke " + arg + "."), nil
+		return text(say(ctx, "Zona waktu diubah ke ", "Time zone changed to ") + arg + "."), nil
 	case "saldo":
 		if arg != "lewati" {
 			return nil, nil
@@ -531,7 +565,7 @@ func (s *Service) handleCallback(ctx context.Context, u user.User, data string, 
 			return nil, err
 		}
 		if !st.awaitingBalance {
-			return text("Mulai dulu dengan /start."), nil
+			return text(say(ctx, "Mulai dulu dengan /start.", "Start with /start first.")), nil
 		}
 		return s.finishBalance(ctx, u, st, "lewati", now, messageID)
 	case "batal":
@@ -540,16 +574,16 @@ func (s *Service) handleCallback(ctx context.Context, u user.User, data string, 
 			return nil, err
 		}
 		if n == 0 {
-			return text("Transaksinya sudah dibatalkan sebelumnya."), nil
+			return text(say(ctx, "Transaksinya sudah dibatalkan sebelumnya.", "That was already undone.")), nil
 		}
-		return text(fmt.Sprintf("%d transaksi dibatalkan.", n)), nil
+		return text(fmt.Sprintf(say(ctx, "%d transaksi dibatalkan.", "%d transaction(s) undone."), n)), nil
 	case "ubah":
 		txs, err := s.txs.FindByMessage(ctx, u.ID, arg)
 		if err != nil {
 			return nil, err
 		}
 		if len(txs) == 0 {
-			return text("Transaksinya tidak ketemu, mungkin sudah dihapus."), nil
+			return text(say(ctx, "Transaksinya tidak ketemu, mungkin sudah dihapus.", "I could not find that transaction. It may have been deleted.")), nil
 		}
 		if len(txs) == 1 {
 			return s.editMenu(ctx, u, txs[0].ID, now)
@@ -558,7 +592,7 @@ func (s *Service) handleCallback(ctx context.Context, u user.User, data string, 
 		for _, t := range txs {
 			buttons = append(buttons, []Button{{Text: orDash(t.Description) + " " + Rupiah(t.Amount), Data: "pilihubah:" + t.ID}})
 		}
-		return []Reply{{Text: "Pilih transaksi yang mau diubah:", Buttons: buttons}}, nil
+		return []Reply{{Text: say(ctx, "Pilih transaksi yang mau diubah:", "Choose the transaction to edit:"), Buttons: buttons}}, nil
 	case "pilihubah":
 		return s.editMenu(ctx, u, arg, now)
 	case "editfield":
@@ -568,7 +602,7 @@ func (s *Service) handleCallback(ctx context.Context, u user.User, data string, 
 			return nil, err
 		}
 		if !ok || st.editTxID != txID {
-			return text("Buka lagi tombol Ubah untuk memilih transaksi."), nil
+			return text(say(ctx, "Buka lagi tombol Ubah untuk memilih transaksi.", "Press the Edit button again to choose a transaction.")), nil
 		}
 		if field == "category" {
 			categories := parser.ExpenseCategories
@@ -577,15 +611,19 @@ func (s *Service) handleCallback(ctx context.Context, u user.User, data string, 
 			}
 			buttons := make([][]Button, 0, len(categories))
 			for i, category := range categories {
-				buttons = append(buttons, []Button{{Text: category, Data: fmt.Sprintf("editcat:%s:%d", txID, i)}})
+				buttons = append(buttons, []Button{{Text: categoryName(ctx, category), Data: fmt.Sprintf("editcat:%s:%d", txID, i)}})
 			}
-			return []Reply{{Text: "Pilih kategori baru:", Buttons: buttons}}, nil
+			return []Reply{{Text: say(ctx, "Pilih kategori baru:", "Choose the new category:"), Buttons: buttons}}, nil
 		}
 		if field != "amount" && field != "description" && field != "occurred_at" {
 			return nil, nil
 		}
 		s.updateSession(ctx, u.ID, now, func(st *session) { st.editField = field })
-		prompt := map[string]string{"amount": "Tulis nominal baru, misalnya 18rb.", "description": "Tulis deskripsi baru.", "occurred_at": "Tulis tanggal baru, misalnya kemarin atau tanggal 15."}
+		prompt := map[string]string{
+			"amount":      say(ctx, "Tulis nominal baru, misalnya 18rb.", "Write the new amount, for example 18rb or 18k."),
+			"description": say(ctx, "Tulis deskripsi baru.", "Write the new description."),
+			"occurred_at": say(ctx, "Tulis tanggal baru, misalnya kemarin atau tanggal 15.", "Write the new date, for example kemarin (yesterday) or tanggal 15 (the 15th)."),
+		}
 		return text(prompt[field]), nil
 	case "editcat":
 		txID, index, ok := strings.Cut(arg, ":")
@@ -594,7 +632,7 @@ func (s *Service) handleCallback(ctx context.Context, u user.User, data string, 
 			return nil, err
 		}
 		if !ok || st.editTxID != txID {
-			return text("Buka lagi tombol Ubah untuk memilih transaksi."), nil
+			return text(say(ctx, "Buka lagi tombol Ubah untuk memilih transaksi.", "Press the Edit button again to choose a transaction.")), nil
 		}
 		categories := parser.ExpenseCategories
 		if st.editType == int(parser.TypeIncome) {
@@ -611,14 +649,14 @@ func (s *Service) handleCallback(ctx context.Context, u user.User, data string, 
 		return replies, err
 	case "hapusakun":
 		if arg != "ya" {
-			return text("Oke, akunmu tidak dihapus."), nil
+			return text(say(ctx, "Oke, akunmu tidak dihapus.", "OK, your account stays.")), nil
 		}
 		// The User Service erases the user's transactions before it deletes the account (RUPI-205).
 		if err := s.users.Delete(ctx, u.ID); err != nil {
 			return nil, err
 		}
 		s.deleteSession(ctx, u.ID)
-		return text("Akun dan semua transaksimu sudah dihapus. Sampai jumpa!"), nil
+		return text(say(ctx, "Akun dan semua transaksimu sudah dihapus. Sampai jumpa!", "Your account and all your transactions are deleted. Goodbye!")), nil
 	}
 	return nil, nil
 }

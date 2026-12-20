@@ -11,10 +11,23 @@ export class ApiError extends Error {
   }
 }
 
-export type Me = { name: string; timezone: string }
+export type Me = {
+  name: string
+  timezone: string
+  email?: string // only for people who sign in with an email
+  telegram: boolean // the account came from the Telegram bot
+  can_edit: boolean // the server lets the name and time zone change
+}
 // Making an account, or resetting the password, also gives a new recovery code.
 export type MeWithRecovery = Me & { recovery_code?: string }
-export type Config = { accounts: boolean; telegram: boolean; invite_required: boolean }
+export type Zone = "WIB" | "WITA" | "WIT"
+export type Config = {
+  accounts: boolean
+  telegram: boolean
+  invite_required: boolean
+  ledger: boolean // the richer dashboard: periods, edits, budget, export
+  categories: { expense: string[]; income: string[] }
+}
 
 export type ChatButton = { text: string; data: string }
 export type ChatReply = { text: string; buttons?: ChatButton[][] }
@@ -35,6 +48,36 @@ export type Dashboard = {
     category: string
     occurred_at: string
   }[]
+}
+
+export type Span = "day" | "week" | "month"
+
+export type Tx = {
+  id: string
+  type: "income" | "expense"
+  amount: number
+  description: string
+  category: string
+  occurred_at: string
+}
+
+export type Report = {
+  span: Span
+  start: string // first day, YYYY-MM-DD
+  end: string // last day, inclusive
+  today: string
+  timezone: string
+  expense: number
+  income: number
+  count: number
+  prev_expense: number
+  prev_income: number
+  budget: number // monthly; 0 when none is set
+  expense_categories: { name: string; amount: number; count: number }[]
+  income_categories: { name: string; amount: number; count: number }[]
+  buckets: { start: string; expense: number; income: number }[] // hours for a day, days otherwise
+  transactions: Tx[]
+  truncated: boolean
 }
 
 // ---- connection state, shown as a banner ----
@@ -77,7 +120,7 @@ export async function api<T>(
     })
   } catch {
     setOffline(true)
-    throw new ApiError(0, "Tidak ada koneksi. Coba lagi nanti.")
+    throw new ApiError(0, "No connection. Try again later.")
   }
   setOffline(false)
   if (res.status === 204) return null as T
@@ -90,7 +133,7 @@ export async function api<T>(
   if (!res.ok) {
     if (res.status === 401 && path !== "/api/login") onUnauthorized()
     const message = (data as { error?: string } | null)?.error
-    throw new ApiError(res.status, message || "Ada masalah. Coba lagi sebentar.")
+    throw new ApiError(res.status, message || "Something went wrong. Try again in a moment.")
   }
   return data as T
 }
@@ -111,6 +154,8 @@ export const recover = (email: string, recovery_code: string, new_password: stri
   api<MeWithRecovery>("/api/recover", { method: "POST", body: { email, recovery_code, new_password } })
 export const logout = () => api<null>("/api/logout", { method: "POST" })
 export const me = () => api<Me>("/api/me")
+export const updateProfile = (body: { name?: string; timezone?: Zone }) =>
+  api<Me>("/api/profile", { method: "POST", body })
 export const dashboard = (year?: number, month?: number) =>
   api<Dashboard>(
     "/api/dashboard" +
@@ -119,3 +164,14 @@ export const dashboard = (year?: number, month?: number) =>
 export const chat = (
   body: { id: string; text: string } | { id: string; callback_data: string },
 ) => api<{ messages: ChatReply[] }>("/api/chat", { method: "POST", body })
+
+export const report = (span: Span, date?: string) =>
+  api<Report>(`/api/report?span=${span}` + (date ? `&date=${date}` : ""))
+export const editTransaction = (
+  id: string,
+  body: { amount?: number; category?: string; description?: string; date?: string },
+) => api<Tx>(`/api/transactions/${encodeURIComponent(id)}`, { method: "POST", body })
+export const deleteTransaction = (id: string) =>
+  api<null>(`/api/transactions/${encodeURIComponent(id)}/delete`, { method: "POST" })
+export const setBudget = (limit: number) => api<{ limit: number }>("/api/budget", { method: "POST", body: { limit } })
+export const exportURL = (from: string, to: string) => `/api/export.csv?from=${from}&to=${to}`

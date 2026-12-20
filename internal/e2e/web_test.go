@@ -124,7 +124,7 @@ func TestWebAndTelegramShareOneAccount(t *testing.T) {
 	// The id is unique per run: the database is not reset between runs.
 	msgID := fmt.Sprintf("web-msg-%d", dina)
 	status, raw := web.call("POST", "/api/chat", map[string]string{"id": msgID, "text": "parkir 2rb"})
-	if status != 200 || !strings.Contains(string(raw), "Tercatat") {
+	if status != 200 || !strings.Contains(string(raw), "Recorded:") {
 		t.Fatalf("web chat = %d %s", status, raw)
 	}
 	expectText(t, h.say(dina, "/ringkas"), "Rp20.000")
@@ -225,7 +225,7 @@ func TestAWebOnlyPersonNeedsNoTelegram(t *testing.T) {
 
 	// Chat records in the person's own data; the dashboard shows it.
 	status, raw = web.call("POST", "/api/chat", map[string]string{"id": fmt.Sprintf("web-only-%d", h.nextID), "text": "kopi 18rb"})
-	if status != 200 || !strings.Contains(string(raw), "Tercatat") {
+	if status != 200 || !strings.Contains(string(raw), "Recorded:") {
 		t.Fatalf("chat = %d %s", status, raw)
 	}
 	if d := web.dashboard(); d.Expense != 18000 {
@@ -263,12 +263,12 @@ func TestAWebOnlyPersonNeedsNoTelegram(t *testing.T) {
 
 	// Deleting the data in the chat ends the account, the login, and frees the email.
 	h.nextID++
-	status, raw = third.call("POST", "/api/chat", map[string]string{"id": fmt.Sprintf("web-only-del-%d", h.nextID), "text": "/hapusakun"})
-	if status != 200 || !strings.Contains(string(raw), "Yakin hapus akun?") {
-		t.Fatalf("/hapusakun = %d %s", status, raw)
+	status, raw = third.call("POST", "/api/chat", map[string]string{"id": fmt.Sprintf("web-only-del-%d", h.nextID), "text": "/deleteaccount"})
+	if status != 200 || !strings.Contains(string(raw), "Delete your account?") {
+		t.Fatalf("/deleteaccount = %d %s", status, raw)
 	}
 	status, raw = third.call("POST", "/api/chat", map[string]string{"id": fmt.Sprintf("web-only-yes-%d", h.nextID), "callback_data": "hapusakun:ya"})
-	if status != 200 || !strings.Contains(string(raw), "sudah dihapus") {
+	if status != 200 || !strings.Contains(string(raw), "are deleted") {
 		t.Fatalf("delete confirmation = %d %s", status, raw)
 	}
 	if status, _ := third.call("GET", "/api/me", nil); status != http.StatusUnauthorized {

@@ -21,7 +21,7 @@ func TestTheAppIsServed(t *testing.T) {
 	if cc := w.Header().Get("Cache-Control"); cc != "no-cache" {
 		t.Errorf("Cache-Control = %q, want no-cache so an update is never hidden", cc)
 	}
-	for _, want := range []string{`rel="manifest" href="/manifest.webmanifest"`, `src="/assets/`, `lang="id"`, `<div id="root">`} {
+	for _, want := range []string{`rel="manifest" href="/manifest.webmanifest"`, `src="/assets/`, `lang="en"`, `<div id="root">`} {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Errorf("index.html lacks %s", want)
 		}
@@ -56,7 +56,7 @@ func TestTheManifestMakesTheAppInstallable(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &m); err != nil {
 		t.Fatalf("manifest is not valid JSON: %v", err)
 	}
-	if m.Name != "Rupi" || m.ShortName != "Rupi" || m.StartURL != "/" || m.Display != "standalone" || m.Lang != "id" {
+	if m.Name != "Rupi" || m.ShortName != "Rupi" || m.StartURL != "/" || m.Display != "standalone" || m.Lang != "en" {
 		t.Errorf("manifest = %+v", m)
 	}
 	// Installable on Android needs a 192 and a 512 PNG; a maskable one fills the icon shape.
@@ -147,8 +147,14 @@ func TestTheAppWorksUnderItsOwnContentSecurityPolicy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m := regexp.MustCompile(`<script(\s[^>]*)?>`).FindAllString(string(html), -1); len(m) != 1 || !strings.Contains(m[0], "src=") {
-		t.Errorf("index.html scripts = %v, want one external script and no inline script", m)
+	// Two external scripts: theme.js, which sets light or dark before the first
+	// paint, and the app itself. No inline script.
+	scripts := regexp.MustCompile(`<script(\s[^>]*)?>`).FindAllString(string(html), -1)
+	if len(scripts) != 2 || !strings.Contains(scripts[0], `src="/theme.js"`) || !strings.Contains(scripts[1], `src="/assets/`) {
+		t.Errorf("index.html scripts = %v, want theme.js then the app, both external", scripts)
+	}
+	if _, err := fs.ReadFile(staticFiles, "static/theme.js"); err != nil {
+		t.Errorf("theme.js is not built: %v", err)
 	}
 	if regexp.MustCompile(`\sstyle\s*=`).MatchString(string(html)) || strings.Contains(string(html), "<style") {
 		t.Error("index.html has inline style")

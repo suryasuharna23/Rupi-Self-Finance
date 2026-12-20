@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { dashboard as fetchDashboard, type Dashboard as Data } from "@/lib/api"
-import { dayLabel, monthLabel, rupiah, signed, whenLabel } from "@/lib/format"
+import { categoryLabel, dayLabel, monthLabel, rupiah, signed, whenLabel } from "@/lib/format"
 import { CategoryBars } from "@/components/category-bars"
 import { DaysChart } from "@/components/days-chart"
 import { cn } from "@/lib/utils"
@@ -26,7 +26,7 @@ function Tile({ label, value, tone, wide }: { label: string; value: string; tone
 function AsTable({ children }: { children: React.ReactNode }) {
   return (
     <details className="group text-sm">
-      <summary className="cursor-pointer py-1 text-muted-foreground select-none hover:text-foreground">Tampilkan sebagai tabel</summary>
+      <summary className="cursor-pointer py-1 text-muted-foreground select-none hover:text-foreground">Show as a table</summary>
       <div className="pt-2">{children}</div>
     </details>
   )
@@ -50,7 +50,7 @@ export function Dashboard() {
       setData(d)
       setNote("")
     } catch (err) {
-      if (mine === token.current) setNote(err instanceof Error ? err.message : "Ada masalah.")
+      if (mine === token.current) setNote(err instanceof Error ? err.message : "Something went wrong.")
     }
   }, [])
 
@@ -85,11 +85,11 @@ export function Dashboard() {
   return (
     <div className="mx-auto grid max-w-2xl gap-4 px-4 py-4">
       <div className="flex items-center justify-between">
-        <Button variant="ghost" size="icon" className="size-10" aria-label="Bulan sebelumnya" disabled={!month} onClick={() => shift(-1)}>
+        <Button variant="ghost" size="icon" className="size-10" aria-label="Previous month" disabled={!month} onClick={() => shift(-1)}>
           <ChevronLeft />
         </Button>
         <h2 className="text-base font-semibold capitalize">{month ? monthLabel(month.year, month.month) : "…"}</h2>
-        <Button variant="ghost" size="icon" className="size-10" aria-label="Bulan berikutnya" disabled={!month || isCurrent} onClick={() => shift(1)}>
+        <Button variant="ghost" size="icon" className="size-10" aria-label="Next month" disabled={!month || isCurrent} onClick={() => shift(1)}>
           <ChevronRight />
         </Button>
       </div>
@@ -97,14 +97,14 @@ export function Dashboard() {
       {data ? (
         <>
           <div className="grid grid-cols-2 gap-3">
-            <Tile wide label="Pengeluaran" value={rupiah(data.expense)} />
-            <Tile label="Pemasukan" value={rupiah(data.income)} />
-            <Tile label="Selisih" value={net === 0 ? rupiah(0) : signed(net)} tone={net > 0 ? "good" : undefined} />
+            <Tile wide label="Spent" value={rupiah(data.expense)} />
+            <Tile label="Received" value={rupiah(data.income)} />
+            <Tile label="Balance" value={net === 0 ? rupiah(0) : signed(net)} tone={net > 0 ? "good" : undefined} />
           </div>
 
           <Card>
             <CardHeader>
-              <CardTitle>Pengeluaran per kategori</CardTitle>
+              <CardTitle>Spending by category</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-3">
               <CategoryBars categories={data.categories} />
@@ -113,15 +113,15 @@ export function Dashboard() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Kategori</TableHead>
-                        <TableHead className="text-right">Jumlah</TableHead>
-                        <TableHead className="text-right">Transaksi</TableHead>
+                        <TableHead>Category</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
+                        <TableHead className="text-right">Transactions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {data.categories.map((c) => (
                         <TableRow key={c.name}>
-                          <TableCell>{c.name}</TableCell>
+                          <TableCell>{categoryLabel(c.name)}</TableCell>
                           <TableCell className="text-right tabular-nums">{rupiah(c.amount)}</TableCell>
                           <TableCell className="text-right tabular-nums">{c.count}</TableCell>
                         </TableRow>
@@ -135,7 +135,7 @@ export function Dashboard() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Pengeluaran per hari</CardTitle>
+              <CardTitle>Spending by day</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-3">
               <DaysChart data={data} />
@@ -143,9 +143,9 @@ export function Dashboard() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Tanggal</TableHead>
-                      <TableHead className="text-right">Pengeluaran</TableHead>
-                      <TableHead className="text-right">Pemasukan</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead className="text-right">Spent</TableHead>
+                      <TableHead className="text-right">Received</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -164,11 +164,11 @@ export function Dashboard() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Transaksi terbaru</CardTitle>
+              <CardTitle>Latest transactions</CardTitle>
             </CardHeader>
             <CardContent>
               {data.recent.length === 0 ? (
-                <p className="py-2 text-center text-sm text-muted-foreground">Belum ada transaksi bulan ini.</p>
+                <p className="py-2 text-center text-sm text-muted-foreground">No transactions this month yet.</p>
               ) : (
                 <ul className="divide-y">
                   {data.recent.map((t) => {
@@ -176,9 +176,9 @@ export function Dashboard() {
                     return (
                       <li key={t.id} className="flex items-baseline justify-between gap-3 py-2.5">
                         <span className="grid min-w-0">
-                          <span className="truncate text-sm font-medium">{t.description || t.category}</span>
+                          <span className="truncate text-sm font-medium">{t.description || categoryLabel(t.category)}</span>
                           <span className="text-xs text-muted-foreground">
-                            {t.category} · {whenLabel(t.occurred_at, data.timezone)}
+                            {categoryLabel(t.category)} · {whenLabel(t.occurred_at, data.timezone)}
                           </span>
                         </span>
                         <span className={cn("text-sm font-semibold whitespace-nowrap tabular-nums", income && "text-good")}>
@@ -194,7 +194,7 @@ export function Dashboard() {
           </Card>
         </>
       ) : note ? null : (
-        <div className="grid gap-3" aria-busy="true" aria-label="Memuat">
+        <div className="grid gap-3" aria-busy="true" aria-label="Loading">
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-40 w-full" />
           <Skeleton className="h-52 w-full" />

@@ -40,7 +40,10 @@ function restore(): Msg[] {
   }
 }
 
-export function Chat({ name }: { name: string }) {
+// A request from another screen: put text in the box, or send it right away.
+export type ChatCommand = { n: number; text: string; send: boolean }
+
+export function Chat({ name, command }: { name: string; command?: ChatCommand | null }) {
   const [msgs, setMsgs] = useState<Msg[]>(() => {
     const saved = restore()
     if (saved.length > 0) return saved
@@ -48,7 +51,7 @@ export function Chat({ name }: { name: string }) {
       {
         key: nextKey++,
         who: "bot",
-        text: `Halo ${name}! Tulis pengeluaran atau pemasukanmu seperti chat biasa, misalnya "bakso 15rb sama es teh goceng". Ketik /bantuan untuk contoh lain.`,
+        text: `Hi ${name}! Tell me what you spent or received, like a normal chat: "bakso 15rb", "lunch 20k" or "gaji 2jt". Send /help for more examples.`,
       },
     ]
   })
@@ -82,7 +85,7 @@ export function Chat({ name }: { name: string }) {
     setMsgs((m) => [
       ...m.map((x) => (x.key === fromKey ? { ...x, used: true } : x)),
       { key: nextKey++, who: "me", text: shown },
-      { key: typingKey, who: "bot", text: "Rupi mengetik…", typing: true },
+      { key: typingKey, who: "bot", text: "Rupi is typing…", typing: true },
     ])
     try {
       const out = await chat({ id: newId(), ...payload })
@@ -93,7 +96,7 @@ export function Chat({ name }: { name: string }) {
     } catch (err) {
       setMsgs((m) => [
         ...m.filter((x) => x.key !== typingKey),
-        { key: nextKey++, who: "bot", text: err instanceof Error ? err.message : "Ada masalah.", fail: true },
+        { key: nextKey++, who: "bot", text: err instanceof Error ? err.message : "Something went wrong.", fail: true },
       ])
       if ("text" in payload) setText(payload.text) // keep what was typed, so it can be sent again
     } finally {
@@ -101,6 +104,24 @@ export function Chat({ name }: { name: string }) {
       inputRef.current?.focus()
     }
   }
+
+  const handled = useRef(0)
+  useEffect(() => {
+    if (!command || command.n === handled.current) return
+    handled.current = command.n
+    if (command.send) {
+      void send({ text: command.text }, command.text)
+      return
+    }
+    setText(command.text)
+    // the chat was hidden until this tab opened; focus once it is shown
+    requestAnimationFrame(() => {
+      const el = inputRef.current
+      if (!el) return
+      el.focus()
+      el.setSelectionRange(el.value.length, el.value.length)
+    })
+  }, [command])
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -146,7 +167,7 @@ export function Chat({ name }: { name: string }) {
       </div>
       <form onSubmit={submit} autoComplete="off" className="flex gap-2 border-t bg-background px-3 py-3">
         <label htmlFor="message" className="sr-only">
-          Pesan
+          Message
         </label>
         <Input
           id="message"
@@ -154,11 +175,11 @@ export function Chat({ name }: { name: string }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={2000}
-          placeholder="Contoh: bakso 15rb sama es teh goceng"
+          placeholder="e.g. lunch 20k, bakso 15rb"
           enterKeyHint="send"
           className="h-11 flex-1 rounded-full px-4 text-base"
         />
-        <Button type="submit" disabled={busy || text.trim() === ""} size="icon" className="size-11 rounded-full" aria-label="Kirim">
+        <Button type="submit" disabled={busy || text.trim() === ""} size="icon" className="size-11 rounded-full" aria-label="Send">
           <SendHorizontal />
         </Button>
       </form>
