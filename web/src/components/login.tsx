@@ -193,7 +193,7 @@ export function Login({ onLogin }: { onLogin: Done }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-5 py-10">
       <div className="rise grid justify-items-center gap-3 text-center">
-        <img src="/icon.svg" alt="" className="size-16 rounded-2xl shadow-lg shadow-primary/20" />
+        <img src="/icon.svg" alt="" className="size-16 rounded-2xl shadow-lg shadow-orange-500/25" />
         <h1>
           <Wordmark className="text-[2.6rem]" />
         </h1>

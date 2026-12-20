@@ -1,8 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#1b64be"/>
-  <g fill="#ffffff">
-    <path fill-rule="evenodd" d="M176 120H284a92 92 0 0 1 0 184H176Z M220 160H284a52 52 0 0 1 0 104H220Z"/>
-    <path d="M176 120h44v280h-44z"/>
-    <path d="M244 296h52l64 104h-54z"/>
-  </g>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f59e0b"/><stop offset="0.55" stop-color="#f97316"/><stop offset="1" stop-color="#e11d48"/>
+    </linearGradient>
+    <clipPath id="tile"><rect width="512" height="512" rx="112"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#sky)"/>
+  <g clip-path="url(#tile)">
+  <circle cx="256" cy="468" r="156" fill="#fde68a"/>
+  <circle cx="256" cy="468" r="196" fill="none" stroke="#fde68a" stroke-opacity="0.35" stroke-width="14"/>
+  <path d="M186 300 L92 372 L128 318 L78 324 Z" fill="#1e3a5f"/>
+  <path d="M176 296 C164 214 236 166 306 184 C356 197 376 252 350 298 C324 344 232 352 176 296Z" fill="#1e3a5f"/>
+  <path d="M206 304 C250 330 318 324 348 292 C342 262 312 250 278 262 C246 274 218 286 206 304Z" fill="#fbbf24"/>
+  <path d="M196 252 C226 208 290 206 318 240 C282 262 232 268 196 252Z" fill="#2f5f8f"/>
+  <circle cx="320" cy="168" r="48" fill="#1e3a5f"/>
+  <path d="M300 204 C318 222 350 220 362 196 C346 206 322 208 300 204Z" fill="#7c3aed"/>
+  <path d="M362 158 Q414 164 444 214" fill="none" stroke="#1e3a5f" stroke-width="15" stroke-linecap="round"/>
+  <circle cx="334" cy="158" r="11" fill="#fff7ed"/>
+  <circle cx="336" cy="158" r="5" fill="#1e3a5f"/>
+  <path d="M246 336 L240 362 M282 336 L280 362" stroke="#1e3a5f" stroke-width="9" stroke-linecap="round"/></g>
 </svg>

@@ -19,7 +19,10 @@
   - Both fonts are served by the app itself (CSP `font-src 'self'`). The Latin subsets are in
     the offline cache.
 - **Theme:** the app is light unless the person picks Dark or System in Profile → Appearance.
-- **Not yet:** the logo. The icon still shows the old letter until the animal mark is chosen.
+- **Logo:** a sunbird (*burung madu*, "sun" + "bird") perched on a rising sun, on the sunrise gradient. Navy back, yellow belly, a violet throat and a thick curved beak so it stays readable at 32 px.
+  - `icon.svg` (rounded tile) for the browser tab, header and login; `icon-192.png` and `icon-512.png` for Android.
+  - `icon-maskable-512.png` is full-bleed with the bird inside the safe zone, so a circle or squircle mask never cuts it.
+  - `apple-touch-icon.png` (180, square, opaque): iOS ignores manifest icons and turns transparent corners black, so it gets its own file.
 
 ## Acceptance criteria
 - [x] The visible name is "Sunrise Cash" everywhere above. The static test checks the manifest.

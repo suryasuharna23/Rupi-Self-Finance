@@ -74,6 +74,10 @@ func TestTheManifestMakesTheAppInstallable(t *testing.T) {
 	if !sizes || !maskable {
 		t.Errorf("icons = %+v, want PNG icons and a maskable one", m.Icons)
 	}
+	// iOS ignores the manifest icons and reads the apple-touch-icon link instead.
+	if got := r.do("GET", "/apple-touch-icon.png", nil, nil); got.Code != 200 || got.Body.Len() == 0 {
+		t.Errorf("apple-touch-icon = %d", got.Code)
+	}
 }
 
 func TestTheServiceWorkerNeverStoresTheAPI(t *testing.T) {
