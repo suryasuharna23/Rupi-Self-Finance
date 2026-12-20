@@ -155,6 +155,15 @@ type registerBody struct {
 	Timezone string `json:"timezone"`
 }
 
+func TestAnAppFromBeforeTheUpdateCanStillSignUp(t *testing.T) {
+	// The cached app of the invite-code days sends "invite" with the form.
+	r := accountsRig(t, &fakeAccounts{})
+	body := map[string]string{"email": "baru@kampus.id", "password": "kopi susu enak", "name": "D", "timezone": "WIB", "invite": ""}
+	if w := r.do("POST", "/api/register", body, nil); w.Code != http.StatusOK {
+		t.Errorf("register from an old app = %d %s", w.Code, w.Body)
+	}
+}
+
 func TestRegisterAnswersWithTheRecoveryCodeAndStartsASession(t *testing.T) {
 	fa := &fakeAccounts{}
 	r := accountsRig(t, fa)

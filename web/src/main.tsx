@@ -14,6 +14,17 @@ createRoot(document.getElementById("root")!).render(
 
 // The service worker opens the app without a connection. The app works without it.
 if ("serviceWorker" in navigator) {
+  // The app opens from the cache, so right after a deploy the old code runs
+  // while the new service worker installs. When the new one takes over, load
+  // once more so the code matches the server. A first install has no
+  // controller yet and needs no reload.
+  const updating = !!navigator.serviceWorker.controller
+  let reloaded = false
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!updating || reloaded) return
+    reloaded = true
+    window.location.reload()
+  })
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch(() => {})
   })
