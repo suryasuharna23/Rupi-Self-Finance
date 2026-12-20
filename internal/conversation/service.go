@@ -103,16 +103,26 @@ const privacyNotice = "Rupi menyimpan transaksi yang kamu catat hanya untuk akun
 	"Teks pesan yang tidak dipahami aturan bisa dikirim ke layanan AI tanpa nama atau ID Telegram-mu. " +
 	"Ketik /hapusakun kapan saja untuk menghapus semua datamu."
 
-const helpText = "Cara pakai Rupi:\n" +
+const helpHead = "Cara pakai Rupi:\n" +
 	"• Catat: \"beli bakso 15rb\", \"bakso 15rb sama es teh goceng\"\n" +
 	"• Pemasukan: \"dapet transferan ortu 1,5jt\"\n" +
 	"• Koreksi: \"yang bakso tadi 18rb\"\n" +
 	"• Batalkan: /undo atau \"batalin yang terakhir\"\n" +
 	"• Tanya: \"bulan ini habis berapa buat makan?\"\n" +
 	"• Ringkasan: /ringkas\n" +
-	"• Zona waktu: /zonawaktu\n" +
-	"• Buka di web: /web\n" +
-	"• Hapus akun: /hapusakun"
+	"• Zona waktu: /zonawaktu\n"
+
+const helpWeb = "• Buka di web: /web\n"
+
+const helpTail = "• Hapus akun: /hapusakun"
+
+// help is the usage text. /web is listed only when it works.
+func (s *Service) help() string {
+	if s.links == nil {
+		return helpHead + helpTail
+	}
+	return helpHead + helpWeb + helpTail
+}
 
 // HandleMessage processes one incoming message. The same message delivered
 // again (webhook retry) is never processed twice (NFR-07).
@@ -167,14 +177,14 @@ func (s *Service) HandleMessage(ctx context.Context, in Incoming) (replies []Rep
 		return timezonePrompt("Pilih WIB, WITA, atau WIT lewat tombol:"), nil
 	case created || !u.Onboarded || msg == "/start":
 		if u.Onboarded {
-			return text(fmt.Sprintf("Halo lagi, %s! %s", u.DisplayName, helpText)), nil
+			return text(fmt.Sprintf("Halo lagi, %s! %s", u.DisplayName, s.help())), nil
 		}
 		s.updateSession(ctx, u.ID, now, func(st *session) { *st = session{awaitingName: true} })
 		return []Reply{{Text: "Halo! Aku Rupi, asisten catat keuanganmu.\n\n" + privacyNotice}, {Text: "Mau dipanggil siapa?"}}, nil
 	case msg == "/zonawaktu":
 		return timezonePrompt("Pilih zona waktumu:"), nil
 	case msg == "/bantuan" || msg == "/help":
-		return text(helpText), nil
+		return text(s.help()), nil
 	case msg == "/ringkas":
 		return s.summary(ctx, u, now)
 	case msg == "/web":
@@ -330,7 +340,7 @@ func (s *Service) finishBalance(ctx context.Context, u user.User, st session, ms
 		return nil, err
 	}
 	s.deleteSession(ctx, u.ID)
-	return text(fmt.Sprintf("Siap, %s! Zona waktumu %s.\n\n%s", st.onboardingName, zoneName(st.onboardingZone), helpText)), nil
+	return text(fmt.Sprintf("Siap, %s! Zona waktumu %s.\n\n%s", st.onboardingName, zoneName(st.onboardingZone), s.help())), nil
 }
 
 func zoneName(location string) string {

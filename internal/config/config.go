@@ -31,6 +31,8 @@ type Config struct {
 	WebAppURL          string // shown to people in the /web reply
 	WebInsecureCookies bool   // local HTTP only
 	WebTrustProxy      bool   // behind a proxy that sets X-Forwarded-For
+	// WebInviteCode, when set, must be given to make an account on the web.
+	WebInviteCode string
 }
 
 func Load() (Config, error) {
@@ -51,6 +53,7 @@ func Load() (Config, error) {
 		WebAppURL:          os.Getenv("WEB_APP_URL"),
 		WebInsecureCookies: os.Getenv("WEB_INSECURE_COOKIES") == "true",
 		WebTrustProxy:      os.Getenv("WEB_TRUST_PROXY") == "true",
+		WebInviteCode:      os.Getenv("WEB_INVITE_CODE"),
 	}
 	// Render (and similar hosts) tell the program its public address, so the
 	// webhook and the /web reply need no extra setting.
@@ -74,17 +77,20 @@ func Load() (Config, error) {
 	if c.DatabaseURL == "" {
 		errs = append(errs, errors.New("DATABASE_URL is required"))
 	}
-	if c.TelegramToken == "" {
-		errs = append(errs, errors.New("TELEGRAM_BOT_TOKEN is required"))
+	// Telegram and the web app are two doors to the same data: at least one is needed.
+	if c.TelegramToken == "" && c.WebSessionSecret == "" {
+		errs = append(errs, errors.New("set WEB_SESSION_SECRET (the web app), TELEGRAM_BOT_TOKEN (the bot), or both"))
 	}
-	switch c.TelegramMode {
-	case "polling":
-	case "webhook":
-		if c.WebhookURL == "" || c.WebhookSecret == "" {
-			errs = append(errs, errors.New("webhook mode requires TELEGRAM_WEBHOOK_URL and TELEGRAM_WEBHOOK_SECRET"))
+	if c.TelegramToken != "" {
+		switch c.TelegramMode {
+		case "polling":
+		case "webhook":
+			if c.WebhookURL == "" || c.WebhookSecret == "" {
+				errs = append(errs, errors.New("webhook mode requires TELEGRAM_WEBHOOK_URL and TELEGRAM_WEBHOOK_SECRET"))
+			}
+		default:
+			errs = append(errs, fmt.Errorf("unknown TELEGRAM_MODE %q (polling|webhook)", c.TelegramMode))
 		}
-	default:
-		errs = append(errs, fmt.Errorf("unknown TELEGRAM_MODE %q (polling|webhook)", c.TelegramMode))
 	}
 	return c, errors.Join(errs...)
 }

@@ -13,6 +13,7 @@ import (
 	"time"
 	_ "time/tzdata" // time zones stay available on minimal images and Windows
 
+	"github.com/suryasuharna23/rupi/internal/account"
 	"github.com/suryasuharna23/rupi/internal/config"
 	"github.com/suryasuharna23/rupi/internal/conversation"
 	"github.com/suryasuharna23/rupi/internal/parser"
@@ -30,6 +31,12 @@ const (
 	loginAttemptsPerClient = 10
 	loginAttemptsInAll     = 60
 	loginWindow            = 5 * time.Minute
+	// One account's password: ten tries per quarter hour, wherever they come from.
+	accountAttempts = 10
+	accountWindow   = 15 * time.Minute
+	// Making accounts: five per hour per client.
+	signupAttempts = 5
+	signupWindow   = time.Hour
 )
 
 // shutdownTimeout follows the NFR-10 graceful shutdown limit.
@@ -94,19 +101,36 @@ func run() error {
 	}
 	txs := transaction.NewStore(db)
 	reports := report.NewStore(db)
+	webEnabled := cfg.WebSessionSecret != ""
+	telegramEnabled := cfg.TelegramToken != ""
+	var accounts *account.Service
+	if webEnabled {
+		accounts, err = account.NewService(account.NewStore(db), cfg.WebInviteCode)
+		if err != nil {
+			return err
+		}
+	}
+	// Deleting an account erases the transactions and, on the web, the login too.
+	erase := user.EraserFunc(func(ctx context.Context, userID string) error {
+		if err := txs.DeleteAllForUser(ctx, userID); err != nil {
+			return err
+		}
+		if accounts != nil {
+			return accounts.DeleteForUser(ctx, userID)
+		}
+		return nil
+	})
 	svc := conversation.NewService(
-		user.NewErasingStore(users, user.EraserFunc(txs.DeleteAllForUser)),
+		user.NewErasingStore(users, erase),
 		txs,
 		reports,
 		conversation.NewIdempotencyStore(db),
 		parserService,
 	)
-	webEnabled := cfg.WebSessionSecret != ""
-	if webEnabled {
+	if webEnabled && telegramEnabled {
+		// /web in the bot gives a code that signs the same person in on the web.
 		svc.WithLinkCodes(conversation.NewPostgresLinkCodes(db), cfg.WebAppURL)
 	}
-	tg := telegram.NewClient(cfg.TelegramAPIURL, cfg.TelegramToken)
-	adapter := telegram.NewAdapter(tg, svc)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -124,10 +148,14 @@ func run() error {
 		app, err := web.NewServer(
 			conversation.Direct{Svc: svc}, users, report.NewServer(reports), perClient,
 			web.Options{
-				Secret:      []byte(cfg.WebSessionSecret),
-				Insecure:    cfg.WebInsecureCookies,
-				TrustProxy:  cfg.WebTrustProxy,
-				AllAttempts: web.NewPostgresAttempts(db, loginAttemptsInAll, loginWindow),
+				Secret:          []byte(cfg.WebSessionSecret),
+				Insecure:        cfg.WebInsecureCookies,
+				TrustProxy:      cfg.WebTrustProxy,
+				AllAttempts:     web.NewPostgresAttempts(db, loginAttemptsInAll, loginWindow),
+				Accounts:        accounts,
+				SignupAttempts:  web.NewPostgresAttempts(db, signupAttempts, signupWindow),
+				AccountAttempts: web.NewPostgresAttempts(db, accountAttempts, accountWindow),
+				TelegramLogin:   telegramEnabled,
 			})
 		if err != nil {
 			return err
@@ -138,26 +166,33 @@ func run() error {
 				slog.Error("purge login attempts failed", "err", err)
 			}
 		})
-		slog.Info("web app enabled", "insecure_cookies", cfg.WebInsecureCookies, "trust_proxy", cfg.WebTrustProxy)
+		slog.Info("web app enabled", "insecure_cookies", cfg.WebInsecureCookies, "trust_proxy", cfg.WebTrustProxy,
+			"invite_code_required", accounts.InviteRequired(), "telegram_login", telegramEnabled)
 	}
-	if cfg.TelegramMode == "webhook" {
-		mux.Handle("POST /telegram/webhook", adapter.WebhookHandler(cfg.WebhookSecret))
-		if err := tg.SetWebhook(ctx, cfg.WebhookURL, cfg.WebhookSecret); err != nil {
-			return err
+	if telegramEnabled {
+		tg := telegram.NewClient(cfg.TelegramAPIURL, cfg.TelegramToken)
+		adapter := telegram.NewAdapter(tg, svc)
+		if cfg.TelegramMode == "webhook" {
+			mux.Handle("POST /telegram/webhook", adapter.WebhookHandler(cfg.WebhookSecret))
+			if err := tg.SetWebhook(ctx, cfg.WebhookURL, cfg.WebhookSecret); err != nil {
+				return err
+			}
+		} else {
+			go func() {
+				if err := adapter.Poll(ctx); err != nil {
+					slog.Error("polling stopped", "err", err)
+					stop()
+				}
+			}()
 		}
 	} else {
-		go func() {
-			if err := adapter.Poll(ctx); err != nil {
-				slog.Error("polling stopped", "err", err)
-				stop()
-			}
-		}()
+		slog.Info("no TELEGRAM_BOT_TOKEN: the Telegram bot is off, only the web app runs")
 	}
 
 	srv := &http.Server{Addr: cfg.HTTPAddr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	errCh := make(chan error, 1)
 	go func() { errCh <- srv.ListenAndServe() }()
-	slog.Info("rupi running", "mode", cfg.TelegramMode, "addr", cfg.HTTPAddr)
+	slog.Info("rupi running", "telegram", telegramEnabled, "web", webEnabled, "addr", cfg.HTTPAddr)
 
 	select {
 	case err := <-errCh:

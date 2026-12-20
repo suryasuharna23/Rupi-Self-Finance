@@ -21,6 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/suryasuharna23/rupi/internal/account"
 	"github.com/suryasuharna23/rupi/internal/conversation"
 	"github.com/suryasuharna23/rupi/internal/parser"
 	"github.com/suryasuharna23/rupi/internal/report"
@@ -99,7 +100,17 @@ func setup(t *testing.T) *harness {
 	txs := transaction.NewStore(db)
 	users := user.NewStore(db)
 	reports := report.NewStore(db)
-	svc := conversation.NewService(user.NewErasingStore(users, user.EraserFunc(txs.DeleteAllForUser)), txs, reports,
+	accounts, err := account.NewService(account.NewStore(db), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	erase := user.EraserFunc(func(ctx context.Context, userID string) error {
+		if err := txs.DeleteAllForUser(ctx, userID); err != nil {
+			return err
+		}
+		return accounts.DeleteForUser(ctx, userID)
+	})
+	svc := conversation.NewService(user.NewErasingStore(users, erase), txs, reports,
 		conversation.NewIdempotencyStore(db), parser.New(nil).WithLogs(parser.NewLogStore(db))).
 		WithLinkCodes(conversation.NewPostgresLinkCodes(db), "https://rupi.example")
 	adapter := telegram.NewAdapter(telegram.NewClient(tgServer.URL, "test-token"), svc)
@@ -107,7 +118,10 @@ func setup(t *testing.T) *harness {
 	t.Cleanup(webhook.Close)
 
 	app, err := web.NewServer(conversation.Direct{Svc: svc}, users, report.NewServer(reports),
-		web.NewPostgresAttempts(db, 50, 5*time.Minute), web.Options{Secret: []byte("0123456789abcdef0123456789abcdef"), Insecure: true})
+		web.NewPostgresAttempts(db, 50, 5*time.Minute), web.Options{
+			Secret: []byte("0123456789abcdef0123456789abcdef"), Insecure: true, TelegramLogin: true, Accounts: accounts,
+			SignupAttempts: web.NewPostgresAttempts(db, 1000, time.Hour), AccountAttempts: web.NewPostgresAttempts(db, 1000, time.Hour),
+		})
 	if err != nil {
 		t.Fatal(err)
 	}

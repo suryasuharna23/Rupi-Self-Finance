@@ -18,6 +18,8 @@ import (
 type session struct {
 	UserID  string `json:"u"`
 	Expires int64  `json:"e"` // unix seconds
+	// IssuedAt lets a new password end the logins made before it.
+	IssuedAt int64 `json:"i,omitempty"`
 }
 
 var errBadSession = errors.New("session is not valid")
@@ -45,7 +47,7 @@ func (s *signer) mac(payload string) []byte {
 }
 
 func (s *signer) issue(userID string) string {
-	raw, _ := json.Marshal(session{UserID: userID, Expires: s.now().Add(s.ttl).Unix()})
+	raw, _ := json.Marshal(session{UserID: userID, Expires: s.now().Add(s.ttl).Unix(), IssuedAt: s.now().Unix()})
 	payload := base64.RawURLEncoding.EncodeToString(raw)
 	return payload + "." + base64.RawURLEncoding.EncodeToString(s.mac(payload))
 }

@@ -201,3 +201,87 @@ func TestDeletingTheAccountEndsTheWebLogin(t *testing.T) {
 		t.Errorf("after the account is deleted /api/me = %d, want 401", status)
 	}
 }
+
+// A person with no Telegram at all: an account made on the web, the same chat
+// and dashboard, and a deletion that takes the login with it.
+func TestAWebOnlyPersonNeedsNoTelegram(t *testing.T) {
+	h := setup(t)
+	mail := fmt.Sprintf("web%d@kampus.id", h.newUser())
+	signup := map[string]string{"email": mail, "password": "kopi susu enak", "name": "Dina", "timezone": "WIB"}
+
+	web := h.browser(t)
+	status, raw := web.call("POST", "/api/register", signup)
+	if status != 200 || !strings.Contains(string(raw), "recovery_code") {
+		t.Fatalf("register = %d %s", status, raw)
+	}
+	var made struct {
+		Name         string `json:"name"`
+		RecoveryCode string `json:"recovery_code"`
+	}
+	json.Unmarshal(raw, &made)
+	if made.Name != "Dina" || len(made.RecoveryCode) != 19 {
+		t.Fatalf("register answered %+v", made)
+	}
+
+	// Chat records in the person's own data; the dashboard shows it.
+	status, raw = web.call("POST", "/api/chat", map[string]string{"id": fmt.Sprintf("web-only-%d", h.nextID), "text": "kopi 18rb"})
+	if status != 200 || !strings.Contains(string(raw), "Tercatat") {
+		t.Fatalf("chat = %d %s", status, raw)
+	}
+	if d := web.dashboard(); d.Expense != 18000 {
+		t.Errorf("dashboard expense = %d, want 18000", d.Expense)
+	}
+
+	// Signing in again, elsewhere, with the password.
+	second := h.browser(t)
+	if status, _ := second.call("POST", "/api/signin", map[string]string{"email": mail, "password": "salah banget"}); status != http.StatusUnauthorized {
+		t.Errorf("wrong password = %d, want 401", status)
+	}
+	if status, _ := second.call("POST", "/api/signin", map[string]string{"email": mail, "password": "kopi susu enak"}); status != 200 {
+		t.Fatalf("signin = %d", status)
+	}
+	if d := second.dashboard(); d.Expense != 18000 {
+		t.Errorf("the second login sees %d, want the same 18000", d.Expense)
+	}
+
+	// A forgotten password: the recovery code sets a new one and ends the other logins.
+	time.Sleep(1100 * time.Millisecond) // sessions are dated to the second
+	third := h.browser(t)
+	status, raw = third.call("POST", "/api/recover", map[string]string{"email": mail, "recovery_code": strings.ToLower(made.RecoveryCode), "new_password": "sandi yang baru"})
+	if status != 200 {
+		t.Fatalf("recover = %d %s", status, raw)
+	}
+	if status, _ := web.call("GET", "/api/me", nil); status != http.StatusUnauthorized {
+		t.Errorf("a login from before the reset = %d, want 401", status)
+	}
+	if status, _ := third.call("GET", "/api/me", nil); status != 200 {
+		t.Errorf("the login made by the reset = %d, want 200", status)
+	}
+	if status, _ := h.browser(t).call("POST", "/api/recover", map[string]string{"email": mail, "recovery_code": made.RecoveryCode, "new_password": "sandi ketiga ya"}); status != http.StatusUnauthorized {
+		t.Errorf("the spent recovery code = %d, want 401", status)
+	}
+
+	// Deleting the data in the chat ends the account, the login, and frees the email.
+	h.nextID++
+	status, raw = third.call("POST", "/api/chat", map[string]string{"id": fmt.Sprintf("web-only-del-%d", h.nextID), "text": "/hapusakun"})
+	if status != 200 || !strings.Contains(string(raw), "Yakin hapus akun?") {
+		t.Fatalf("/hapusakun = %d %s", status, raw)
+	}
+	status, raw = third.call("POST", "/api/chat", map[string]string{"id": fmt.Sprintf("web-only-yes-%d", h.nextID), "callback_data": "hapusakun:ya"})
+	if status != 200 || !strings.Contains(string(raw), "sudah dihapus") {
+		t.Fatalf("delete confirmation = %d %s", status, raw)
+	}
+	if status, _ := third.call("GET", "/api/me", nil); status != http.StatusUnauthorized {
+		t.Errorf("after deleting, /api/me = %d, want 401", status)
+	}
+	if status, _ := h.browser(t).call("POST", "/api/signin", map[string]string{"email": mail, "password": "sandi yang baru"}); status != http.StatusUnauthorized {
+		t.Errorf("signin after deleting = %d, want 401", status)
+	}
+	if n := h.count(`SELECT count(*) FROM web_svc.accounts WHERE email = $1`, mail); n != 0 {
+		t.Errorf("the account row (with the email) survived deletion: %d", n)
+	}
+	signup["name"] = "Dina lagi"
+	if status, _ := h.browser(t).call("POST", "/api/register", signup); status != 200 {
+		t.Errorf("signing up again with the freed email = %d, want 200", status)
+	}
+}

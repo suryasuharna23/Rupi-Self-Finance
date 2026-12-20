@@ -2,7 +2,9 @@ package web
 
 import (
 	"context"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -19,6 +21,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	reportv1 "github.com/suryasuharna23/rupi/gen/rupi/report/v1"
+	"github.com/suryasuharna23/rupi/internal/account"
 	"github.com/suryasuharna23/rupi/internal/conversation"
 	"github.com/suryasuharna23/rupi/internal/grpcx"
 	"github.com/suryasuharna23/rupi/internal/user"
@@ -53,7 +56,26 @@ type Reports interface {
 	Dashboard(ctx context.Context, userID, timezone string, year, month int) (*reportv1.GetDashboardResponse, error)
 }
 
+// Accounts is sign-in with an email and a password, for people without Telegram.
+// It is optional: without it only the Telegram code works.
+type Accounts interface {
+	Register(ctx context.Context, in account.RegisterInput) (account.Registered, error)
+	Login(ctx context.Context, email, password string) (userID string, err error)
+	Recover(ctx context.Context, email, recoveryCode, newPassword string) (account.Recovered, error)
+	// ValidAfter is the moment before which a person's sessions are refused.
+	ValidAfter(ctx context.Context, userID string) (time.Time, error)
+	InviteRequired() bool
+}
+
 type Options struct {
+	// Accounts turns on email sign-in. SignupAttempts and AccountAttempts bound
+	// making accounts (per client) and guessing one account's password (per email).
+	Accounts        Accounts
+	SignupAttempts  AttemptLimiter
+	AccountAttempts AttemptLimiter
+	// TelegramLogin says whether the login page offers the code from /web.
+	TelegramLogin bool
+
 	// Secret signs login cookies; at least 32 bytes.
 	Secret []byte
 	// Insecure allows the login cookie over plain HTTP. Leave it false anywhere
@@ -105,7 +127,11 @@ func NewServer(conv Conversation, users Users, reports Reports, attempts Attempt
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
+	mux.HandleFunc("GET /api/config", s.config)
 	mux.HandleFunc("POST /api/login", s.login)
+	mux.HandleFunc("POST /api/signin", s.signin)
+	mux.HandleFunc("POST /api/register", s.register)
+	mux.HandleFunc("POST /api/recover", s.recover)
 	mux.HandleFunc("POST /api/logout", s.logout)
 	mux.HandleFunc("GET /api/me", s.authed(s.me))
 	mux.HandleFunc("POST /api/chat", s.authed(s.chat))
@@ -263,6 +289,18 @@ func (s *Server) authed(h authedHandler) http.HandlerFunc {
 		ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
 		defer cancel()
 		r = r.WithContext(ctx)
+		if s.opts.Accounts != nil {
+			after, err := s.opts.Accounts.ValidAfter(ctx, sess.UserID)
+			if err != nil {
+				s.serviceError(w, r, err)
+				return
+			}
+			if sess.IssuedAt < after.Unix() { // made before the password was last replaced
+				s.clearSession(w)
+				writeError(w, http.StatusUnauthorized, "Masuk dulu.")
+				return
+			}
+		}
 		u, err := s.users.Get(ctx, sess.UserID)
 		switch {
 		case errors.Is(err, user.ErrNotFound):
@@ -319,6 +357,190 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	}
 	s.setSession(w, link.UserID)
 	writeJSON(w, http.StatusOK, map[string]string{"name": link.DisplayName, "timezone": link.Timezone})
+}
+
+// ---- email and password ----
+
+type attempt struct {
+	limiter AttemptLimiter
+	key     string
+}
+
+// allow counts the attempts and answers 429 when one limiter says stop. If a
+// limiter is down it refuses too: guessing must stay limited even then.
+func (s *Server) allow(ctx context.Context, w http.ResponseWriter, r *http.Request, list ...attempt) bool {
+	for _, a := range list {
+		if a.limiter == nil {
+			continue
+		}
+		ok, err := a.limiter.Allow(ctx, a.key)
+		if err != nil {
+			s.serviceError(w, r, err)
+			return false
+		}
+		if !ok {
+			w.Header().Set("Retry-After", "300")
+			writeError(w, http.StatusTooManyRequests, "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.")
+			return false
+		}
+	}
+	return true
+}
+
+// accountKey names an email in the attempt counters without storing the email.
+func accountKey(email string) string {
+	sum := sha256.Sum256([]byte("rupi-account-attempts:" + strings.ToLower(strings.TrimSpace(email))))
+	return "acct:" + hex.EncodeToString(sum[:12])
+}
+
+type configResponse struct {
+	Accounts       bool `json:"accounts"`
+	Telegram       bool `json:"telegram"`
+	InviteRequired bool `json:"invite_required"`
+}
+
+func (s *Server) config(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, configResponse{
+		Accounts: s.opts.Accounts != nil, Telegram: s.opts.TelegramLogin,
+		InviteRequired: s.opts.Accounts != nil && s.opts.Accounts.InviteRequired(),
+	})
+}
+
+// signedIn starts a session for userID and answers with who they are.
+func (s *Server) signedIn(w http.ResponseWriter, r *http.Request, userID string, extra map[string]string) {
+	u, err := s.users.Get(r.Context(), userID)
+	if err != nil {
+		s.serviceError(w, r, err)
+		return
+	}
+	s.setSession(w, userID)
+	out := map[string]string{"name": u.DisplayName, "timezone": u.Timezone}
+	for k, v := range extra {
+		out[k] = v
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// inputProblem answers a problem with what the person typed.
+func inputProblem(w http.ResponseWriter, err error) bool {
+	var in *account.InputError
+	if !errors.As(err, &in) {
+		return false
+	}
+	code := http.StatusBadRequest
+	switch in {
+	case account.ErrEmailTaken:
+		code = http.StatusConflict
+	case account.ErrBadInvite:
+		code = http.StatusForbidden
+	}
+	writeError(w, code, in.Message)
+	return true
+}
+
+type signinRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
+	if s.opts.Accounts == nil {
+		http.NotFound(w, r)
+		return
+	}
+	var in signinRequest
+	if !readJSON(w, r, &in) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
+	defer cancel()
+	r = r.WithContext(ctx)
+	if !s.allow(ctx, w, r, attempt{s.attempts, s.clientKey(r)}, attempt{s.opts.AllAttempts, "all"},
+		attempt{s.opts.AccountAttempts, accountKey(in.Email)}) {
+		return
+	}
+	userID, err := s.opts.Accounts.Login(ctx, in.Email, in.Password)
+	if errors.Is(err, account.ErrBadCredentials) {
+		writeError(w, http.StatusUnauthorized, "Email atau kata sandi salah.")
+		return
+	}
+	if err != nil {
+		s.serviceError(w, r, err)
+		return
+	}
+	s.signedIn(w, r, userID, nil)
+}
+
+type registerRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+	Name     string `json:"name"`
+	Timezone string `json:"timezone"`
+	Invite   string `json:"invite"`
+}
+
+func (s *Server) register(w http.ResponseWriter, r *http.Request) {
+	if s.opts.Accounts == nil {
+		http.NotFound(w, r)
+		return
+	}
+	var in registerRequest
+	if !readJSON(w, r, &in) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
+	defer cancel()
+	r = r.WithContext(ctx)
+	if !s.allow(ctx, w, r, attempt{s.opts.SignupAttempts, s.clientKey(r)}, attempt{s.opts.AllAttempts, "signup"}) {
+		return
+	}
+	got, err := s.opts.Accounts.Register(ctx, account.RegisterInput{
+		Email: in.Email, Password: in.Password, Name: in.Name, Timezone: in.Timezone, Invite: in.Invite})
+	if inputProblem(w, err) {
+		return
+	}
+	if err != nil {
+		s.serviceError(w, r, err)
+		return
+	}
+	s.signedIn(w, r, got.UserID, map[string]string{"recovery_code": got.RecoveryCode})
+}
+
+type recoverRequest struct {
+	Email        string `json:"email"`
+	RecoveryCode string `json:"recovery_code"`
+	NewPassword  string `json:"new_password"`
+}
+
+func (s *Server) recover(w http.ResponseWriter, r *http.Request) {
+	if s.opts.Accounts == nil {
+		http.NotFound(w, r)
+		return
+	}
+	var in recoverRequest
+	if !readJSON(w, r, &in) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
+	defer cancel()
+	r = r.WithContext(ctx)
+	if !s.allow(ctx, w, r, attempt{s.attempts, s.clientKey(r)}, attempt{s.opts.AllAttempts, "all"},
+		attempt{s.opts.AccountAttempts, accountKey(in.Email)}) {
+		return
+	}
+	got, err := s.opts.Accounts.Recover(ctx, in.Email, in.RecoveryCode, in.NewPassword)
+	if errors.Is(err, account.ErrBadCredentials) {
+		writeError(w, http.StatusUnauthorized, "Email atau kode pemulihan salah.")
+		return
+	}
+	if inputProblem(w, err) {
+		return
+	}
+	if err != nil {
+		s.serviceError(w, r, err)
+		return
+	}
+	s.signedIn(w, r, got.UserID, map[string]string{"recovery_code": got.RecoveryCode})
 }
 
 func (s *Server) logout(w http.ResponseWriter, _ *http.Request) {
