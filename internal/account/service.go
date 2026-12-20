@@ -21,8 +21,8 @@ var (
 	// ErrBadCredentials covers a wrong password, an unknown email, and a wrong
 	// recovery code alike, so an answer never says which email has an account.
 	ErrBadCredentials = errors.New("email or password is not right")
-	ErrEmailTaken     = &InputError{"Email ini sudah terdaftar. Coba masuk, atau pakai kode pemulihan kalau lupa kata sandi."}
-	ErrBadInvite      = &InputError{"Kode undangan tidak cocok."}
+	ErrEmailTaken     = &InputError{"This email already has an account. Sign in, or use your recovery code if you forgot the password."}
+	ErrBadInvite      = &InputError{"That invite code is not right."}
 )
 
 const (
@@ -39,7 +39,7 @@ var timezones = map[string]string{"WIB": "Asia/Jakarta", "WITA": "Asia/Makassar"
 func CleanName(in string) (string, error) {
 	name := strings.TrimSpace(in)
 	if name == "" || utf8.RuneCountInString(name) > maxNameRunes || strings.ContainsFunc(name, unicode.IsControl) {
-		return "", &InputError{"Nama harus 1 sampai 40 huruf."}
+		return "", &InputError{"Your name must be 1 to 40 characters."}
 	}
 	return name, nil
 }
@@ -48,7 +48,7 @@ func CleanName(in string) (string, error) {
 func Zone(code string) (string, error) {
 	zone, ok := timezones[code]
 	if !ok {
-		return "", &InputError{"Pilih zona waktu: WIB, WITA, atau WIT."}
+		return "", &InputError{"Choose a time zone: WIB, WITA or WIT."}
 	}
 	return zone, nil
 }
@@ -205,7 +205,7 @@ func (s *Service) DeleteForUser(ctx context.Context, userID string) error {
 
 func normalizeEmail(in string) (string, error) {
 	email := strings.ToLower(strings.TrimSpace(in))
-	bad := &InputError{"Email tidak valid."}
+	bad := &InputError{"That email address is not valid."}
 	if email == "" || len(email) > maxEmailLength {
 		return "", bad
 	}
@@ -223,13 +223,13 @@ func normalizeEmail(in string) (string, error) {
 func checkPassword(password, email string) error {
 	switch {
 	case utf8.RuneCountInString(password) < MinPasswordLength:
-		return &InputError{"Kata sandi minimal 8 karakter."}
+		return &InputError{"The password needs at least 8 characters."}
 	case len(password) > maxPasswordBytes:
-		return &InputError{"Kata sandi terlalu panjang (maksimal 128 byte)."}
+		return &InputError{"The password is too long (at most 128 bytes)."}
 	case strings.EqualFold(password, email):
-		return &InputError{"Kata sandi tidak boleh sama dengan email."}
+		return &InputError{"The password cannot be the same as your email."}
 	case commonPasswords[strings.ToLower(password)]:
-		return &InputError{"Kata sandi ini terlalu umum. Pilih yang lain."}
+		return &InputError{"That password is too common. Choose another."}
 	}
 	return nil
 }

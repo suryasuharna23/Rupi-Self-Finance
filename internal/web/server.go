@@ -24,6 +24,7 @@ import (
 	"github.com/suryasuharna23/rupi/internal/account"
 	"github.com/suryasuharna23/rupi/internal/conversation"
 	"github.com/suryasuharna23/rupi/internal/grpcx"
+	"github.com/suryasuharna23/rupi/internal/parser"
 	"github.com/suryasuharna23/rupi/internal/user"
 )
 
@@ -91,6 +92,8 @@ type Options struct {
 	TelegramLogin bool
 	// Profiles lets people change their name and time zone from the web.
 	Profiles Profiles
+	// Ledger turns on the richer dashboard: periods, edits, budget, export.
+	Ledger Ledger
 
 	// Secret signs login cookies; at least 32 bytes.
 	Secret []byte
@@ -153,6 +156,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/profile", s.authed(s.updateProfile))
 	mux.HandleFunc("POST /api/chat", s.authed(s.chat))
 	mux.HandleFunc("GET /api/dashboard", s.authed(s.dashboard))
+	s.ledgerRoutes(mux)
 	mux.Handle("GET /", s.static()) // GET also covers HEAD; other methods get 405
 	return s.middleware(mux)
 }
@@ -184,7 +188,7 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			h.Set("Cache-Control", "no-store")
 			if r.Method != http.MethodGet && !sameOrigin(r) {
-				writeError(w, http.StatusForbidden, "Permintaan ditolak.")
+				writeError(w, http.StatusForbidden, "Request refused.")
 				s.log.Warn("web request rejected", "reason", "cross-origin", "path", r.URL.Path, "request_id", id)
 				return
 			}
@@ -227,13 +231,13 @@ func writeError(w http.ResponseWriter, code int, msg string) {
 // readJSON decodes a small JSON body. It reports false after answering.
 func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 	if mt, _, _ := strings.Cut(r.Header.Get("Content-Type"), ";"); strings.TrimSpace(mt) != "application/json" {
-		writeError(w, http.StatusUnsupportedMediaType, "Kirim JSON.")
+		writeError(w, http.StatusUnsupportedMediaType, "Send JSON.")
 		return false
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil || dec.More() {
-		writeError(w, http.StatusBadRequest, "Permintaan tidak bisa dibaca.")
+		writeError(w, http.StatusBadRequest, "The request could not be read.")
 		return false
 	}
 	return true
@@ -274,10 +278,10 @@ func (s *Server) clearSession(w http.ResponseWriter) {
 func (s *Server) serviceError(w http.ResponseWriter, r *http.Request, err error) {
 	s.log.ErrorContext(r.Context(), "web call failed", "err", err, "request_id", grpcx.RequestID(r.Context()))
 	if code := status.Code(err); code == codes.Unavailable || code == codes.DeadlineExceeded {
-		writeError(w, http.StatusServiceUnavailable, "Rupi sedang sibuk, coba lagi sebentar.")
+		writeError(w, http.StatusServiceUnavailable, "Rupi is busy. Try again in a moment.")
 		return
 	}
-	writeError(w, http.StatusBadGateway, "Rupi sedang bermasalah, coba lagi sebentar.")
+	writeError(w, http.StatusBadGateway, "Something went wrong on Rupi's side. Try again in a moment.")
 }
 
 // ---- authentication ----
@@ -293,13 +297,13 @@ func (s *Server) authed(h authedHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		c, err := r.Cookie(s.cookie)
 		if err != nil {
-			writeError(w, http.StatusUnauthorized, "Masuk dulu.")
+			writeError(w, http.StatusUnauthorized, "Please sign in.")
 			return
 		}
 		sess, err := s.signer.verify(c.Value)
 		if err != nil {
 			s.clearSession(w)
-			writeError(w, http.StatusUnauthorized, "Masuk dulu.")
+			writeError(w, http.StatusUnauthorized, "Please sign in.")
 			return
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
@@ -313,7 +317,7 @@ func (s *Server) authed(h authedHandler) http.HandlerFunc {
 			}
 			if sess.IssuedAt < after.Unix() { // made before the password was last replaced
 				s.clearSession(w)
-				writeError(w, http.StatusUnauthorized, "Masuk dulu.")
+				writeError(w, http.StatusUnauthorized, "Please sign in.")
 				return
 			}
 		}
@@ -321,7 +325,7 @@ func (s *Server) authed(h authedHandler) http.HandlerFunc {
 		switch {
 		case errors.Is(err, user.ErrNotFound):
 			s.clearSession(w)
-			writeError(w, http.StatusUnauthorized, "Masuk dulu.")
+			writeError(w, http.StatusUnauthorized, "Please sign in.")
 			return
 		case err != nil:
 			s.serviceError(w, r, err)
@@ -359,12 +363,12 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	}
 	if !ok {
 		w.Header().Set("Retry-After", "300")
-		writeError(w, http.StatusTooManyRequests, "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.")
+		writeError(w, http.StatusTooManyRequests, "Too many attempts. Wait a few minutes and try again.")
 		return
 	}
 	link, err := s.conv.RedeemLinkCode(ctx, in.Code)
 	if errors.Is(err, conversation.ErrLinkCodeInvalid) {
-		writeError(w, http.StatusUnauthorized, "Kodenya tidak cocok atau sudah kedaluwarsa. Ketik /web di Telegram untuk kode baru.")
+		writeError(w, http.StatusUnauthorized, "That code is wrong or has expired. Send /web to the Telegram bot for a new one.")
 		return
 	}
 	if err != nil {
@@ -396,7 +400,7 @@ func (s *Server) allow(ctx context.Context, w http.ResponseWriter, r *http.Reque
 		}
 		if !ok {
 			w.Header().Set("Retry-After", "300")
-			writeError(w, http.StatusTooManyRequests, "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.")
+			writeError(w, http.StatusTooManyRequests, "Too many attempts. Wait a few minutes and try again.")
 			return false
 		}
 	}
@@ -413,12 +417,17 @@ type configResponse struct {
 	Accounts       bool `json:"accounts"`
 	Telegram       bool `json:"telegram"`
 	InviteRequired bool `json:"invite_required"`
+	// Ledger says the richer dashboard is there (RUPI-507).
+	Ledger     bool                `json:"ledger"`
+	Categories map[string][]string `json:"categories"`
 }
 
 func (s *Server) config(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, configResponse{
 		Accounts: s.opts.Accounts != nil, Telegram: s.opts.TelegramLogin,
 		InviteRequired: s.opts.Accounts != nil && s.opts.Accounts.InviteRequired(),
+		Ledger:         s.opts.Ledger != nil,
+		Categories:     map[string][]string{"expense": parser.ExpenseCategories, "income": parser.IncomeCategories},
 	})
 }
 
@@ -482,7 +491,7 @@ func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
 	}
 	userID, err := s.opts.Accounts.Login(ctx, in.Email, in.Password)
 	if errors.Is(err, account.ErrBadCredentials) {
-		writeError(w, http.StatusUnauthorized, "Email atau kata sandi salah.")
+		writeError(w, http.StatusUnauthorized, "Wrong email or password.")
 		return
 	}
 	if err != nil {
@@ -551,7 +560,7 @@ func (s *Server) recover(w http.ResponseWriter, r *http.Request) {
 	}
 	got, err := s.opts.Accounts.Recover(ctx, in.Email, in.RecoveryCode, in.NewPassword)
 	if errors.Is(err, account.ErrBadCredentials) {
-		writeError(w, http.StatusUnauthorized, "Email atau kode pemulihan salah.")
+		writeError(w, http.StatusUnauthorized, "Wrong email or recovery code.")
 		return
 	}
 	if inputProblem(w, err) {
@@ -629,13 +638,13 @@ func (s *Server) updateProfile(w http.ResponseWriter, r *http.Request, p princip
 		zone = &z
 	}
 	if name == nil && zone == nil {
-		writeError(w, http.StatusBadRequest, "Tidak ada yang diubah.")
+		writeError(w, http.StatusBadRequest, "Nothing to change.")
 		return
 	}
 	u, err := s.opts.Profiles.UpdateProfile(r.Context(), p.ID, name, zone, nil)
 	if errors.Is(err, user.ErrNotFound) {
 		s.clearSession(w)
-		writeError(w, http.StatusUnauthorized, "Masuk dulu.")
+		writeError(w, http.StatusUnauthorized, "Please sign in.")
 		return
 	}
 	if err != nil {
@@ -678,21 +687,21 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request, p principal) {
 	text := strings.TrimSpace(in.Text)
 	switch {
 	case !messageIDRe.MatchString(in.ID):
-		writeError(w, http.StatusBadRequest, "Pesan perlu id unik.")
+		writeError(w, http.StatusBadRequest, "A message needs a unique id.")
 		return
 	case (text == "") == (in.CallbackData == ""):
-		writeError(w, http.StatusBadRequest, "Kirim teks atau tombol, salah satu.")
+		writeError(w, http.StatusBadRequest, "Send either text or a button, not both.")
 		return
 	case utf8.RuneCountInString(text) > MaxTextLength:
-		writeError(w, http.StatusRequestEntityTooLarge, "Pesannya terlalu panjang.")
+		writeError(w, http.StatusRequestEntityTooLarge, "That message is too long.")
 		return
 	case len(in.CallbackData) > 64:
-		writeError(w, http.StatusBadRequest, "Tombol tidak dikenal.")
+		writeError(w, http.StatusBadRequest, "Unknown button.")
 		return
 	}
 	replies, err := s.conv.HandleMessage(r.Context(), conversation.Incoming{
 		Channel: Channel, MessageID: in.ID, ChatID: p.TelegramID, ExternalID: p.TelegramID,
-		Text: text, CallbackData: in.CallbackData, ReceivedAt: s.signer.now(),
+		Text: text, CallbackData: in.CallbackData, ReceivedAt: s.signer.now(), Lang: conversation.LangEnglish,
 	})
 	if err != nil {
 		s.serviceError(w, r, err)
@@ -754,7 +763,7 @@ func (s *Server) dashboard(w http.ResponseWriter, r *http.Request, p principal) 
 	if q := r.URL.Query().Get("month"); q != "" {
 		m := monthRe.FindStringSubmatch(q)
 		if m == nil {
-			writeError(w, http.StatusBadRequest, "Bulan harus berbentuk 2026-10.")
+			writeError(w, http.StatusBadRequest, "The month must look like 2026-10.")
 			return
 		}
 		year, month = atoi(m[1]), atoi(m[2])

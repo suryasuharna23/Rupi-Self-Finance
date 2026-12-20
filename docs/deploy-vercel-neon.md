@@ -52,6 +52,10 @@ lock that a transaction-mode pooler cannot hold. Migration 000005 creates a
 `transaction_reader` role, so the Neon role in the string must be allowed to create
 roles (the default owner role is).
 
+Run it again after every update that adds a migration: Vercel never migrates on its own.
+For example, the budget feature (RUPI-507) needs migration 000008; until it is applied, the
+Home and Insights screens cannot load their numbers. Running it twice is safe.
+
 ## 3. Vercel
 
 1. Push the repository to GitHub, then in Vercel choose **Add New → Project** and import it.

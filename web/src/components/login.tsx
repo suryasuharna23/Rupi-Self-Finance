@@ -19,13 +19,13 @@ import { cn } from "@/lib/utils"
 type Done = (me: Me, recoveryCode?: string) => void
 
 const ZONES = [
-  { value: "WIB", label: "WIB", hint: "Jawa, Sumatra" },
+  { value: "WIB", label: "WIB", hint: "Java, Sumatra" },
   { value: "WITA", label: "WITA", hint: "Bali, Sulawesi" },
   { value: "WIT", label: "WIT", hint: "Maluku, Papua" },
 ]
 
 function message(err: unknown): string {
-  return err instanceof Error ? err.message : "Ada masalah. Coba lagi sebentar."
+  return err instanceof Error ? err.message : "Something went wrong. Try again in a moment."
 }
 
 // One form: the fields, a submit button, and the error under it.
@@ -80,11 +80,11 @@ function SigninForm({ onDone, onForgot }: { onDone: Done; onForgot: () => void }
     <form onSubmit={submit} className="grid gap-4">
       <Field id="signin-email" label="Email" type="email" name="email" autoComplete="username" inputMode="email"
         autoCapitalize="none" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)} />
-      <Field id="signin-password" label="Kata sandi" type="password" name="password" autoComplete="current-password"
+      <Field id="signin-password" label="Password" type="password" name="password" autoComplete="current-password"
         required value={password} onChange={(e) => setPassword(e.target.value)} />
-      <Submit busy={busy} label="Masuk" busyLabel="Memeriksa…" error={error} />
+      <Submit busy={busy} label="Sign in" busyLabel="Checking…" error={error} />
       <Button type="button" variant="link" className="h-auto justify-self-center p-0" onClick={onForgot}>
-        Lupa kata sandi?
+        Forgot password?
       </Button>
     </form>
   )
@@ -99,16 +99,16 @@ function RegisterForm({ onDone, inviteRequired }: { onDone: Done; inviteRequired
   const { error, busy, submit } = useSubmit(() => register({ email, password, name, timezone, invite }), onDone)
   return (
     <form onSubmit={submit} className="grid gap-4">
-      <Field id="reg-name" label="Nama panggilan" name="name" autoComplete="given-name" maxLength={40} required
+      <Field id="reg-name" label="Name" name="name" autoComplete="given-name" maxLength={40} required
         value={name} onChange={(e) => setName(e.target.value)} />
       <Field id="reg-email" label="Email" type="email" name="email" autoComplete="username" inputMode="email"
         autoCapitalize="none" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)}
-        hint="Dipakai untuk masuk saja. Rupi tidak mengirim email." />
-      <Field id="reg-password" label="Kata sandi" type="password" name="new-password" autoComplete="new-password"
+        hint="Only used to sign in. Rupi never sends email." />
+      <Field id="reg-password" label="Password" type="password" name="new-password" autoComplete="new-password"
         minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)}
-        hint="Minimal 8 karakter. Kalimat panjang yang mudah diingat lebih aman." />
+        hint="At least 8 characters. A long phrase you can remember is safest." />
       <div className="grid gap-1.5">
-        <Label id="zone-label">Zona waktu</Label>
+        <Label id="zone-label">Time zone</Label>
         <div role="radiogroup" aria-labelledby="zone-label" className="grid grid-cols-3 gap-2">
           {ZONES.map((z) => (
             <Button key={z.value} type="button" role="radio" aria-checked={timezone === z.value}
@@ -121,14 +121,14 @@ function RegisterForm({ onDone, inviteRequired }: { onDone: Done; inviteRequired
         </div>
       </div>
       {inviteRequired && (
-        <Field id="reg-invite" label="Kode undangan" name="invite" autoComplete="off" autoCapitalize="none" spellCheck={false}
-          required value={invite} onChange={(e) => setInvite(e.target.value)} hint="Minta dari orang yang mengajakmu." />
+        <Field id="reg-invite" label="Invite code" name="invite" autoComplete="off" autoCapitalize="none" spellCheck={false}
+          required value={invite} onChange={(e) => setInvite(e.target.value)} hint="Ask the person who invited you." />
       )}
       <p className="text-xs text-muted-foreground">
-        Rupi menyimpan transaksimu hanya untuk akunmu. Teks yang tidak dipahami aturan bisa dikirim ke layanan AI tanpa
-        nama atau emailmu. Ketik /hapusakun di obrolan kapan saja untuk menghapus semua datamu.
+        Rupi keeps your transactions for your account only. A message the rules do not understand may be sent to an AI
+        service, without your name or email. You can delete all your data at any time from your profile.
       </p>
-      <Submit busy={busy} label="Buat akun" busyLabel="Membuat akun…" error={error} />
+      <Submit busy={busy} label="Create account" busyLabel="Creating account…" error={error} />
     </form>
   )
 }
@@ -141,19 +141,19 @@ function RecoverForm({ onDone, onBack }: { onDone: Done; onBack: () => void }) {
   return (
     <form onSubmit={submit} className="grid gap-4">
       <p className="text-sm text-muted-foreground">
-        Rupi tidak punya email untuk mengirim tautan. Pakai <strong>kode pemulihan</strong> (16 karakter) yang kamu simpan
-        saat membuat akun.
+        Rupi has no email to send a reset link to. Use the <strong>recovery code</strong> (16 characters) you saved when
+        you created your account.
       </p>
       <Field id="rec-email" label="Email" type="email" name="email" autoComplete="username" inputMode="email"
         autoCapitalize="none" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)} />
-      <Field id="rec-code" label="Kode pemulihan" name="recovery" autoComplete="off" autoCapitalize="characters"
+      <Field id="rec-code" label="Recovery code" name="recovery" autoComplete="off" autoCapitalize="characters"
         spellCheck={false} placeholder="ABCD-EFGH-JKMN-PQRS" required className="font-mono tracking-wider"
         value={code} onChange={(e) => setCode(e.target.value)} />
-      <Field id="rec-password" label="Kata sandi baru" type="password" name="new-password" autoComplete="new-password"
+      <Field id="rec-password" label="New password" type="password" name="new-password" autoComplete="new-password"
         minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} />
-      <Submit busy={busy} label="Ganti kata sandi" busyLabel="Memeriksa…" error={error} />
+      <Submit busy={busy} label="Change password" busyLabel="Checking…" error={error} />
       <Button type="button" variant="link" className="h-auto justify-self-center p-0" onClick={onBack}>
-        Kembali ke halaman masuk
+        Back to sign in
       </Button>
     </form>
   )
@@ -166,15 +166,15 @@ function CodeForm({ onDone }: { onDone: Done }) {
     <form onSubmit={submit} autoComplete="off" className="grid gap-4">
       <ol className="grid list-decimal gap-1.5 pl-5 text-sm">
         <li>
-          Di Telegram, buka bot Rupi dan ketik <strong>/web</strong>.
+          In Telegram, open the Rupi bot and send <strong>/web</strong>.
         </li>
-        <li>Salin kode 8 karakter dari bot.</li>
-        <li>Masukkan di sini. Berlaku 5 menit dan sekali pakai.</li>
+        <li>Copy the 8-character code from the bot.</li>
+        <li>Enter it here. It works for 5 minutes, once.</li>
       </ol>
-      <Field id="tg-code" label="Kode dari Telegram" name="code" autoCapitalize="characters" autoCorrect="off"
+      <Field id="tg-code" label="Code from Telegram" name="code" autoCapitalize="characters" autoCorrect="off"
         spellCheck={false} maxLength={12} placeholder="ABCD-EFGH" required className="font-mono tracking-widest"
         value={code} onChange={(e) => setCode(e.target.value)} />
-      <Submit busy={busy} label="Masuk dengan kode" busyLabel="Memeriksa…" error={error} />
+      <Submit busy={busy} label="Sign in with code" busyLabel="Checking…" error={error} />
     </form>
   )
 }
@@ -195,18 +195,18 @@ export function Login({ onLogin }: { onLogin: Done }) {
         <img src="/icon.svg" alt="" className="size-10 rounded-xl" />
         <div>
           <h1 className="text-3xl leading-none font-semibold tracking-tight">Rupi</h1>
-          <p className="text-sm text-muted-foreground">Catat uang saku semudah chat.</p>
+          <p className="text-sm text-muted-foreground">Track your money as easily as chatting.</p>
         </div>
       </div>
       <Card>
         {!cfg ? (
           <CardContent role="status" className="py-8 text-center text-sm text-muted-foreground">
-            {failed || "Memuat…"}
+            {failed || "Loading…"}
           </CardContent>
         ) : recovering ? (
           <>
             <CardHeader>
-              <CardTitle className="text-base">Lupa kata sandi</CardTitle>
+              <CardTitle className="text-base">Forgot password</CardTitle>
             </CardHeader>
             <CardContent>
               <RecoverForm onDone={onLogin} onBack={() => setRecovering(false)} />
@@ -215,15 +215,15 @@ export function Login({ onLogin }: { onLogin: Done }) {
         ) : (
           <>
             <CardHeader>
-              <CardTitle className="text-base">Masuk atau buat akun</CardTitle>
-              <CardDescription>Catat transaksi dengan chat biasa dan lihat ringkasannya.</CardDescription>
+              <CardTitle className="text-base">Sign in or create an account</CardTitle>
+              <CardDescription>Record spending by chatting, then see where your money goes.</CardDescription>
             </CardHeader>
             <CardContent>
               <Tabs value={tab} onValueChange={setTab} className="gap-4">
                 <TabsList className="h-10 w-full">
-                  {cfg.accounts && <TabsTrigger value="signin" className="h-8">Masuk</TabsTrigger>}
-                  {cfg.accounts && <TabsTrigger value="register" className="h-8">Daftar</TabsTrigger>}
-                  {cfg.telegram && <TabsTrigger value="telegram" className="h-8">Kode Telegram</TabsTrigger>}
+                  {cfg.accounts && <TabsTrigger value="signin" className="h-8">Sign in</TabsTrigger>}
+                  {cfg.accounts && <TabsTrigger value="register" className="h-8">Sign up</TabsTrigger>}
+                  {cfg.telegram && <TabsTrigger value="telegram" className="h-8">Telegram code</TabsTrigger>}
                 </TabsList>
                 {cfg.accounts && (
                   <TabsContent value="signin">

@@ -24,28 +24,28 @@ export function RecoveryCode({ code, onDone }: { code: string; onDone: () => voi
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <KeyRound className="size-4" /> Simpan kode pemulihanmu
+            <KeyRound className="size-4" /> Save your recovery code
           </CardTitle>
           <CardDescription>
-            Kalau lupa kata sandi, kode ini satu-satunya cara masuk lagi. Rupi tidak bisa mengirim email reset.
+            If you forget your password, this code is the only way back in. Rupi cannot send a reset email.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
-          <p aria-label="Kode pemulihan" className="rounded-lg bg-muted px-4 py-4 text-center font-mono text-xl font-semibold tracking-wider break-all select-all">
+          <p aria-label="Recovery code" className="rounded-lg bg-muted px-4 py-4 text-center font-mono text-xl font-semibold tracking-wider break-all select-all">
             {code}
           </p>
           <Button type="button" variant="outline" className="h-11" onClick={() => void copy()}>
-            {copied ? <Check /> : <Copy />} {copied ? "Tersalin" : "Salin kode"}
+            {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy code"}
           </Button>
           <Alert>
-            <AlertTitle>Tulis atau simpan di tempat aman</AlertTitle>
+            <AlertTitle>Write it down or keep it somewhere safe</AlertTitle>
             <AlertDescription>
-              Misalnya di pengelola kata sandi atau catatan pribadi. Kode ini tidak akan ditampilkan lagi. Siapa pun yang
-              memegangnya bisa mengganti kata sandimu.
+              For example in a password manager or a private note. It will not be shown again. Anyone who has it can
+              change your password.
             </AlertDescription>
           </Alert>
           <Button type="button" className="h-11 text-base" onClick={onDone}>
-            Sudah saya simpan
+            I saved it
           </Button>
         </CardContent>
       </Card>

@@ -55,7 +55,7 @@ export function Profile({ me, onChange, onLogout, onCommand }: Props) {
               <Mail className="size-3.5" aria-hidden /> {me.email}
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">Masuk lewat Telegram</p>
+            <p className="text-sm text-muted-foreground">Signs in with Telegram</p>
           )}
         </div>
         <div className="flex flex-wrap justify-center gap-2">
@@ -64,7 +64,7 @@ export function Profile({ me, onChange, onLogout, onCommand }: Props) {
           </Badge>
           {me.telegram && (
             <Badge variant="secondary" className="gap-1">
-              <Send aria-hidden /> Terhubung Telegram
+              <Send aria-hidden /> Linked to Telegram
             </Badge>
           )}
         </div>
@@ -73,13 +73,13 @@ export function Profile({ me, onChange, onLogout, onCommand }: Props) {
       <div className="rise rise-1 grid grid-cols-2 gap-3">
         <Card size="sm">
           <CardContent className="grid gap-0.5">
-            <span className="text-xs text-muted-foreground">Transaksi bulan ini</span>
+            <span className="text-xs text-muted-foreground">Expenses this month</span>
             <span className="text-lg font-semibold tabular-nums">{month ? month.count : "…"}</span>
           </CardContent>
         </Card>
         <Card size="sm">
           <CardContent className="grid gap-0.5">
-            <span className="text-xs text-muted-foreground">Pengeluaran bulan ini</span>
+            <span className="text-xs text-muted-foreground">Spent this month</span>
             <span className="text-lg font-semibold tabular-nums">{month ? rupiah(month.expense) : "…"}</span>
           </CardContent>
         </Card>
@@ -88,48 +88,48 @@ export function Profile({ me, onChange, onLogout, onCommand }: Props) {
       {me.can_edit && <EditProfile me={me} onChange={onChange} />}
 
       <Card className="rise rise-3 gap-0 py-2">
-        <Row icon={Smartphone} title="Pasang di layar utama" hint="Buka Rupi seperti aplikasi biasa">
+        <Row icon={Smartphone} title="Add to home screen" hint="Open Rupi like any other app">
           <ul className="grid gap-2">
             <li>
-              <span className="font-medium text-foreground">Android (Chrome):</span> menu ⋮ → <em>Install app</em> atau{" "}
-              <em>Tambahkan ke layar utama</em>.
+              <span className="font-medium text-foreground">Android (Chrome):</span> menu ⋮ → <em>Install app</em> or{" "}
+              <em>Add to Home screen</em>.
             </li>
             <li>
-              <span className="font-medium text-foreground">iPhone (Safari):</span> tombol Bagikan → <em>Add to Home Screen</em>.
+              <span className="font-medium text-foreground">iPhone (Safari):</span> the Share button → <em>Add to Home Screen</em>.
             </li>
           </ul>
         </Row>
         {me.email && (
-          <Row icon={KeyRound} title="Kata sandi & kode pemulihan" hint="Cara mengganti kata sandi">
+          <Row icon={KeyRound} title="Password & recovery code" hint="How to change your password">
             <p>
-              Keluar, lalu di layar masuk pilih <span className="font-medium text-foreground">Lupa kata sandi</span>. Masukkan email,
-              kode pemulihan, dan kata sandi baru. Kamu akan mendapat kode pemulihan baru, dan semua perangkat lain otomatis keluar.
+              Sign out, then choose <span className="font-medium text-foreground">Forgot password?</span> on the sign-in screen. Enter
+              your email, your recovery code and a new password. You get a new recovery code, and every other device is signed out.
             </p>
-            <p>Rupi tidak mengirim email, jadi simpan kode pemulihanmu baik-baik.</p>
+            <p>Rupi never sends email, so keep your recovery code safe.</p>
           </Row>
         )}
-        <Row icon={ShieldCheck} title="Privasi" hint="Apa saja yang disimpan">
+        <Row icon={ShieldCheck} title="Privacy" hint="What Rupi keeps">
           <p>
-            Rupi menyimpan transaksimu, nama, {me.email ? "email, " : ""}dan zona waktu. Kalimat yang tidak dimengerti aturan Rupi bisa
-            dikirim ke layanan AI tanpa nama atau emailmu. Kata sandi disimpan dalam bentuk hash, tidak bisa dibaca siapa pun.
+            Rupi keeps your transactions, name, {me.email ? "email, " : ""}time zone and budget. A message Rupi's rules do not
+            understand may be sent to an AI service, without your name or email. Your password is stored as a hash nobody can read.
           </p>
         </Row>
-        <ActionRow icon={HelpCircle} title="Bantuan & contoh kalimat" onClick={() => onCommand("/bantuan")} />
+        <ActionRow icon={HelpCircle} title="Help & examples" onClick={() => onCommand("/help")} />
       </Card>
 
       <div className="rise rise-4 grid gap-2">
         <Button variant="outline" size="lg" className="h-11 rounded-xl" onClick={onLogout}>
-          <LogOut /> Keluar
+          <LogOut /> Sign out
         </Button>
         <Button
           variant="ghost"
           size="lg"
           className="h-11 rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive"
-          onClick={() => onCommand("/hapusakun")}
+          onClick={() => onCommand("/deleteaccount")}
         >
-          <Trash2 /> Hapus akun & semua data
+          <Trash2 /> Delete account & all data
         </Button>
-        <p className="text-center text-xs text-muted-foreground">Menghapus akun akan meminta konfirmasi di Obrolan dulu.</p>
+        <p className="text-center text-xs text-muted-foreground">Rupi asks you to confirm in the chat first.</p>
       </div>
     </div>
   )
@@ -155,9 +155,9 @@ function EditProfile({ me, onChange }: { me: Me; onChange: (me: Me) => void }) {
       const next = await updateProfile(body)
       setName(next.name)
       onChange(next)
-      setNote({ ok: true, text: "Tersimpan." })
+      setNote({ ok: true, text: "Saved." })
     } catch (err) {
-      setNote({ ok: false, text: err instanceof Error ? err.message : "Ada masalah." })
+      setNote({ ok: false, text: err instanceof Error ? err.message : "Something went wrong." })
     } finally {
       setBusy(false)
     }
@@ -166,17 +166,17 @@ function EditProfile({ me, onChange }: { me: Me; onChange: (me: Me) => void }) {
   return (
     <Card className="rise rise-2">
       <CardHeader>
-        <CardTitle>Ubah profil</CardTitle>
-        <CardDescription>Nama dipakai untuk menyapamu. Zona waktu menentukan tanggal setiap catatan.</CardDescription>
+        <CardTitle>Edit profile</CardTitle>
+        <CardDescription>Your name is how Rupi greets you. Your time zone sets the date of every record.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={save} className="grid gap-4" autoComplete="off">
           <div className="grid gap-2">
-            <Label htmlFor="profile-name">Nama</Label>
+            <Label htmlFor="profile-name">Name</Label>
             <Input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} className="h-11 text-base" />
           </div>
           <fieldset className="grid gap-2">
-            <legend className="mb-2 text-sm font-medium">Zona waktu</legend>
+            <legend className="mb-2 text-sm font-medium">Time zone</legend>
             <div className="grid grid-cols-3 gap-2" role="radiogroup">
               {ZONES.map((z) => {
                 const on = zone === z.code
@@ -203,7 +203,7 @@ function EditProfile({ me, onChange }: { me: Me; onChange: (me: Me) => void }) {
           </fieldset>
           <div className="flex items-center gap-3">
             <Button type="submit" disabled={!changed || busy || name.trim() === ""} className="h-10 rounded-xl px-5">
-              {busy ? "Menyimpan…" : "Simpan"}
+              {busy ? "Saving…" : "Save"}
             </Button>
             <p role="status" className={cn("text-sm", note?.ok ? "text-good" : "text-destructive")}>
               {note?.text}

@@ -1,8 +1,8 @@
 {
   "name": "Rupi",
   "short_name": "Rupi",
-  "description": "Catat dan lihat keuanganmu dengan Rupi.",
-  "lang": "id",
+  "description": "Track and understand your money with Rupi.",
+  "lang": "en",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -7,10 +7,11 @@ import { Home } from "@/components/home"
 import { Profile } from "@/components/profile"
 import { Login } from "@/components/login"
 import { RecoveryCode } from "@/components/recovery-code"
-import { ApiError, logout, me as fetchMe, setUnauthorizedHandler, useOffline, type Me } from "@/lib/api"
+import { ApiError, config as fetchConfig, logout, me as fetchMe, setUnauthorizedHandler, useOffline, type Config, type Me } from "@/lib/api"
 
 // The charts are the heaviest part; load them when the dashboard is first opened.
 const Dashboard = lazy(() => import("@/components/dashboard").then((m) => ({ default: m.Dashboard })))
+const Insights = lazy(() => import("@/components/insights").then((m) => ({ default: m.Insights })))
 
 type Screen = { kind: "boot" } | { kind: "login" } | { kind: "app"; me: Me } | { kind: "failed"; message: string }
 
@@ -23,6 +24,7 @@ export default function App() {
   const [recovery, setRecovery] = useState<string | null>(() => sessionStorage.getItem(RECOVERY_KEY))
   const [tab, setTab] = useState("home")
   const [command, setCommand] = useState<ChatCommand | null>(null)
+  const [cfg, setCfg] = useState<Config | null>(null)
   const offline = useOffline()
 
   useEffect(() => {
@@ -33,11 +35,12 @@ export default function App() {
       setTab("home")
       setScreen({ kind: "login" })
     })
+    fetchConfig().then(setCfg, () => setCfg(null)) // without it, the basic dashboard
     fetchMe().then(
       (me) => setScreen({ kind: "app", me }),
       (err) => {
         if (err instanceof ApiError && err.status === 401) return // the handler showed the login
-        setScreen({ kind: "failed", message: err instanceof Error ? err.message : "Ada masalah." })
+        setScreen({ kind: "failed", message: err instanceof Error ? err.message : "Something went wrong." })
       },
     )
   }, [])
@@ -58,14 +61,14 @@ export default function App() {
   if (screen.kind === "boot") {
     return (
       <p role="status" className="p-6 text-center text-muted-foreground">
-        Memuat…
+        Loading…
       </p>
     )
   }
   if (screen.kind === "failed") {
     return (
       <p role="status" className="p-6 text-center text-muted-foreground">
-        {screen.message} Muat ulang halaman untuk mencoba lagi.
+        {screen.message} Reload the page to try again.
       </p>
     )
   }
@@ -99,7 +102,7 @@ export default function App() {
     setCommand((c) => ({ n: (c?.n ?? 0) + 1, text, send }))
     setTab("chat")
   }
-  const loading = <p role="status" className="p-6 text-center text-muted-foreground">Memuat…</p>
+  const loading = <p role="status" className="p-6 text-center text-muted-foreground">Loading…</p>
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="mx-auto h-dvh max-w-2xl gap-0">
@@ -109,7 +112,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => setTab("profile")}
-          aria-label="Buka profil"
+          aria-label="Open profile"
           className="rounded-full ring-offset-2 ring-offset-background transition-shadow hover:ring-2 hover:ring-primary/40"
         >
           <Avatar name={me.name} className="size-9 text-sm" />
@@ -117,18 +120,18 @@ export default function App() {
       </header>
       {offline && (
         <p role="status" className="flex items-center justify-center gap-2 bg-muted px-4 py-2 text-sm text-muted-foreground">
-          <WifiOff className="size-4" /> Tidak ada koneksi. Data terakhir tetap ditampilkan.
+          <WifiOff className="size-4" /> No connection. Showing the last data.
         </p>
       )}
       <TabsContent value="home" className="min-h-0 overflow-y-auto">
-        <Home me={me} onRecord={(text) => toChat(text ?? "", false)} onOpenDashboard={() => setTab("dash")} />
+        <Home me={me} ledger={!!cfg?.ledger} onRecord={(text) => toChat(text ?? "", false)} onOpenDashboard={() => setTab("dash")} />
       </TabsContent>
       <TabsContent value="chat" forceMount className="flex min-h-0 flex-col data-[state=inactive]:hidden">
         <Chat name={me.name} command={command} />
       </TabsContent>
       <TabsContent value="dash" className="min-h-0 overflow-y-auto">
         <Suspense fallback={loading}>
-          <Dashboard />
+          {cfg?.ledger ? <Insights categories={cfg.categories} onRecord={() => toChat("", false)} /> : <Dashboard />}
         </Suspense>
       </TabsContent>
       <TabsContent value="profile" className="min-h-0 overflow-y-auto">
@@ -158,10 +161,10 @@ export default function App() {
 }
 
 const NAV = [
-  { value: "home", label: "Beranda", icon: House },
-  { value: "chat", label: "Catat", icon: MessageCircle },
-  { value: "dash", label: "Dasbor", icon: LayoutDashboard },
-  { value: "profile", label: "Profil", icon: UserRound },
+  { value: "home", label: "Home", icon: House },
+  { value: "chat", label: "Record", icon: MessageCircle },
+  { value: "dash", label: "Insights", icon: LayoutDashboard },
+  { value: "profile", label: "Profile", icon: UserRound },
 ] as const
 
-const TITLES: Record<string, string> = { home: "Rupi", chat: "Catat", dash: "Dasbor", profile: "Profil" }
+const TITLES: Record<string, string> = { home: "Rupi", chat: "Record", dash: "Insights", profile: "Profile" }

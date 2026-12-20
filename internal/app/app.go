@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/suryasuharna23/rupi/internal/account"
+	"github.com/suryasuharna23/rupi/internal/budget"
 	"github.com/suryasuharna23/rupi/internal/config"
 	"github.com/suryasuharna23/rupi/internal/conversation"
 	"github.com/suryasuharna23/rupi/internal/parser"
@@ -74,9 +75,13 @@ func New(db *pgxpool.Pool, cfg config.Config, telegram bool) (*App, error) {
 			return nil, err
 		}
 	}
-	// Deleting an account erases the transactions and, on the web, the login too.
+	budgets := budget.NewStore(db)
+	// Deleting an account erases the transactions, the budget and, on the web, the login too.
 	erase := user.EraserFunc(func(ctx context.Context, userID string) error {
 		if err := txs.DeleteAllForUser(ctx, userID); err != nil {
+			return err
+		}
+		if err := budgets.DeleteForUser(ctx, userID); err != nil {
 			return err
 		}
 		if accounts != nil {
@@ -104,6 +109,7 @@ func New(db *pgxpool.Pool, cfg config.Config, telegram bool) (*App, error) {
 		AccountAttempts: web.NewPostgresAttempts(db, accountAttempts, accountWindow),
 		TelegramLogin:   telegram,
 		Profiles:        users,
+		Ledger:          ledger{reports: reports, Store: txs, budgets: budgets},
 	})
 	if err != nil {
 		return nil, err

@@ -1,31 +1,91 @@
 import { useCallback, useEffect, useState } from "react"
-import { ArrowDownRight, ArrowUpRight, ChevronRight, LayoutDashboard, Lightbulb, MessageCirclePlus, RefreshCw, Sparkles } from "lucide-react"
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  ChevronRight,
+  LayoutDashboard,
+  Lightbulb,
+  MessageCirclePlus,
+  PiggyBank,
+  RefreshCw,
+  Sparkles,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CategoryIcon } from "@/components/category-icon"
-import { dashboard as fetchDashboard, type Dashboard, type Me } from "@/lib/api"
-import { greeting, monthLabel, rupiah, signed, todayIn, whenLabel } from "@/lib/format"
+import { dashboard as fetchDashboard, report as fetchReport, type Me } from "@/lib/api"
+import { categoryLabel, daysInMonth, greeting, monthLabel, percentChange, rupiah, signed, todayIn, whenLabel } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-const EXAMPLES = ["makan siang 20rb", "gojek ke kampus 15rb", "dapat uang saku 500rb"]
+const EXAMPLES = ["lunch 20k", "bakso 15rb sama es teh 5rb", "gojek ke kampus 15rb", "gaji 2jt"]
 
 const TIPS = [
-  "Catat langsung setelah bayar. Lebih mudah daripada mengingat di akhir hari.",
-  "Satu pesan boleh berisi beberapa transaksi: \"bakso 15rb sama es teh 5rb\".",
-  "Pakai kata seperti \"goceng\", \"ceban\", atau \"1,5jt\". Rupi mengerti.",
-  "Cek Dasbor tiap akhir minggu untuk melihat kategori yang paling boros.",
-  "Pemasukan juga dicatat: \"gaji freelance 750rb\" atau \"dapat beasiswa 2jt\".",
+  "Record right after you pay. It is easier than remembering at the end of the day.",
+  "One message can hold several things: \"bakso 15rb sama es teh 5rb\".",
+  "Rupi understands Indonesian amounts: 15rb, 1,5jt, goceng, ceban. And 20k works too.",
+  "Set a monthly budget in Insights to see how much you can spend each day.",
+  "Record income too: \"gaji 2jt\" or \"uang saku 500rb\".",
+  "Made a mistake? Tap a transaction in Insights to fix or delete it.",
+  "Export your month to a spreadsheet from the bottom of Insights.",
 ]
+
+// What the home screen shows, from either the basic monthly dashboard or the
+// richer report (which also has the budget and last month's spending).
+type View = {
+  year: number
+  month: number
+  timezone: string
+  expense: number
+  income: number
+  budget: number
+  prevExpense: number | null
+  todayExpense: number
+  topCategory: { name: string; amount: number } | null
+  recent: { id: string; type: string; amount: number; description: string; category: string; occurred_at: string }[]
+}
+
+async function loadView(ledger: boolean, timezone: string): Promise<View> {
+  const today = todayIn(timezone).date
+  if (ledger) {
+    const r = await fetchReport("month")
+    return {
+      year: Number(r.start.slice(0, 4)),
+      month: Number(r.start.slice(5, 7)),
+      timezone: r.timezone,
+      expense: r.expense,
+      income: r.income,
+      budget: r.budget,
+      prevExpense: r.prev_expense,
+      todayExpense: r.buckets.find((b) => b.start.slice(0, 10) === r.today)?.expense ?? 0,
+      topCategory: r.expense_categories[0] ?? null,
+      recent: r.transactions,
+    }
+  }
+  const d = await fetchDashboard()
+  return {
+    year: d.year,
+    month: d.month,
+    timezone: d.timezone,
+    expense: d.expense,
+    income: d.income,
+    budget: 0,
+    prevExpense: null,
+    todayExpense: d.days.find((x) => x.date === today)?.expense ?? 0,
+    topCategory: d.categories[0] ?? null,
+    recent: d.recent,
+  }
+}
 
 type Props = {
   me: Me
+  ledger: boolean
   onRecord: (text?: string) => void
   onOpenDashboard: () => void
 }
 
-export function Home({ me, onRecord, onOpenDashboard }: Props) {
-  const [data, setData] = useState<Dashboard | null>(null)
+export function Home({ me, ledger, onRecord, onOpenDashboard }: Props) {
+  const [data, setData] = useState<View | null>(null)
   const [error, setError] = useState("")
   // A tip per day, so it changes but does not jump around on every visit.
   const [tip] = useState(() => TIPS[Math.floor(Date.now() / 86_400_000) % TIPS.length])
@@ -33,11 +93,11 @@ export function Home({ me, onRecord, onOpenDashboard }: Props) {
   const load = useCallback(async () => {
     setError("")
     try {
-      setData(await fetchDashboard())
+      setData(await loadView(ledger, me.timezone))
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ada masalah.")
+      setError(err instanceof Error ? err.message : "Something went wrong.")
     }
-  }, [])
+  }, [ledger, me.timezone])
 
   useEffect(() => {
     void load()
@@ -49,20 +109,19 @@ export function Home({ me, onRecord, onOpenDashboard }: Props) {
   }, [load])
 
   const firstName = me.name.trim().split(/\s+/)[0] || me.name
-  const today = todayIn(me.timezone)
 
   return (
     <div className="mx-auto grid max-w-2xl gap-5 px-4 pt-4 pb-6">
       <Hero name={firstName} timezone={me.timezone} data={data} />
 
       <div className="rise rise-1 grid grid-cols-2 gap-3">
-        <QuickAction icon={MessageCirclePlus} title="Catat" hint="Lewat chat" onClick={() => onRecord()} primary />
-        <QuickAction icon={LayoutDashboard} title="Dasbor" hint="Grafik bulanan" onClick={onOpenDashboard} />
+        <QuickAction icon={MessageCirclePlus} title="Record" hint="Just type it" onClick={() => onRecord()} primary />
+        <QuickAction icon={LayoutDashboard} title="Insights" hint="Day, week, month" onClick={onOpenDashboard} />
       </div>
 
       <section className="rise rise-2 grid gap-2" aria-labelledby="try">
         <h2 id="try" className="text-sm font-medium text-muted-foreground">
-          Coba ketik
+          Try typing
         </h2>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {EXAMPLES.map((e) => (
@@ -83,12 +142,12 @@ export function Home({ me, onRecord, onOpenDashboard }: Props) {
           <CardContent className="grid justify-items-center gap-3 py-4 text-center">
             <p className="text-sm text-muted-foreground">{error}</p>
             <Button variant="outline" onClick={() => void load()}>
-              <RefreshCw /> Coba lagi
+              <RefreshCw /> Try again
             </Button>
           </CardContent>
         </Card>
       ) : !data ? (
-        <div className="grid gap-3" aria-busy="true" aria-label="Memuat">
+        <div className="grid gap-3" aria-busy="true" aria-label="Loading">
           <div className="grid grid-cols-2 gap-3">
             <Skeleton className="h-24" />
             <Skeleton className="h-24" />
@@ -96,10 +155,14 @@ export function Home({ me, onRecord, onOpenDashboard }: Props) {
           <Skeleton className="h-56" />
         </div>
       ) : data.expense === 0 && data.income === 0 ? (
-        <EmptyMonth onRecord={() => onRecord()} />
+        <>
+          {ledger && data.budget === 0 && <BudgetPrompt onOpenDashboard={onOpenDashboard} />}
+          <EmptyMonth onRecord={() => onRecord()} />
+        </>
       ) : (
         <>
-          <Stats data={data} today={today} />
+          {ledger && <BudgetGlance data={data} timezone={me.timezone} onOpenDashboard={onOpenDashboard} />}
+          <Stats data={data} timezone={me.timezone} />
           <Recent data={data} onOpenDashboard={onOpenDashboard} />
         </>
       )}
@@ -108,7 +171,7 @@ export function Home({ me, onRecord, onOpenDashboard }: Props) {
         <CardContent className="flex gap-3">
           <Lightbulb className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
           <p className="text-sm leading-relaxed text-muted-foreground">
-            <span className="font-medium text-foreground">Tips: </span>
+            <span className="font-medium text-foreground">Tip: </span>
             {tip}
           </p>
         </CardContent>
@@ -117,8 +180,9 @@ export function Home({ me, onRecord, onOpenDashboard }: Props) {
   )
 }
 
-function Hero({ name, timezone, data }: { name: string; timezone: string; data: Dashboard | null }) {
+function Hero({ name, timezone, data }: { name: string; timezone: string; data: View | null }) {
   const net = data ? data.income - data.expense : 0
+  const change = data && data.prevExpense !== null ? percentChange(data.expense, data.prevExpense) : null
   return (
     <section className="hero rise relative overflow-hidden rounded-3xl p-5 text-white shadow-lg shadow-primary/20">
       <div aria-hidden className="hero-orb pointer-events-none absolute -top-16 -right-12 size-48 rounded-full" />
@@ -128,24 +192,30 @@ function Hero({ name, timezone, data }: { name: string; timezone: string; data: 
         <h2 className="truncate text-2xl font-semibold tracking-tight">{name} 👋</h2>
 
         <p className="mt-6 text-xs font-medium tracking-wide text-white/75 uppercase">
-          Pengeluaran {data ? monthLabel(data.year, data.month) : "bulan ini"}
+          Spent in {data ? monthLabel(data.year, data.month) : "this month"}
         </p>
         {data ? (
           <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums">{rupiah(data.expense)}</p>
         ) : (
           <Skeleton className="mt-2 h-10 w-48 bg-white/20" />
         )}
+        {change !== null && change !== 0 && (
+          <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-xs">
+            {change > 0 ? <ArrowUpRight className="size-3.5" aria-hidden /> : <ArrowDownRight className="size-3.5" aria-hidden />}
+            {Math.abs(change)}% {change > 0 ? "more" : "less"} than last month
+          </p>
+        )}
 
         <div className="mt-5 grid grid-cols-2 gap-2">
           <div className="rounded-2xl bg-white/12 px-3 py-2.5 ring-1 ring-white/15">
             <p className="flex items-center gap-1 text-xs text-white/75">
-              <ArrowDownRight className="size-3.5" aria-hidden /> Pemasukan
+              <ArrowDownRight className="size-3.5" aria-hidden /> Received
             </p>
             <p className="mt-0.5 font-semibold tabular-nums">{data ? rupiah(data.income) : "…"}</p>
           </div>
           <div className="rounded-2xl bg-white/12 px-3 py-2.5 ring-1 ring-white/15">
             <p className="flex items-center gap-1 text-xs text-white/75">
-              <ArrowUpRight className="size-3.5" aria-hidden /> Selisih
+              <ArrowUpRight className="size-3.5" aria-hidden /> Balance
             </p>
             <p className="mt-0.5 font-semibold tabular-nums">{data ? (net === 0 ? rupiah(0) : signed(net)) : "…"}</p>
           </div>
@@ -191,26 +261,81 @@ function QuickAction({
   )
 }
 
-function Stats({ data, today }: { data: Dashboard; today: { date: string; day: number } }) {
-  const todayExpense = data.days.find((d) => d.date === today.date)?.expense ?? 0
-  // In the current month, average over the days so far; in a past month, over all of it.
+function BudgetPrompt({ onOpenDashboard }: { onOpenDashboard: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpenDashboard}
+      className="rise rise-2 flex items-center gap-3 rounded-2xl border border-dashed bg-card p-3.5 text-left transition-colors hover:bg-accent"
+    >
+      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+        <PiggyBank className="size-5" />
+      </span>
+      <span className="grid flex-1">
+        <span className="text-sm font-medium">Set a monthly budget</span>
+        <span className="text-xs text-muted-foreground">Know how much you can spend each day.</span>
+      </span>
+      <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+    </button>
+  )
+}
+
+function BudgetGlance({ data, timezone, onOpenDashboard }: { data: View; timezone: string; onOpenDashboard: () => void }) {
+  if (data.budget === 0) return <BudgetPrompt onOpenDashboard={onOpenDashboard} />
+  const today = todayIn(timezone)
+  const monthDays = daysInMonth(today.date)
+  const left = data.budget - data.expense
+  const daysLeft = monthDays - today.day + 1
+  const share = Math.min(data.expense / data.budget, 1)
+  const over = left < 0
+  return (
+    <button
+      type="button"
+      onClick={onOpenDashboard}
+      className="rise rise-2 grid gap-2.5 rounded-2xl border bg-card p-4 text-left shadow-xs transition-colors hover:bg-accent/50"
+    >
+      <span className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2 text-sm font-medium">
+          <PiggyBank className="size-4 text-primary" aria-hidden /> Budget
+        </span>
+        <span className={cn("text-sm font-semibold tabular-nums", over ? "text-destructive" : "text-good")}>
+          {over ? `${rupiah(-left)} over` : `${rupiah(left)} left`}
+        </span>
+      </span>
+      <span className="block h-2.5 overflow-hidden rounded-full bg-muted">
+        <span
+          className={cn("block h-full rounded-full", over ? "bg-destructive" : share > 0.85 ? "bg-amber-500" : "bg-good")}
+          style={{ width: `${Math.max(share * 100, 2)}%` }}
+        />
+      </span>
+      <span className="text-xs text-muted-foreground">
+        {over
+          ? `You are past your ${rupiah(data.budget)} budget this month.`
+          : `About ${rupiah(Math.floor(left / Math.max(daysLeft, 1)))} a day for the next ${daysLeft} day${daysLeft === 1 ? "" : "s"}.`}
+      </span>
+    </button>
+  )
+}
+
+function Stats({ data, timezone }: { data: View; timezone: string }) {
+  const today = todayIn(timezone)
   const isCurrent = today.date.startsWith(`${data.year}-${String(data.month).padStart(2, "0")}`)
   const daysSoFar = isCurrent ? today.day : new Date(data.year, data.month, 0).getDate()
   const average = Math.round(data.expense / Math.max(daysSoFar, 1))
-  const top = data.categories[0]
+  const top = data.topCategory
   const share = top && data.expense > 0 ? Math.round((top.amount / data.expense) * 100) : 0
 
   return (
     <div className="rise rise-3 grid grid-cols-2 gap-3">
       <Card size="sm">
         <CardContent className="grid gap-0.5">
-          <span className="text-xs text-muted-foreground">Hari ini</span>
-          <span className="text-lg font-semibold tabular-nums">{rupiah(todayExpense)}</span>
+          <span className="text-xs text-muted-foreground">Today</span>
+          <span className="text-lg font-semibold tabular-nums">{rupiah(data.todayExpense)}</span>
         </CardContent>
       </Card>
       <Card size="sm">
         <CardContent className="grid gap-0.5">
-          <span className="text-xs text-muted-foreground">Rata-rata per hari</span>
+          <span className="text-xs text-muted-foreground">Daily average</span>
           <span className="text-lg font-semibold tabular-nums">{rupiah(average)}</span>
         </CardContent>
       </Card>
@@ -221,12 +346,12 @@ function Stats({ data, today }: { data: Dashboard; today: { date: string; day: n
             <div className="grid min-w-0 flex-1 gap-1.5">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="truncate text-sm">
-                  <span className="text-muted-foreground">Paling banyak: </span>
-                  <span className="font-medium">{top.name}</span>
+                  <span className="text-muted-foreground">Top category: </span>
+                  <span className="font-medium">{categoryLabel(top.name)}</span>
                 </span>
                 <span className="text-sm font-semibold tabular-nums">{share}%</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${share}% dari pengeluaran`}>
+              <div className="h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${share}% of spending`}>
                 <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(share, 2)}%` }} />
               </div>
             </div>
@@ -237,14 +362,14 @@ function Stats({ data, today }: { data: Dashboard; today: { date: string; day: n
   )
 }
 
-function Recent({ data, onOpenDashboard }: { data: Dashboard; onOpenDashboard: () => void }) {
+function Recent({ data, onOpenDashboard }: { data: View; onOpenDashboard: () => void }) {
   const items = data.recent.slice(0, 5)
   return (
     <Card className="rise rise-4">
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>Transaksi terakhir</CardTitle>
+        <CardTitle>Latest</CardTitle>
         <Button variant="ghost" size="sm" className="-my-1 h-8 text-primary" onClick={onOpenDashboard}>
-          Semua <ChevronRight />
+          See all <ChevronRight />
         </Button>
       </CardHeader>
       <CardContent>
@@ -255,9 +380,9 @@ function Recent({ data, onOpenDashboard }: { data: Dashboard; onOpenDashboard: (
               <li key={t.id} className="flex items-center gap-3 rounded-xl py-1.5">
                 <CategoryIcon category={t.category} income={income} />
                 <span className="grid min-w-0 flex-1">
-                  <span className="truncate text-sm font-medium">{t.description || t.category}</span>
+                  <span className="truncate text-sm font-medium">{t.description || categoryLabel(t.category)}</span>
                   <span className="truncate text-xs text-muted-foreground">
-                    {t.category} · {whenLabel(t.occurred_at, data.timezone)}
+                    {categoryLabel(t.category)} · {whenLabel(t.occurred_at, data.timezone)}
                   </span>
                 </span>
                 <span className={cn("text-sm font-semibold whitespace-nowrap tabular-nums", income && "text-good")}>
@@ -281,13 +406,11 @@ function EmptyMonth({ onRecord }: { onRecord: () => void }) {
           <Sparkles className="size-7" />
         </span>
         <div className="grid gap-1">
-          <p className="font-semibold">Belum ada catatan bulan ini</p>
-          <p className="max-w-xs text-sm text-muted-foreground">
-            Tulis pengeluaran pertamamu seperti mengirim pesan ke teman. Rupi yang merapikan.
-          </p>
+          <p className="font-semibold">Nothing recorded this month yet</p>
+          <p className="max-w-xs text-sm text-muted-foreground">Write your first expense like you would text a friend. Rupi sorts it out.</p>
         </div>
         <Button onClick={onRecord} className="mt-1 rounded-full px-5">
-          <MessageCirclePlus /> Catat sekarang
+          <MessageCirclePlus /> Record now
         </Button>
       </CardContent>
     </Card>

@@ -21,7 +21,7 @@ func TestTheAppIsServed(t *testing.T) {
 	if cc := w.Header().Get("Cache-Control"); cc != "no-cache" {
 		t.Errorf("Cache-Control = %q, want no-cache so an update is never hidden", cc)
 	}
-	for _, want := range []string{`rel="manifest" href="/manifest.webmanifest"`, `src="/assets/`, `lang="id"`, `<div id="root">`} {
+	for _, want := range []string{`rel="manifest" href="/manifest.webmanifest"`, `src="/assets/`, `lang="en"`, `<div id="root">`} {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Errorf("index.html lacks %s", want)
 		}
@@ -56,7 +56,7 @@ func TestTheManifestMakesTheAppInstallable(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &m); err != nil {
 		t.Fatalf("manifest is not valid JSON: %v", err)
 	}
-	if m.Name != "Rupi" || m.ShortName != "Rupi" || m.StartURL != "/" || m.Display != "standalone" || m.Lang != "id" {
+	if m.Name != "Rupi" || m.ShortName != "Rupi" || m.StartURL != "/" || m.Display != "standalone" || m.Lang != "en" {
 		t.Errorf("manifest = %+v", m)
 	}
 	// Installable on Android needs a 192 and a 512 PNG; a maskable one fills the icon shape.

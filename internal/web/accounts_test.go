@@ -48,7 +48,7 @@ func (f *fakeAccounts) Register(_ context.Context, in account.RegisterInput) (ac
 	case in.Email == "dina@kampus.id":
 		return account.Registered{}, account.ErrEmailTaken
 	case len(in.Password) < 8:
-		return account.Registered{}, &account.InputError{Message: "Kata sandi minimal 8 karakter."}
+		return account.Registered{}, &account.InputError{Message: "The password needs at least 8 characters."}
 	}
 	return account.Registered{UserID: dinaUUID, Name: in.Name, RecoveryCode: "AAAA-BBBB-CCCC-DDDD"}, nil
 }
@@ -115,7 +115,7 @@ func TestSigninWithEmailAndPassword(t *testing.T) {
 		"unknown email":  {"tidak.ada@kampus.id", "kopi susu enak"},
 	} {
 		w := r.do("POST", "/api/signin", body, nil)
-		if w.Code != http.StatusUnauthorized || !strings.Contains(w.Body.String(), "Email atau kata sandi salah.") {
+		if w.Code != http.StatusUnauthorized || !strings.Contains(w.Body.String(), "Wrong email or password.") {
 			t.Errorf("%s = %d %s, want the same 401 for both", name, w.Code, w.Body)
 		}
 		if len(w.Result().Cookies()) != 0 {
