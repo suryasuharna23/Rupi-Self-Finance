@@ -65,6 +65,26 @@ type fakeUsers struct {
 	deleted bool
 	err     error
 	tz      string
+	name    string // "" means Dina
+}
+
+func (f *fakeUsers) UpdateProfile(_ context.Context, id string, name, tz *string, onboarded *bool) (user.User, error) {
+	f.mu.Lock()
+	if f.deleted || id != dinaUUID {
+		f.mu.Unlock()
+		return user.User{}, user.ErrNotFound
+	}
+	if onboarded != nil {
+		panic("the web never changes onboarding")
+	}
+	if name != nil {
+		f.name = *name
+	}
+	if tz != nil {
+		f.tz = *tz
+	}
+	f.mu.Unlock()
+	return f.Get(context.Background(), id)
 }
 
 func (f *fakeUsers) Get(_ context.Context, id string) (user.User, error) {
@@ -76,7 +96,11 @@ func (f *fakeUsers) Get(_ context.Context, id string) (user.User, error) {
 	if f.deleted || id != dinaUUID {
 		return user.User{}, user.ErrNotFound
 	}
-	return user.User{ID: dinaUUID, TelegramID: dinaTG, DisplayName: "Dina", Timezone: f.tz, Onboarded: true}, nil
+	name := f.name
+	if name == "" {
+		name = "Dina"
+	}
+	return user.User{ID: dinaUUID, TelegramID: dinaTG, DisplayName: name, Timezone: f.tz, Onboarded: true}, nil
 }
 
 type fakeReports struct {

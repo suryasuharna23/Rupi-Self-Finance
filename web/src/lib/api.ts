@@ -11,9 +11,16 @@ export class ApiError extends Error {
   }
 }
 
-export type Me = { name: string; timezone: string }
+export type Me = {
+  name: string
+  timezone: string
+  email?: string // only for people who sign in with an email
+  telegram: boolean // the account came from the Telegram bot
+  can_edit: boolean // the server lets the name and time zone change
+}
 // Making an account, or resetting the password, also gives a new recovery code.
 export type MeWithRecovery = Me & { recovery_code?: string }
+export type Zone = "WIB" | "WITA" | "WIT"
 export type Config = { accounts: boolean; telegram: boolean; invite_required: boolean }
 
 export type ChatButton = { text: string; data: string }
@@ -111,6 +118,8 @@ export const recover = (email: string, recovery_code: string, new_password: stri
   api<MeWithRecovery>("/api/recover", { method: "POST", body: { email, recovery_code, new_password } })
 export const logout = () => api<null>("/api/logout", { method: "POST" })
 export const me = () => api<Me>("/api/me")
+export const updateProfile = (body: { name?: string; timezone?: Zone }) =>
+  api<Me>("/api/profile", { method: "POST", body })
 export const dashboard = (year?: number, month?: number) =>
   api<Dashboard>(
     "/api/dashboard" +

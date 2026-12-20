@@ -103,6 +103,7 @@ func New(db *pgxpool.Pool, cfg config.Config, telegram bool) (*App, error) {
 		SignupAttempts:  web.NewPostgresAttempts(db, signupAttempts, signupWindow),
 		AccountAttempts: web.NewPostgresAttempts(db, accountAttempts, accountWindow),
 		TelegramLogin:   telegram,
+		Profiles:        users,
 	})
 	if err != nil {
 		return nil, err

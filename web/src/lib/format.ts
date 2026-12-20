@@ -49,3 +49,47 @@ export function niceMax(v: number): number {
   for (const m of [1, 2, 5, 10]) if (v <= m * pow) return m * pow
   return 10 * pow
 }
+
+// ---- people and time zones ----
+
+export const ZONES = [
+  { code: "WIB", iana: "Asia/Jakarta", place: "Jawa, Sumatra, Kalimantan Barat & Tengah" },
+  { code: "WITA", iana: "Asia/Makassar", place: "Bali, Nusa Tenggara, Sulawesi, Kalimantan lain" },
+  { code: "WIT", iana: "Asia/Jayapura", place: "Maluku dan Papua" },
+] as const
+
+export function zoneCode(iana: string): "WIB" | "WITA" | "WIT" | null {
+  return ZONES.find((z) => z.iana === iana)?.code ?? null
+}
+
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  const first = parts[0]?.[0] ?? "?"
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : ""
+  return (first + last).toUpperCase()
+}
+
+// The hour and the date where the person lives, not where the phone thinks it is.
+function partsIn(timeZone: string, now: Date) {
+  try {
+    const f = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" })
+    const p = Object.fromEntries(f.formatToParts(now).map((x) => [x.type, x.value]))
+    return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour), day: Number(p.day) }
+  } catch {
+    const iso = now.toISOString()
+    return { date: iso.slice(0, 10), hour: now.getHours(), day: now.getDate() }
+  }
+}
+
+export function todayIn(timeZone: string, now = new Date()) {
+  return partsIn(timeZone, now)
+}
+
+export function greeting(timeZone: string, now = new Date()): string {
+  const h = partsIn(timeZone, now).hour
+  if (h < 4) return "Selamat malam"
+  if (h < 11) return "Selamat pagi"
+  if (h < 15) return "Selamat siang"
+  if (h < 18) return "Selamat sore"
+  return "Selamat malam"
+}

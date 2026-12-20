@@ -35,6 +35,24 @@ const (
 // Timezones are the three Indonesian ones the bot offers.
 var timezones = map[string]string{"WIB": "Asia/Jakarta", "WITA": "Asia/Makassar", "WIT": "Asia/Jayapura"}
 
+// CleanName trims a display name and checks it: 1 to 40 characters, no control characters.
+func CleanName(in string) (string, error) {
+	name := strings.TrimSpace(in)
+	if name == "" || utf8.RuneCountInString(name) > maxNameRunes || strings.ContainsFunc(name, unicode.IsControl) {
+		return "", &InputError{"Nama harus 1 sampai 40 huruf."}
+	}
+	return name, nil
+}
+
+// Zone turns WIB, WITA or WIT into its IANA name.
+func Zone(code string) (string, error) {
+	zone, ok := timezones[code]
+	if !ok {
+		return "", &InputError{"Pilih zona waktu: WIB, WITA, atau WIT."}
+	}
+	return zone, nil
+}
+
 type Service struct {
 	store  *Store
 	hasher *hasher
@@ -79,13 +97,13 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (Registered, e
 	if err := checkPassword(in.Password, email); err != nil {
 		return Registered{}, err
 	}
-	name := strings.TrimSpace(in.Name)
-	if name == "" || utf8.RuneCountInString(name) > maxNameRunes || strings.ContainsFunc(name, unicode.IsControl) {
-		return Registered{}, &InputError{"Nama harus 1 sampai 40 huruf."}
+	name, err := CleanName(in.Name)
+	if err != nil {
+		return Registered{}, err
 	}
-	zone, ok := timezones[in.Timezone]
-	if !ok {
-		return Registered{}, &InputError{"Pilih zona waktu: WIB, WITA, atau WIT."}
+	zone, err := Zone(in.Timezone)
+	if err != nil {
+		return Registered{}, err
 	}
 	hash, err := s.hasher.Hash(ctx, in.Password)
 	if err != nil {
@@ -173,6 +191,11 @@ func (s *Service) Recover(ctx context.Context, email, recoveryCode, newPassword 
 // ValidAfter tells the web app which sessions to refuse (see Store.ValidAfter).
 func (s *Service) ValidAfter(ctx context.Context, userID string) (time.Time, error) {
 	return s.store.ValidAfter(ctx, userID)
+}
+
+// Email is the sign-in email of a person, or "" for one who signs in with Telegram.
+func (s *Service) Email(ctx context.Context, userID string) (string, error) {
+	return s.store.Email(ctx, userID)
 }
 
 // DeleteForUser removes the account when the person deletes their data.

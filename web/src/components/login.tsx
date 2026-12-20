@@ -37,8 +37,8 @@ function useSubmit(run: () => Promise<MeWithRecovery>, onDone: Done) {
     setError("")
     setBusy(true)
     try {
-      const me = await run()
-      onDone({ name: me.name, timezone: me.timezone }, me.recovery_code)
+      const { recovery_code, ...me } = await run()
+      onDone(me, recovery_code)
     } catch (err) {
       setError(message(err))
     } finally {

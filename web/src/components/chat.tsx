@@ -40,7 +40,10 @@ function restore(): Msg[] {
   }
 }
 
-export function Chat({ name }: { name: string }) {
+// A request from another screen: put text in the box, or send it right away.
+export type ChatCommand = { n: number; text: string; send: boolean }
+
+export function Chat({ name, command }: { name: string; command?: ChatCommand | null }) {
   const [msgs, setMsgs] = useState<Msg[]>(() => {
     const saved = restore()
     if (saved.length > 0) return saved
@@ -101,6 +104,24 @@ export function Chat({ name }: { name: string }) {
       inputRef.current?.focus()
     }
   }
+
+  const handled = useRef(0)
+  useEffect(() => {
+    if (!command || command.n === handled.current) return
+    handled.current = command.n
+    if (command.send) {
+      void send({ text: command.text }, command.text)
+      return
+    }
+    setText(command.text)
+    // the chat was hidden until this tab opened; focus once it is shown
+    requestAnimationFrame(() => {
+      const el = inputRef.current
+      if (!el) return
+      el.focus()
+      el.setSelectionRange(el.value.length, el.value.length)
+    })
+  }, [command])
 
   function submit(e: React.FormEvent) {
     e.preventDefault()

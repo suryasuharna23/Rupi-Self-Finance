@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from "react"
-import { LayoutDashboard, MessageCircle, WifiOff } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { House, LayoutDashboard, MessageCircle, UserRound, WifiOff } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Chat } from "@/components/chat"
+import { Avatar } from "@/components/avatar"
+import { Chat, type ChatCommand } from "@/components/chat"
+import { Home } from "@/components/home"
+import { Profile } from "@/components/profile"
 import { Login } from "@/components/login"
 import { RecoveryCode } from "@/components/recovery-code"
 import { ApiError, logout, me as fetchMe, setUnauthorizedHandler, useOffline, type Me } from "@/lib/api"
@@ -19,7 +21,8 @@ const RECOVERY_KEY = "rupi.recovery"
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ kind: "boot" })
   const [recovery, setRecovery] = useState<string | null>(() => sessionStorage.getItem(RECOVERY_KEY))
-  const [tab, setTab] = useState("chat")
+  const [tab, setTab] = useState("home")
+  const [command, setCommand] = useState<ChatCommand | null>(null)
   const offline = useOffline()
 
   useEffect(() => {
@@ -27,7 +30,7 @@ export default function App() {
       sessionStorage.removeItem("rupi.chat")
       sessionStorage.removeItem(RECOVERY_KEY)
       setRecovery(null)
-      setTab("chat")
+      setTab("home")
       setScreen({ kind: "login" })
     })
     fetchMe().then(
@@ -48,7 +51,7 @@ export default function App() {
     sessionStorage.removeItem("rupi.chat")
     sessionStorage.removeItem(RECOVERY_KEY)
     setRecovery(null)
-    setTab("chat")
+    setTab("home")
     setScreen({ kind: "login" })
   }
 
@@ -91,36 +94,74 @@ export default function App() {
     )
   }
 
+  const me = screen.me
+  function toChat(text: string, send: boolean) {
+    setCommand((c) => ({ n: (c?.n ?? 0) + 1, text, send }))
+    setTab("chat")
+  }
+  const loading = <p role="status" className="p-6 text-center text-muted-foreground">Memuat…</p>
+
   return (
     <Tabs value={tab} onValueChange={setTab} className="mx-auto h-dvh max-w-2xl gap-0">
-      <header className="flex items-center gap-2 border-b px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
-        <h1 className="text-lg font-semibold tracking-tight">Rupi</h1>
-        <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{screen.me.name}</span>
-        <Button variant="ghost" size="sm" className="h-9" onClick={() => void leave()}>
-          Keluar
-        </Button>
+      <header className="flex items-center gap-2.5 border-b bg-background/80 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
+        <img src="/icon.svg" alt="" className="size-8 rounded-lg" />
+        <h1 className="flex-1 text-lg font-semibold tracking-tight">{TITLES[tab] ?? "Rupi"}</h1>
+        <button
+          type="button"
+          onClick={() => setTab("profile")}
+          aria-label="Buka profil"
+          className="rounded-full ring-offset-2 ring-offset-background transition-shadow hover:ring-2 hover:ring-primary/40"
+        >
+          <Avatar name={me.name} className="size-9 text-sm" />
+        </button>
       </header>
       {offline && (
         <p role="status" className="flex items-center justify-center gap-2 bg-muted px-4 py-2 text-sm text-muted-foreground">
           <WifiOff className="size-4" /> Tidak ada koneksi. Data terakhir tetap ditampilkan.
         </p>
       )}
+      <TabsContent value="home" className="min-h-0 overflow-y-auto">
+        <Home me={me} onRecord={(text) => toChat(text ?? "", false)} onOpenDashboard={() => setTab("dash")} />
+      </TabsContent>
       <TabsContent value="chat" forceMount className="flex min-h-0 flex-col data-[state=inactive]:hidden">
-        <Chat name={screen.me.name} />
+        <Chat name={me.name} command={command} />
       </TabsContent>
       <TabsContent value="dash" className="min-h-0 overflow-y-auto">
-        <Suspense fallback={<p role="status" className="p-6 text-center text-muted-foreground">Memuat…</p>}>
+        <Suspense fallback={loading}>
           <Dashboard />
         </Suspense>
       </TabsContent>
-      <TabsList className="h-auto w-full shrink-0 rounded-none border-t bg-background p-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
-        <TabsTrigger value="chat" className="h-12 flex-col gap-0.5 text-xs">
-          <MessageCircle /> Obrolan
-        </TabsTrigger>
-        <TabsTrigger value="dash" className="h-12 flex-col gap-0.5 text-xs">
-          <LayoutDashboard /> Dasbor
-        </TabsTrigger>
+      <TabsContent value="profile" className="min-h-0 overflow-y-auto">
+        <Profile
+          me={me}
+          onChange={(next) => setScreen({ kind: "app", me: next })}
+          onLogout={() => void leave()}
+          onCommand={(text) => toChat(text, true)}
+        />
+      </TabsContent>
+      <TabsList className="h-auto w-full group-data-horizontal/tabs:h-auto shrink-0 rounded-none border-t bg-background p-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+        {NAV.map(({ value, label, icon: Icon }) => (
+          <TabsTrigger
+            key={value}
+            value={value}
+            className="group/nav h-14 flex-col gap-1 rounded-xl border-0 text-[11px] focus-visible:ring-2 data-active:bg-transparent data-active:text-primary data-active:shadow-none group-data-[variant=default]/tabs-list:data-active:shadow-none after:hidden dark:data-active:border-transparent dark:data-active:bg-transparent dark:data-active:text-primary"
+          >
+            <span className="grid h-7 w-14 place-items-center rounded-full transition-colors group-data-[state=active]/nav:bg-primary/12">
+              <Icon className="size-5" />
+            </span>
+            {label}
+          </TabsTrigger>
+        ))}
       </TabsList>
     </Tabs>
   )
 }
+
+const NAV = [
+  { value: "home", label: "Beranda", icon: House },
+  { value: "chat", label: "Catat", icon: MessageCircle },
+  { value: "dash", label: "Dasbor", icon: LayoutDashboard },
+  { value: "profile", label: "Profil", icon: UserRound },
+] as const
+
+const TITLES: Record<string, string> = { home: "Rupi", chat: "Catat", dash: "Dasbor", profile: "Profil" }

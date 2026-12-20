@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -234,5 +235,19 @@ func TestSessionsOfAPersonWithoutAnAccountAreNeverEnded(t *testing.T) {
 	id := storagetest.NewUser(t)
 	if after, err := s.ValidAfter(context.Background(), id); err != nil || !after.IsZero() {
 		t.Errorf("ValidAfter = %v, %v; want the zero time", after, err)
+	}
+}
+
+func TestEmailIsTheNormalizedSignInEmailOrNothing(t *testing.T) {
+	ctx := context.Background()
+	s, _ := newService(t, "")
+	mail := email()
+	got := register(t, s, "  "+strings.ToUpper(mail)+" ")
+	if e, err := s.Email(ctx, got.UserID); err != nil || e != mail {
+		t.Errorf("Email = %q, %v; want %q", e, err, mail)
+	}
+	telegramOnly := storagetest.NewUser(t)
+	if e, err := s.Email(ctx, telegramOnly); err != nil || e != "" {
+		t.Errorf("a Telegram person's Email = %q, %v; want empty", e, err)
 	}
 }

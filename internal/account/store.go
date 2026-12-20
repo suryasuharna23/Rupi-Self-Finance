@@ -89,6 +89,16 @@ func (s *Store) ValidAfter(ctx context.Context, userID string) (time.Time, error
 	return t, err
 }
 
+// Email is the sign-in email of a person, or "" when they have no account here.
+func (s *Store) Email(ctx context.Context, userID string) (string, error) {
+	var email string
+	err := s.db.QueryRow(ctx, `SELECT email FROM web_svc.accounts WHERE user_id = $1`, userID).Scan(&email)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return email, err
+}
+
 // DeleteForUser removes the account of a person who deleted their data.
 func (s *Store) DeleteForUser(ctx context.Context, userID string) error {
 	_, err := s.db.Exec(ctx, `DELETE FROM web_svc.accounts WHERE user_id = $1`, userID)

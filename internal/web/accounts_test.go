@@ -66,6 +66,13 @@ func (f *fakeAccounts) Recover(_ context.Context, email, code, newPassword strin
 	return account.Recovered{UserID: dinaUUID, RecoveryCode: "EEEE-FFFF-GGGG-HHHH"}, nil
 }
 
+func (f *fakeAccounts) Email(_ context.Context, userID string) (string, error) {
+	if userID == dinaUUID {
+		return "dina@kampus.id", nil
+	}
+	return "", nil
+}
+
 func (f *fakeAccounts) ValidAfter(context.Context, string) (time.Time, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

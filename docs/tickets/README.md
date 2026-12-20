@@ -84,3 +84,4 @@ Order is chosen based on feedback from test users.
 | [RUPI-503](RUPI-503-whatsapp-channel.md) | WhatsApp channel | P2 | L | Phase 4 gate |
 | [RUPI-504](RUPI-504-shared-wallet.md) | Shared wallet | P2 | L | Phase 4 gate |
 | [RUPI-505](RUPI-505-csv-export.md) | Export transactions to CSV | P2 | S | 206 |
+| [RUPI-506](RUPI-506-web-home-and-profile.md) | Web app home and profile screens | P2 | M | 501 |

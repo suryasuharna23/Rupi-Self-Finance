@@ -70,7 +70,15 @@ type Accounts interface {
 	Recover(ctx context.Context, email, recoveryCode, newPassword string) (account.Recovered, error)
 	// ValidAfter is the moment before which a person's sessions are refused.
 	ValidAfter(ctx context.Context, userID string) (time.Time, error)
+	// Email is the sign-in email, or "" for a person who signs in with Telegram.
+	Email(ctx context.Context, userID string) (string, error)
 	InviteRequired() bool
+}
+
+// Profiles changes a person's name and time zone. It is optional: without it
+// the profile page only shows them.
+type Profiles interface {
+	UpdateProfile(ctx context.Context, userID string, displayName, timezone *string, onboarded *bool) (user.User, error)
 }
 
 type Options struct {
@@ -81,6 +89,8 @@ type Options struct {
 	AccountAttempts AttemptLimiter
 	// TelegramLogin says whether the login page offers the code from /web.
 	TelegramLogin bool
+	// Profiles lets people change their name and time zone from the web.
+	Profiles Profiles
 
 	// Secret signs login cookies; at least 32 bytes.
 	Secret []byte
@@ -140,6 +150,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/recover", s.recover)
 	mux.HandleFunc("POST /api/logout", s.logout)
 	mux.HandleFunc("GET /api/me", s.authed(s.me))
+	mux.HandleFunc("POST /api/profile", s.authed(s.updateProfile))
 	mux.HandleFunc("POST /api/chat", s.authed(s.chat))
 	mux.HandleFunc("GET /api/dashboard", s.authed(s.dashboard))
 	mux.Handle("GET /", s.static()) // GET also covers HEAD; other methods get 405
@@ -411,19 +422,24 @@ func (s *Server) config(w http.ResponseWriter, _ *http.Request) {
 	})
 }
 
-// signedIn starts a session for userID and answers with who they are.
-func (s *Server) signedIn(w http.ResponseWriter, r *http.Request, userID string, extra map[string]string) {
+// signedIn starts a session for userID and answers with who they are. A
+// non-empty recoveryCode (a new account, a reset) is shown once.
+func (s *Server) signedIn(w http.ResponseWriter, r *http.Request, userID, recoveryCode string) {
 	u, err := s.users.Get(r.Context(), userID)
 	if err != nil {
 		s.serviceError(w, r, err)
 		return
 	}
-	s.setSession(w, userID)
-	out := map[string]string{"name": u.DisplayName, "timezone": u.Timezone}
-	for k, v := range extra {
-		out[k] = v
+	who, err := s.describe(r.Context(), u)
+	if err != nil {
+		s.serviceError(w, r, err)
+		return
 	}
-	writeJSON(w, http.StatusOK, out)
+	s.setSession(w, userID)
+	writeJSON(w, http.StatusOK, struct {
+		meJSON
+		RecoveryCode string `json:"recovery_code,omitempty"`
+	}{who, recoveryCode})
 }
 
 // inputProblem answers a problem with what the person typed.
@@ -473,7 +489,7 @@ func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
 		s.serviceError(w, r, err)
 		return
 	}
-	s.signedIn(w, r, userID, nil)
+	s.signedIn(w, r, userID, "")
 }
 
 type registerRequest struct {
@@ -508,7 +524,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 		s.serviceError(w, r, err)
 		return
 	}
-	s.signedIn(w, r, got.UserID, map[string]string{"recovery_code": got.RecoveryCode})
+	s.signedIn(w, r, got.UserID, got.RecoveryCode)
 }
 
 type recoverRequest struct {
@@ -545,7 +561,7 @@ func (s *Server) recover(w http.ResponseWriter, r *http.Request) {
 		s.serviceError(w, r, err)
 		return
 	}
-	s.signedIn(w, r, got.UserID, map[string]string{"recovery_code": got.RecoveryCode})
+	s.signedIn(w, r, got.UserID, got.RecoveryCode)
 }
 
 func (s *Server) logout(w http.ResponseWriter, _ *http.Request) {
@@ -553,8 +569,85 @@ func (s *Server) logout(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (s *Server) me(w http.ResponseWriter, _ *http.Request, p principal) {
-	writeJSON(w, http.StatusOK, map[string]string{"name": p.DisplayName, "timezone": p.Timezone})
+type meJSON struct {
+	Name     string `json:"name"`
+	Timezone string `json:"timezone"`
+	// Email is empty for a person who signs in with Telegram.
+	Email    string `json:"email,omitempty"`
+	Telegram bool   `json:"telegram"`
+	CanEdit  bool   `json:"can_edit"`
+}
+
+func (s *Server) me(w http.ResponseWriter, r *http.Request, p principal) {
+	out, err := s.describe(r.Context(), p.User)
+	if err != nil {
+		s.serviceError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (s *Server) describe(ctx context.Context, u user.User) (meJSON, error) {
+	out := meJSON{Name: u.DisplayName, Timezone: u.Timezone, Telegram: u.TelegramID > 0, CanEdit: s.opts.Profiles != nil}
+	if s.opts.Accounts != nil {
+		email, err := s.opts.Accounts.Email(ctx, u.ID)
+		if err != nil {
+			return meJSON{}, err
+		}
+		out.Email = email
+	}
+	return out, nil
+}
+
+type profileRequest struct {
+	Name     *string `json:"name"`
+	Timezone *string `json:"timezone"` // WIB, WITA or WIT
+}
+
+func (s *Server) updateProfile(w http.ResponseWriter, r *http.Request, p principal) {
+	if s.opts.Profiles == nil {
+		http.NotFound(w, r)
+		return
+	}
+	var in profileRequest
+	if !readJSON(w, r, &in) {
+		return
+	}
+	var name, zone *string
+	if in.Name != nil {
+		n, err := account.CleanName(*in.Name)
+		if inputProblem(w, err) {
+			return
+		}
+		name = &n
+	}
+	if in.Timezone != nil {
+		z, err := account.Zone(*in.Timezone)
+		if inputProblem(w, err) {
+			return
+		}
+		zone = &z
+	}
+	if name == nil && zone == nil {
+		writeError(w, http.StatusBadRequest, "Tidak ada yang diubah.")
+		return
+	}
+	u, err := s.opts.Profiles.UpdateProfile(r.Context(), p.ID, name, zone, nil)
+	if errors.Is(err, user.ErrNotFound) {
+		s.clearSession(w)
+		writeError(w, http.StatusUnauthorized, "Masuk dulu.")
+		return
+	}
+	if err != nil {
+		s.serviceError(w, r, err)
+		return
+	}
+	out, err := s.describe(r.Context(), u)
+	if err != nil {
+		s.serviceError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // ---- chat ----
