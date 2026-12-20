@@ -68,9 +68,9 @@ type Props = {
 
 type View = "overview" | "table"
 
-// Two views: the overview of one period, and every transaction as a table.
+// Two views: every transaction as a table (shown first), and the overview of one period.
 export function Insights(props: Props) {
-  const [view, setView] = useState<View>("overview")
+  const [view, setView] = useState<View>("table")
   return (
     <div className="mx-auto grid max-w-2xl gap-4 px-4 pt-4 pb-28">
       <Segmented
@@ -79,18 +79,18 @@ export function Insights(props: Props) {
         onChange={setView}
         options={[
           {
-            value: "overview",
-            label: (
-              <>
-                <PieChart className="size-4" aria-hidden /> Overview
-              </>
-            ),
-          },
-          {
             value: "table",
             label: (
               <>
                 <Table2 className="size-4" aria-hidden /> Table
+              </>
+            ),
+          },
+          {
+            value: "overview",
+            label: (
+              <>
+                <PieChart className="size-4" aria-hidden /> Overview
               </>
             ),
           },

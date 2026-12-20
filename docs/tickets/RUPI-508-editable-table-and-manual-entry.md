@@ -5,7 +5,7 @@
 | 5 · Advanced features (web app) | P2 | L | RUPI-507 |
 
 ## Scope
-- **Table** (Insights → Table): every transaction, newest first, 100 rows a page, with more loading
+- **Table** (the first view of Insights): every transaction, newest first, 100 rows a page, with more loading
   as the end comes into view.
   - Every cell is a field: note, amount, category and date. A cell saves when you leave it or
     press Enter. Escape puts the old value back.
