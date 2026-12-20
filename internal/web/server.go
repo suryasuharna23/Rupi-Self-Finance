@@ -501,6 +501,9 @@ type registerRequest struct {
 	Password string `json:"password"`
 	Name     string `json:"name"`
 	Timezone string `json:"timezone"`
+	// Invite is no longer used, but an app opened before the update still
+	// sends it; refusing the unknown field would stop those people signing up.
+	Invite string `json:"invite"`
 }
 
 func (s *Server) register(w http.ResponseWriter, r *http.Request) {
