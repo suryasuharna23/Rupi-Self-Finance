@@ -17,14 +17,11 @@ import (
 // fakeAccounts knows one person: dina@kampus.id with the password "kopi susu enak".
 type fakeAccounts struct {
 	mu         sync.Mutex
-	invite     string
 	validAfter time.Time
 	now        func() time.Time
 	registered []account.RegisterInput
 	err        error
 }
-
-func (f *fakeAccounts) InviteRequired() bool { return f.invite != "" }
 
 func (f *fakeAccounts) Login(_ context.Context, email, password string) (string, error) {
 	if f.err != nil {
@@ -43,8 +40,6 @@ func (f *fakeAccounts) Register(_ context.Context, in account.RegisterInput) (ac
 	switch {
 	case f.err != nil:
 		return account.Registered{}, f.err
-	case f.invite != "" && in.Invite != f.invite:
-		return account.Registered{}, account.ErrBadInvite
 	case in.Email == "dina@kampus.id":
 		return account.Registered{}, account.ErrEmailTaken
 	case len(in.Password) < 8:
@@ -158,7 +153,6 @@ type registerBody struct {
 	Password string `json:"password"`
 	Name     string `json:"name"`
 	Timezone string `json:"timezone"`
-	Invite   string `json:"invite"`
 }
 
 func TestRegisterAnswersWithTheRecoveryCodeAndStartsASession(t *testing.T) {
@@ -174,14 +168,13 @@ func TestRegisterAnswersWithTheRecoveryCodeAndStartsASession(t *testing.T) {
 }
 
 func TestRegisterErrorsHaveTheRightStatus(t *testing.T) {
-	r := accountsRig(t, &fakeAccounts{invite: "undangan"})
+	r := accountsRig(t, &fakeAccounts{})
 	for name, c := range map[string]struct {
 		body registerBody
 		want int
 	}{
-		"no invite":     {registerBody{Email: "baru@kampus.id", Password: "kopi susu enak", Name: "D", Timezone: "WIB"}, http.StatusForbidden},
-		"email taken":   {registerBody{Email: "dina@kampus.id", Password: "kopi susu enak", Name: "D", Timezone: "WIB", Invite: "undangan"}, http.StatusConflict},
-		"weak password": {registerBody{Email: "baru@kampus.id", Password: "x", Name: "D", Timezone: "WIB", Invite: "undangan"}, http.StatusBadRequest},
+		"email taken":   {registerBody{Email: "dina@kampus.id", Password: "kopi susu enak", Name: "D", Timezone: "WIB"}, http.StatusConflict},
+		"weak password": {registerBody{Email: "baru@kampus.id", Password: "x", Name: "D", Timezone: "WIB"}, http.StatusBadRequest},
 	} {
 		w := r.do("POST", "/api/register", c.body, nil)
 		if w.Code != c.want {
@@ -247,9 +240,9 @@ func TestAccountRoutesDoNotExistWithoutAccounts(t *testing.T) {
 }
 
 func TestConfigTellsTheLoginPageWhatToOffer(t *testing.T) {
-	r := accountsRig(t, &fakeAccounts{invite: "undangan"}, func(o *Options) { o.TelegramLogin = true })
+	r := accountsRig(t, &fakeAccounts{}, func(o *Options) { o.TelegramLogin = true })
 	w := r.do("GET", "/api/config", nil, nil)
-	for _, want := range []string{`"accounts":true`, `"telegram":true`, `"invite_required":true`} {
+	for _, want := range []string{`"accounts":true`, `"telegram":true`} {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Errorf("config = %s, lacks %s", w.Body, want)
 		}
@@ -259,7 +252,7 @@ func TestConfigTellsTheLoginPageWhatToOffer(t *testing.T) {
 func TestPasswordsAndEmailsAreNeverLogged(t *testing.T) {
 	r := accountsRig(t, &fakeAccounts{})
 	r.do("POST", "/api/signin", signinBody{"dina@kampus.id", "kopi susu enak"}, nil)
-	r.do("POST", "/api/register", registerBody{Email: "rahasia.email@kampus.id", Password: "sandi-sangat-rahasia", Name: "Nama Rahasia", Timezone: "WIB", Invite: "x"}, nil)
+	r.do("POST", "/api/register", registerBody{Email: "rahasia.email@kampus.id", Password: "sandi-sangat-rahasia", Name: "Nama Rahasia", Timezone: "WIB"}, nil)
 	r.do("POST", "/api/recover", map[string]string{"email": "dina@kampus.id", "recovery_code": "AAAA-BBBB-CCCC-DDDD", "new_password": "sandi-baru-rahasia"}, nil)
 	logs := r.logs.String()
 	if !strings.Contains(logs, "path=/api/signin") {

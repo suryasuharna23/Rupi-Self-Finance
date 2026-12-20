@@ -17,8 +17,6 @@ services:
         sync: false
       - key: WEB_SESSION_SECRET # signs the login cookies
         generateValue: true
-      - key: WEB_INVITE_CODE # a phrase friends need to make an account; share it only with them
-        sync: false
       - key: WEB_TRUST_PROXY # Render's proxy sets X-Forwarded-For
         value: "true"
       - key: OPENAI_API_KEY # optional: without it the app only uses its rules

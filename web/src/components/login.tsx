@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, Mail, MessageCircle, PieChart, Send, ShieldCheck, Ticket, UserRound } from "lucide-react"
+import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, Mail, MessageCircle, PieChart, Send, ShieldCheck, UserRound } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Wordmark } from "@/components/wordmark"
 import { BirdLoader } from "@/components/bird-loader"
@@ -119,13 +119,12 @@ function SigninForm({ onDone, onForgot }: { onDone: Done; onForgot: () => void }
   )
 }
 
-function RegisterForm({ onDone, inviteRequired }: { onDone: Done; inviteRequired: boolean }) {
+function RegisterForm({ onDone }: { onDone: Done }) {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [timezone, setTimezone] = useState("WIB")
-  const [invite, setInvite] = useState("")
-  const { error, busy, submit } = useSubmit(() => register({ email, password, name, timezone, invite }), onDone)
+  const { error, busy, submit } = useSubmit(() => register({ email, password, name, timezone }), onDone)
   return (
     <form onSubmit={submit} className="grid gap-4">
       <Field id="reg-name" label="Name" icon={UserRound} name="name" autoComplete="given-name" maxLength={40} required
@@ -154,10 +153,6 @@ function RegisterForm({ onDone, inviteRequired }: { onDone: Done; inviteRequired
           ))}
         </div>
       </div>
-      {inviteRequired && (
-        <Field id="reg-invite" label="Invite code" icon={Ticket} name="invite" autoComplete="off" autoCapitalize="none" spellCheck={false}
-          required value={invite} onChange={(e) => setInvite(e.target.value)} hint="Ask the person who invited you." />
-      )}
       <p className="text-xs text-muted-foreground">
         Sunrise Cash keeps your transactions for your account only. A message the rules do not understand may be sent to an AI
         service, without your name or email. You can delete all your data at any time from your profile.
@@ -286,7 +281,7 @@ export function Login({ onLogin }: { onLogin: Done }) {
                   {modes.length > 1 && <Segmented label="How to sign in" options={modes} value={tab} onChange={setTab} />}
                   <div key={tab} className="fade-in">
                     {tab === "signin" && cfg.accounts && <SigninForm onDone={onLogin} onForgot={() => setRecovering(true)} />}
-                    {tab === "register" && cfg.accounts && <RegisterForm onDone={onLogin} inviteRequired={cfg.invite_required} />}
+                    {tab === "register" && cfg.accounts && <RegisterForm onDone={onLogin} />}
                     {tab === "telegram" && cfg.telegram && <CodeForm onDone={onLogin} />}
                   </div>
                 </>

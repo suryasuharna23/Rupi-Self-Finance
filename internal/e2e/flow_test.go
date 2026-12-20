@@ -100,7 +100,7 @@ func setup(t *testing.T) *harness {
 	txs := transaction.NewStore(db)
 	users := user.NewStore(db)
 	reports := report.NewStore(db)
-	accounts, err := account.NewService(account.NewStore(db), "")
+	accounts, err := account.NewService(account.NewStore(db))
 	if err != nil {
 		t.Fatal(err)
 	}

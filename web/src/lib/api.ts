@@ -24,7 +24,6 @@ export type Zone = "WIB" | "WITA" | "WIT"
 export type Config = {
   accounts: boolean
   telegram: boolean
-  invite_required: boolean
   ledger: boolean // the richer dashboard: periods, edits, budget, export
   categories: { expense: string[]; income: string[] }
 }
@@ -148,7 +147,6 @@ export const register = (body: {
   password: string
   name: string
   timezone: string
-  invite: string
 }) => api<MeWithRecovery>("/api/register", { method: "POST", body })
 export const recover = (email: string, recovery_code: string, new_password: string) =>
   api<MeWithRecovery>("/api/recover", { method: "POST", body: { email, recovery_code, new_password } })

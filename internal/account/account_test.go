@@ -127,14 +127,12 @@ func TestPasswordRules(t *testing.T) {
 
 func TestRegisterChecksTheFormBeforeTouchingTheDatabase(t *testing.T) {
 	// A nil store would panic on any database call: these inputs must stop first.
-	s, err := NewService(nil, "undangan-rahasia")
+	s, err := NewService(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	good := RegisterInput{Email: "dina@kampus.id", Password: "kopi susu enak", Name: "Dina", Timezone: "WIB", Invite: "undangan-rahasia"}
+	good := RegisterInput{Email: "dina@kampus.id", Password: "kopi susu enak", Name: "Dina", Timezone: "WIB"}
 	cases := map[string]func(*RegisterInput){
-		"wrong invite":     func(in *RegisterInput) { in.Invite = "salah" },
-		"no invite":        func(in *RegisterInput) { in.Invite = "" },
 		"bad email":        func(in *RegisterInput) { in.Email = "dina" },
 		"short password":   func(in *RegisterInput) { in.Password = "pendek" },
 		"empty name":       func(in *RegisterInput) { in.Name = "  " },
@@ -149,8 +147,5 @@ func TestRegisterChecksTheFormBeforeTouchingTheDatabase(t *testing.T) {
 		if _, err := s.Register(context.Background(), in); !errors.As(err, &ie) {
 			t.Errorf("%s: Register = %v, want an InputError", name, err)
 		}
-	}
-	if !s.InviteRequired() {
-		t.Error("InviteRequired = false")
 	}
 }

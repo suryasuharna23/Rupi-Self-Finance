@@ -20,10 +20,10 @@ func TestMain(m *testing.M) { os.Exit(storagetest.Run(m)) }
 
 var counter int
 
-func newService(t *testing.T, invite string) (*Service, *Store) {
+func newService(t *testing.T) (*Service, *Store) {
 	t.Helper()
 	store := NewStore(storagetest.DB(t))
-	s, err := NewService(store, invite)
+	s, err := NewService(store)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func register(t *testing.T, s *Service, mail string) Registered {
 
 func TestRegisterMakesAnOnboardedUserWithoutTelegram(t *testing.T) {
 	ctx := context.Background()
-	s, _ := newService(t, "")
+	s, _ := newService(t)
 	got := register(t, s, email())
 	u, err := user.NewStore(storagetest.DB(t)).Get(ctx, got.UserID)
 	if err != nil {
@@ -67,7 +67,7 @@ func TestRegisterMakesAnOnboardedUserWithoutTelegram(t *testing.T) {
 
 func TestLoginAcceptsOnlyTheRightPassword(t *testing.T) {
 	ctx := context.Background()
-	s, _ := newService(t, "")
+	s, _ := newService(t)
 	mail := email()
 	got := register(t, s, mail)
 
@@ -90,7 +90,7 @@ func TestLoginAcceptsOnlyTheRightPassword(t *testing.T) {
 
 func TestEmailIsUniqueAndFreedWhenTheAccountIsDeleted(t *testing.T) {
 	ctx := context.Background()
-	s, _ := newService(t, "")
+	s, _ := newService(t)
 	db := storagetest.DB(t)
 	mail := email()
 	first := register(t, s, mail)
@@ -120,7 +120,7 @@ func TestEmailIsUniqueAndFreedWhenTheAccountIsDeleted(t *testing.T) {
 
 func TestRegisteringTheSameEmailAtOnceMakesOneAccount(t *testing.T) {
 	ctx := context.Background()
-	s, _ := newService(t, "")
+	s, _ := newService(t)
 	mail := email()
 	var wg sync.WaitGroup
 	var mu sync.Mutex
@@ -143,21 +143,9 @@ func TestRegisteringTheSameEmailAtOnceMakesOneAccount(t *testing.T) {
 	}
 }
 
-func TestInviteCode(t *testing.T) {
-	s, _ := newService(t, "undangan-rahasia")
-	in := RegisterInput{Email: email(), Password: "kopi susu enak", Name: "Dina", Timezone: "WIB"}
-	if _, err := s.Register(context.Background(), in); err != ErrBadInvite {
-		t.Errorf("no invite = %v, want ErrBadInvite", err)
-	}
-	in.Invite = " undangan-rahasia "
-	if _, err := s.Register(context.Background(), in); err != nil {
-		t.Errorf("with the invite = %v", err)
-	}
-}
-
 func TestRecoveryCodeSetsANewPasswordOnceAndEndsOldLogins(t *testing.T) {
 	ctx := context.Background()
-	s, _ := newService(t, "")
+	s, _ := newService(t)
 	mail := email()
 	got := register(t, s, mail)
 
@@ -206,7 +194,7 @@ func TestRecoveryCodeSetsANewPasswordOnceAndEndsOldLogins(t *testing.T) {
 
 func TestRacingRecoveriesWithOneCodeSucceedOnce(t *testing.T) {
 	ctx := context.Background()
-	s, _ := newService(t, "")
+	s, _ := newService(t)
 	mail := email()
 	got := register(t, s, mail)
 	var wg sync.WaitGroup
@@ -231,7 +219,7 @@ func TestRacingRecoveriesWithOneCodeSucceedOnce(t *testing.T) {
 
 func TestSessionsOfAPersonWithoutAnAccountAreNeverEnded(t *testing.T) {
 	// A Telegram person has no row here: ValidAfter must be the zero time.
-	s, _ := newService(t, "")
+	s, _ := newService(t)
 	id := storagetest.NewUser(t)
 	if after, err := s.ValidAfter(context.Background(), id); err != nil || !after.IsZero() {
 		t.Errorf("ValidAfter = %v, %v; want the zero time", after, err)
@@ -240,7 +228,7 @@ func TestSessionsOfAPersonWithoutAnAccountAreNeverEnded(t *testing.T) {
 
 func TestEmailIsTheNormalizedSignInEmailOrNothing(t *testing.T) {
 	ctx := context.Background()
-	s, _ := newService(t, "")
+	s, _ := newService(t)
 	mail := email()
 	got := register(t, s, "  "+strings.ToUpper(mail)+" ")
 	if e, err := s.Email(ctx, got.UserID); err != nil || e != mail {

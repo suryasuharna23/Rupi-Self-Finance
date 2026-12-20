@@ -41,3 +41,7 @@
 ## Sunbird loader
 
 `BirdLoader` replaces the plain "Loading…" text: the sunbird hops on a half sun while its wing flaps, the rays pulse, and three dots under the label light up in turn. It shows on the first screen ("Waking up"), while a page's code loads, and in the sign-in card while the settings load ("Getting ready"). The label is the `role="status"` text. With reduced motion everything stands still. Skeletons stay where the page layout is already known.
+
+## No invite code
+
+Sign-up is open: the invite code is gone from the form, the API (`invite`, `invite_required`), the account service and the config. `WEB_INVITE_CODE` is no longer read, so a value left in Vercel or Render does nothing and can be deleted. The per-client and per-account rate limits still apply; with `OPENAI_API_KEY` set, any account can spend that key's budget (the deploy docs say so).
