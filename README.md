@@ -78,8 +78,7 @@ make web                      # rebuild the frontend after changing web/
 make web-dev                  # hot reload on :5173, API from make run
 ```
 
-Putting it on the internet for other people: [docs/deploy-render-neon.md](docs/deploy-render-neon.md)
-(free tier, no Kubernetes).
+Putting it on the internet for other people: [docs/deploy-render-neon.md](docs/deploy-render-neon.md) (Render + Neon, tested as a container) or [docs/deploy-vercel-neon.md](docs/deploy-vercel-neon.md) (Vercel + Neon, written and tested locally, not yet on Vercel itself). Both fit free tiers and need no Kubernetes.
 
 ## Running on Kubernetes
 

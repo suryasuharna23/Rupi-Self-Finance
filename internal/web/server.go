@@ -56,6 +56,12 @@ type Reports interface {
 	Dashboard(ctx context.Context, userID, timezone string, year, month int) (*reportv1.GetDashboardResponse, error)
 }
 
+// ContentSecurityPolicy is the policy of every page and answer: nothing from
+// another origin, and no inline script or style. A host that serves the static
+// files itself (vercel.json) must send the same one; a test keeps them equal.
+const ContentSecurityPolicy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; " +
+	"connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
 // Accounts is sign-in with an email and a password, for people without Telegram.
 // It is optional: without it only the Telegram code works.
 type Accounts interface {
@@ -155,8 +161,7 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 		id := grpcx.NewRequestID()
 		r = r.WithContext(grpcx.WithRequestID(r.Context(), id))
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; "+
-			"connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", ContentSecurityPolicy)
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")

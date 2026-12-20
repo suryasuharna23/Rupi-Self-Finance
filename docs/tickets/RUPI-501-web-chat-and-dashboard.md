@@ -37,4 +37,4 @@ counter stores (`-tags integration`), `internal/e2e` web scenarios (`-tags e2e`,
 and a real-browser run (login, chat, dashboard, offline shell, dark mode).
 
 ## Dependencies
-Phase 2 services (RUPI-205, 206, 207). Deployment: `docs/deploy-render-neon.md`.
+Phase 2 services (RUPI-205, 206, 207). Deployment: `docs/deploy-render-neon.md`, or the Vercel path in `docs/deploy-vercel-neon.md` (`api/index.go`, `vercel.json`, `internal/serverless`; the bot is not part of it).
