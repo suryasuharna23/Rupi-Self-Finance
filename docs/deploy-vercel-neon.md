@@ -69,10 +69,9 @@ Home and Insights screens cannot load their numbers. Running it twice is safe.
    |---|---|
    | `DATABASE_URL` | the **pooled** Neon string |
    | `WEB_SESSION_SECRET` | 32+ random characters, e.g. `openssl rand -base64 48` |
-   | `WEB_INVITE_CODE` | a phrase only your people know (recommended: with an LLM key, every account spends your budget) |
    | `WEB_TRUST_PROXY` | `true` (Vercel sets `X-Forwarded-For`; the per-client limits need it) |
    | `CRON_SECRET` | 16+ random characters. Vercel sends it to the cron as `Authorization: Bearer …`; without it the cron endpoint is off |
-   | `OPENAI_API_KEY` | optional |
+   | `OPENAI_API_KEY` | optional. Sign-up is open, so every account can spend this key's budget (rate-limited per account and client) |
 
 3. Deploy, then open the address Vercel gives you and follow *Try it* in
    [deploy-render-neon.md](deploy-render-neon.md#3-try-it) (sign up, save the recovery code,

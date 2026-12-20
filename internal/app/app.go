@@ -71,7 +71,7 @@ func New(db *pgxpool.Pool, cfg config.Config, telegram bool) (*App, error) {
 	var accounts *account.Service
 	if webEnabled {
 		var err error
-		if accounts, err = account.NewService(account.NewStore(db), cfg.WebInviteCode); err != nil {
+		if accounts, err = account.NewService(account.NewStore(db)); err != nil {
 			return nil, err
 		}
 	}
@@ -116,7 +116,7 @@ func New(db *pgxpool.Pool, cfg config.Config, telegram bool) (*App, error) {
 	}
 	a.Web = server.Handler()
 	slog.Info("web app enabled", "insecure_cookies", cfg.WebInsecureCookies, "trust_proxy", cfg.WebTrustProxy,
-		"invite_code_required", accounts.InviteRequired(), "telegram_login", telegram)
+		"telegram_login", telegram)
 	return a, nil
 }
 

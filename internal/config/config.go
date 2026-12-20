@@ -31,8 +31,6 @@ type Config struct {
 	WebAppURL          string // shown to people in the /web reply
 	WebInsecureCookies bool   // local HTTP only
 	WebTrustProxy      bool   // behind a proxy that sets X-Forwarded-For
-	// WebInviteCode, when set, must be given to make an account on the web.
-	WebInviteCode string
 }
 
 func Load() (Config, error) {
@@ -53,7 +51,6 @@ func Load() (Config, error) {
 		WebAppURL:          os.Getenv("WEB_APP_URL"),
 		WebInsecureCookies: os.Getenv("WEB_INSECURE_COOKIES") == "true",
 		WebTrustProxy:      os.Getenv("WEB_TRUST_PROXY") == "true",
-		WebInviteCode:      os.Getenv("WEB_INVITE_CODE"),
 	}
 	// Render (and similar hosts) tell the program its public address, so the
 	// webhook and the /web reply need no extra setting.

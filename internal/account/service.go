@@ -22,7 +22,6 @@ var (
 	// recovery code alike, so an answer never says which email has an account.
 	ErrBadCredentials = errors.New("email or password is not right")
 	ErrEmailTaken     = &InputError{"This email already has an account. Sign in, or use your recovery code if you forgot the password."}
-	ErrBadInvite      = &InputError{"That invite code is not right."}
 )
 
 const (
@@ -56,17 +55,15 @@ func Zone(code string) (string, error) {
 type Service struct {
 	store  *Store
 	hasher *hasher
-	invite string
 	now    func() time.Time
 	// dummy is a real hash, checked when the email is unknown, so an unknown
 	// email takes as long to refuse as a known one with a wrong password.
 	dummy string
 }
 
-// NewService returns the sign-in service. A non-empty invite is a code that
-// everyone signing up must give, to keep strangers from using the account's LLM budget.
-func NewService(store *Store, invite string) (*Service, error) {
-	s := &Service{store: store, hasher: newHasher(), invite: invite, now: time.Now}
+// NewService returns the sign-in service.
+func NewService(store *Store) (*Service, error) {
+	s := &Service{store: store, hasher: newHasher(), now: time.Now}
 	dummy, err := s.hasher.Hash(context.Background(), "not-a-real-password")
 	if err != nil {
 		return nil, err
@@ -75,11 +72,8 @@ func NewService(store *Store, invite string) (*Service, error) {
 	return s, nil
 }
 
-// InviteRequired says whether signing up needs an invite code.
-func (s *Service) InviteRequired() bool { return s.invite != "" }
-
 type RegisterInput struct {
-	Email, Password, Name, Timezone, Invite string
+	Email, Password, Name, Timezone string
 }
 
 type Registered struct {
@@ -87,9 +81,6 @@ type Registered struct {
 }
 
 func (s *Service) Register(ctx context.Context, in RegisterInput) (Registered, error) {
-	if s.invite != "" && subtle.ConstantTimeCompare([]byte(strings.TrimSpace(in.Invite)), []byte(s.invite)) != 1 {
-		return Registered{}, ErrBadInvite
-	}
 	email, err := normalizeEmail(in.Email)
 	if err != nil {
 		return Registered{}, err

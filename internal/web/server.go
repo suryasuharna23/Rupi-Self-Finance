@@ -73,7 +73,6 @@ type Accounts interface {
 	ValidAfter(ctx context.Context, userID string) (time.Time, error)
 	// Email is the sign-in email, or "" for a person who signs in with Telegram.
 	Email(ctx context.Context, userID string) (string, error)
-	InviteRequired() bool
 }
 
 // Profiles changes a person's name and time zone. It is optional: without it
@@ -414,9 +413,8 @@ func accountKey(email string) string {
 }
 
 type configResponse struct {
-	Accounts       bool `json:"accounts"`
-	Telegram       bool `json:"telegram"`
-	InviteRequired bool `json:"invite_required"`
+	Accounts bool `json:"accounts"`
+	Telegram bool `json:"telegram"`
 	// Ledger says the richer dashboard is there (RUPI-507).
 	Ledger     bool                `json:"ledger"`
 	Categories map[string][]string `json:"categories"`
@@ -425,9 +423,8 @@ type configResponse struct {
 func (s *Server) config(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, configResponse{
 		Accounts: s.opts.Accounts != nil, Telegram: s.opts.TelegramLogin,
-		InviteRequired: s.opts.Accounts != nil && s.opts.Accounts.InviteRequired(),
-		Ledger:         s.opts.Ledger != nil,
-		Categories:     map[string][]string{"expense": parser.ExpenseCategories, "income": parser.IncomeCategories},
+		Ledger:     s.opts.Ledger != nil,
+		Categories: map[string][]string{"expense": parser.ExpenseCategories, "income": parser.IncomeCategories},
 	})
 }
 
@@ -461,8 +458,6 @@ func inputProblem(w http.ResponseWriter, err error) bool {
 	switch in {
 	case account.ErrEmailTaken:
 		code = http.StatusConflict
-	case account.ErrBadInvite:
-		code = http.StatusForbidden
 	}
 	writeError(w, code, in.Message)
 	return true
@@ -506,7 +501,6 @@ type registerRequest struct {
 	Password string `json:"password"`
 	Name     string `json:"name"`
 	Timezone string `json:"timezone"`
-	Invite   string `json:"invite"`
 }
 
 func (s *Server) register(w http.ResponseWriter, r *http.Request) {
@@ -525,7 +519,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	got, err := s.opts.Accounts.Register(ctx, account.RegisterInput{
-		Email: in.Email, Password: in.Password, Name: in.Name, Timezone: in.Timezone, Invite: in.Invite})
+		Email: in.Email, Password: in.Password, Name: in.Name, Timezone: in.Timezone})
 	if inputProblem(w, err) {
 		return
 	}
