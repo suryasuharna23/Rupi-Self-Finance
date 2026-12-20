@@ -15,17 +15,15 @@ services:
     envVars:
       - key: DATABASE_URL # Neon connection string, the direct (not pooled) one
         sync: false
-      - key: TELEGRAM_BOT_TOKEN
-        sync: false
-      - key: OPENAI_API_KEY # optional: without it the bot only uses its rules
-        sync: false
-      - key: TELEGRAM_MODE
-        value: webhook # the program sets the webhook itself on every start
-      - key: TELEGRAM_WEBHOOK_SECRET
+      - key: WEB_SESSION_SECRET # signs the login cookies
         generateValue: true
-      - key: WEB_SESSION_SECRET
-        generateValue: true
+      - key: WEB_INVITE_CODE # a phrase friends need to make an account; share it only with them
+        sync: false
       - key: WEB_TRUST_PROXY # Render's proxy sets X-Forwarded-For
         value: "true"
+      - key: OPENAI_API_KEY # optional: without it the app only uses its rules
+        sync: false
       - key: LOG_LEVEL
         value: info
+      # The Telegram bot is optional. To add it, set TELEGRAM_BOT_TOKEN,
+      # TELEGRAM_MODE=webhook and TELEGRAM_WEBHOOK_SECRET (see docs/deploy-render-neon.md).

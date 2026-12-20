@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Chat } from "@/components/chat"
 import { Login } from "@/components/login"
+import { RecoveryCode } from "@/components/recovery-code"
 import { ApiError, logout, me as fetchMe, setUnauthorizedHandler, useOffline, type Me } from "@/lib/api"
 
 // The charts are the heaviest part; load them when the dashboard is first opened.
@@ -11,14 +12,22 @@ const Dashboard = lazy(() => import("@/components/dashboard").then((m) => ({ def
 
 type Screen = { kind: "boot" } | { kind: "login" } | { kind: "app"; me: Me } | { kind: "failed"; message: string }
 
+// The recovery code waits here until the person says they saved it, so a reload
+// before that does not lose it.
+const RECOVERY_KEY = "rupi.recovery"
+
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ kind: "boot" })
+  const [recovery, setRecovery] = useState<string | null>(() => sessionStorage.getItem(RECOVERY_KEY))
   const [tab, setTab] = useState("chat")
   const offline = useOffline()
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
       sessionStorage.removeItem("rupi.chat")
+      sessionStorage.removeItem(RECOVERY_KEY)
+      setRecovery(null)
+      setTab("chat")
       setScreen({ kind: "login" })
     })
     fetchMe().then(
@@ -37,6 +46,9 @@ export default function App() {
       // clearing what is on this device is enough either way
     }
     sessionStorage.removeItem("rupi.chat")
+    sessionStorage.removeItem(RECOVERY_KEY)
+    setRecovery(null)
+    setTab("chat")
     setScreen({ kind: "login" })
   }
 
@@ -55,7 +67,28 @@ export default function App() {
     )
   }
   if (screen.kind === "login") {
-    return <Login onLogin={(me) => setScreen({ kind: "app", me })} />
+    return (
+      <Login
+        onLogin={(me, code) => {
+          if (code) {
+            sessionStorage.setItem(RECOVERY_KEY, code)
+            setRecovery(code)
+          }
+          setScreen({ kind: "app", me })
+        }}
+      />
+    )
+  }
+  if (recovery) {
+    return (
+      <RecoveryCode
+        code={recovery}
+        onDone={() => {
+          sessionStorage.removeItem(RECOVERY_KEY)
+          setRecovery(null)
+        }}
+      />
+    )
   }
 
   return (

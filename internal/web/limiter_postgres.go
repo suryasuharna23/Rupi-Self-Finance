@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -20,8 +21,15 @@ func NewPostgresAttempts(db *pgxpool.Pool, max int, window time.Duration) *Postg
 	return &PostgresAttempts{db: db, max: max, window: window, now: time.Now}
 }
 
+// counterKey keeps limiters with different settings apart: signups per hour and
+// logins per five minutes both count a client, and must not share a number.
+func (p *PostgresAttempts) counterKey(client string) string {
+	return fmt.Sprintf("%s|%d/%ds", client, p.max, int(p.window.Seconds()))
+}
+
 func (p *PostgresAttempts) Allow(ctx context.Context, client string) (bool, error) {
 	start := p.now().Truncate(p.window)
+	client = p.counterKey(client)
 	var n int
 	err := p.db.QueryRow(ctx, `
 		INSERT INTO web_svc.login_attempts (client, window_start, attempts) VALUES ($1, $2, 1)

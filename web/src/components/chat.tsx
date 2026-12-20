@@ -48,7 +48,7 @@ export function Chat({ name }: { name: string }) {
       {
         key: nextKey++,
         who: "bot",
-        text: `Halo ${name}! Tulis pengeluaranmu seperti di Telegram, misalnya "bakso 15rb sama es teh goceng". Ketik /bantuan untuk contoh lain.`,
+        text: `Halo ${name}! Tulis pengeluaran atau pemasukanmu seperti chat biasa, misalnya "bakso 15rb sama es teh goceng". Ketik /bantuan untuk contoh lain.`,
       },
     ]
   })

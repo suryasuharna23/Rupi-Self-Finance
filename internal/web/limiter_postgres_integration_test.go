@@ -75,3 +75,25 @@ func TestPostgresAttemptsPurgeOldWindows(t *testing.T) {
 		t.Errorf("Purge = %d, %v; want the old window removed", n, err)
 	}
 }
+
+// Two limiters count the same client with different settings; each keeps its own number.
+func TestPostgresLimitersWithDifferentSettingsDoNotShareCounts(t *testing.T) {
+	ctx := context.Background()
+	db := storagetest.DB(t)
+	at := func() time.Time { return time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC) } // the top of the hour: both windows start together
+	logins := NewPostgresAttempts(db, 10, 5*time.Minute)
+	signups := NewPostgresAttempts(db, 2, time.Hour)
+	logins.now, signups.now = at, at
+	for range 5 {
+		logins.Allow(ctx, "198.51.100.99")
+	}
+	for i := 1; i <= 3; i++ {
+		ok, err := signups.Allow(ctx, "198.51.100.99")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := i <= 2; ok != want {
+			t.Errorf("signup %d allowed = %v, want %v (the logins must not count against it)", i, ok, want)
+		}
+	}
+}

@@ -12,6 +12,9 @@ export class ApiError extends Error {
 }
 
 export type Me = { name: string; timezone: string }
+// Making an account, or resetting the password, also gives a new recovery code.
+export type MeWithRecovery = Me & { recovery_code?: string }
+export type Config = { accounts: boolean; telegram: boolean; invite_required: boolean }
 
 export type ChatButton = { text: string; data: string }
 export type ChatReply = { text: string; buttons?: ChatButton[][] }
@@ -94,6 +97,18 @@ export async function api<T>(
 
 export const login = (code: string) =>
   api<Me>("/api/login", { method: "POST", body: { code } })
+export const config = () => api<Config>("/api/config")
+export const signin = (email: string, password: string) =>
+  api<Me>("/api/signin", { method: "POST", body: { email, password } })
+export const register = (body: {
+  email: string
+  password: string
+  name: string
+  timezone: string
+  invite: string
+}) => api<MeWithRecovery>("/api/register", { method: "POST", body })
+export const recover = (email: string, recovery_code: string, new_password: string) =>
+  api<MeWithRecovery>("/api/recover", { method: "POST", body: { email, recovery_code, new_password } })
 export const logout = () => api<null>("/api/logout", { method: "POST" })
 export const me = () => api<Me>("/api/me")
 export const dashboard = (year?: number, month?: number) =>

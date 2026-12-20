@@ -6,7 +6,9 @@
 
 ## Scope
 - A web Channel Adapter (HTTP) that calls the same Conversation Service.
-- Link a web account to a Telegram account via a one-time code (FR-04).
+- Sign in without Telegram: an account with an email and a password (Argon2id), a recovery
+  code instead of email reset, an optional invite code, and limits per client, per account and
+  in all. Or link to a Telegram account via a one-time code (FR-04).
 - Dashboard: spending per category and per day, recent transactions.
 - Installable (PWA): manifest, icons, service worker for the app shell.
 - Two ways to run it: in the single-process `cmd/rupi` (codes and attempt counters in
@@ -17,6 +19,8 @@
       refreshes every 15 seconds while it is open (no push), so "immediately" means within that.
 - [x] Link codes expire (5 minutes) and can only be used once, also under racing requests.
 - [x] A person's cookie cannot read another person's data; deleting the account ends the login.
+- [x] The web app works with no Telegram bot at all; the bot is optional.
+- [x] A new password (via the recovery code) ends earlier logins; each recovery code works once.
 - [x] The strict Content-Security-Policy holds (no inline script or style).
 
 ## Limits (by design, for now)
@@ -24,7 +28,8 @@
 - Proactive messages (alerts, reminders) go to Telegram only; the web has no push.
 - No streaming: a reply arrives as one response.
 - The login cookie lasts 7 days; offline the app shows only its shell.
-- Telegram is still how people sign up; the web login is a code from the bot.
+- The email is never verified and Rupi sends no email: a lost password and recovery code
+  means a lost account. No "change password" screen yet.
 
 ## Tests
 `internal/web` (handlers, cookie, limits, static files and CSP guard), the Postgres code and

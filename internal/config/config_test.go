@@ -75,3 +75,24 @@ func TestShortWebSessionSecretIsRefused(t *testing.T) {
 		t.Errorf("Load error = %v, want one about WEB_SESSION_SECRET", err)
 	}
 }
+
+func TestTelegramIsOptionalWhenTheWebAppIsOn(t *testing.T) {
+	setEnv(t, map[string]string{"WEB_SESSION_SECRET": strings.Repeat("s", 32)})
+	t.Setenv("TELEGRAM_BOT_TOKEN", "")
+	t.Setenv("TELEGRAM_MODE", "webhook") // nothing to check without a bot
+	c, err := Load()
+	if err != nil {
+		t.Fatalf("web only: %v", err)
+	}
+	if c.TelegramToken != "" || c.WebSessionSecret == "" {
+		t.Errorf("config = %+v", c)
+	}
+}
+
+func TestSomeWayInIsRequired(t *testing.T) {
+	setEnv(t, nil)
+	t.Setenv("TELEGRAM_BOT_TOKEN", "")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "WEB_SESSION_SECRET") {
+		t.Errorf("neither the bot nor the web app: error = %v, want one that names both", err)
+	}
+}
