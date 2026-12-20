@@ -461,10 +461,13 @@ func TestEditButtonsCorrectEveryField(t *testing.T) {
 	in := h.incoming("beli bakso 15rb")
 	h.handle(in)
 	menu := h.tap("ubah:" + in.MessageID)
-	if len(menu) != 1 || len(menu[0].Buttons) != 2 || len(menu[0].Buttons[0]) != 2 {
+	if len(menu) != 1 || len(menu[0].Buttons) != 3 || len(menu[0].Buttons[0]) != 2 {
 		t.Fatalf("edit menu = %+v", menu)
 	}
 	id := h.txs.live(h.dinaID())[0].ID
+	if b := menu[0].Buttons[2][0]; b.Text != "Jadikan pemasukan" || b.Data != "edittype:"+id {
+		t.Errorf("type button = %+v", b)
+	}
 	assertContains(t, h.tap("editfield:category:"+id), "Pilih kategori baru")
 	assertContains(t, h.tap("editcat:"+id+":1"), "Transportasi")
 	assertContains(t, h.tap("editfield:description:"+id), "deskripsi baru")
@@ -589,3 +592,22 @@ var (
 	_ Idempotency  = (*fakeIdempotency)(nil)
 	_ Parser       = (*fakeParser)(nil)
 )
+
+// RUPI-509: something recorded as spending that was income is one tap away from right.
+func TestEditButtonTurnsAnExpenseIntoIncome(t *testing.T) {
+	h := newHarness(t)
+	h.parser.result = expenseResult(500000, "kiriman ortu", "Lainnya", 0.95)
+	in := h.incoming("kiriman ortu 500rb")
+	h.handle(in)
+	h.tap("ubah:" + in.MessageID)
+	id := h.txs.live(h.dinaID())[0].ID
+	assertContains(t, h.tap("edittype:"+id), "sekarang pemasukan (Uang Saku)")
+	tx := h.txs.live(h.dinaID())[0]
+	if tx.Type != parser.TypeIncome || tx.Category != parser.CatAllowance {
+		t.Fatalf("after the button: %+v", tx)
+	}
+	// The menu has to be opened again for another change.
+	assertContains(t, h.tap("edittype:"+id), "Buka lagi tombol Ubah")
+	h.tap("pilihubah:" + id)
+	assertContains(t, h.tap("edittype:"+id), "sekarang pengeluaran (Lainnya)")
+}

@@ -47,20 +47,49 @@ var expenseKeywords = map[string][]string{
 }
 
 var incomeKeywords = map[string][]string{
-	CatAllowance:   {"ortu", "mama", "papa", "ibu", "ayah", "bapak", "uang saku", "kiriman", "kasih"},
-	CatSalary:      {"gaji", "gajian", "freelance", "fee", "honor", "proyek", "project", "honor"},
-	CatScholarship: {"beasiswa", "kip"},
+	CatAllowance: {"ortu", "mama", "papa", "ibu", "ayah", "bapak", "uang saku", "kiriman", "kasih", "allowance", "pocket money", "parents", "mom", "dad"},
+	CatSalary: {"gaji", "gajian", "freelance", "fee", "honor", "proyek", "project", "salary", "paycheck", "bonus", "thr",
+		"jualan", "jual", "terjual", "dagangan", "untung", "laba"},
+	CatScholarship: {"beasiswa", "kip", "scholarship"},
 }
 
 // incomeWords mark a message as income.
-var incomeWords = []string{"dapet", "dapat", "gajian", "transferan", "dikasih", "cair", "beasiswa", "terima", "masuk", "kiriman", "honor"}
+var incomeWords = []string{"dapet", "dapat", "dpt", "gajian", "gaji", "transferan", "ditransfer", "dikasih", "cair", "beasiswa",
+	"terima", "nerima", "diterima", "masuk", "kiriman", "honor", "bonus", "thr", "jual", "jualan", "terjual", "untung", "laba",
+	"refund", "cashback", "dibayar",
+	// Words that say it outright, with the common misspelling (RUPI-509).
+	"pemasukan", "pemasukkan", "pendapatan", "penghasilan",
+	// The web app is in English; its examples and its people may write English.
+	"income", "salary", "paycheck", "received", "earned", "allowance", "scholarship"}
+
+// expenseMarkers say outright that a message is spending. They win over an
+// income word ("pengeluaran beli kado buat yang dapet juara 50rb"), but not over
+// an explicit income marker.
+var expenseMarkers = []string{"pengeluaran", "pengeluran", "keluar", "expense", "spent", "spend"}
+
+// payingVerbs outweigh the other income words.
+var payingVerbs = []string{"beli", "bayar", "bayarin", "buy", "bought", "pay", "paid"}
+
+// incomeMarkers say outright that a message is income.
+var incomeMarkers = []string{"pemasukan", "pemasukkan", "pendapatan", "penghasilan", "income"}
+
+// plusAmountRe catches a signed amount, "+500rb" or "+ 1jt": income.
+var plusAmountRe = regexp.MustCompile(`(?:^|\s)\+\s?(?:rp\.?\s?)?\d`)
 
 // familyGaveRe catches "ortu kasih 500rb" or "mama transfer 1jt". A bare
 // "kasih" is not an income word because "kasih tip ojol 5rb" is an expense.
 var familyGaveRe = regexp.MustCompile(`(?i)\b(ortu|mama|papa|ibu|ayah|bapak)\s+(kasih|kirim|transfer)\b`)
 
 func IsIncome(text string) bool {
-	return containsAny(text, incomeWords) || familyGaveRe.MatchString(text)
+	if containsAny(text, incomeMarkers) {
+		return true
+	}
+	// Buying or paying is spending, even about something sold or a salary:
+	// "beli jualan temen 20rb", "bayar gaji art 500rb".
+	if containsAny(text, expenseMarkers) || containsAny(text, payingVerbs) {
+		return false
+	}
+	return containsAny(text, incomeWords) || familyGaveRe.MatchString(text) || plusAmountRe.MatchString(strings.ToLower(text))
 }
 
 // Categorize returns a default category and whether a keyword was recognised.
@@ -90,5 +119,9 @@ func containsAny(text string, words []string) bool {
 }
 
 func isSeparator(r rune) bool {
-	return r == ' ' || r == ',' || r == '.' || r == '?' || r == '!' || r == '\n' || r == '\t'
+	switch r {
+	case ' ', ',', '.', '?', '!', '\n', '\t', ':', ';', '(', ')', '"', '\'':
+		return true
+	}
+	return false
 }

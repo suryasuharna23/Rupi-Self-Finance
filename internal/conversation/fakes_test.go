@@ -164,6 +164,16 @@ func (f *fakeTxs) UpdateDescription(_ context.Context, userID, txID, description
 	return transaction.Transaction{}, transaction.ErrNotFound
 }
 
+func (f *fakeTxs) UpdateType(_ context.Context, userID, txID string, typ parser.TransactionType, category string) (transaction.Transaction, error) {
+	for _, t := range f.live(userID) {
+		if t.ID == txID {
+			t.Type, t.Category = typ, category
+			return t.Transaction, nil
+		}
+	}
+	return transaction.Transaction{}, transaction.ErrNotFound
+}
+
 func (f *fakeTxs) UpdateDate(_ context.Context, userID, txID string, date time.Time) (transaction.Transaction, error) {
 	for _, t := range f.live(userID) {
 		if t.ID == txID {

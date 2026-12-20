@@ -169,7 +169,7 @@ export const report = (span: Span, date?: string) =>
   api<Report>(`/api/report?span=${span}` + (date ? `&date=${date}` : ""))
 export const editTransaction = (
   id: string,
-  body: { amount?: number; category?: string; description?: string; date?: string },
+  body: { amount?: number; category?: string; description?: string; date?: string; type?: "expense" | "income" },
 ) => api<Tx>(`/api/transactions/${encodeURIComponent(id)}`, { method: "POST", body })
 export const deleteTransaction = (id: string) =>
   api<null>(`/api/transactions/${encodeURIComponent(id)}/delete`, { method: "POST" })

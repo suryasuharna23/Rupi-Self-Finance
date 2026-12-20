@@ -21,15 +21,15 @@ import { dashboard as fetchDashboard, report as fetchReport, type Me } from "@/l
 import { categoryLabel, daysInMonth, greeting, monthLabel, percentChange, rupiah, todayIn, whenLabel } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-const EXAMPLES = ["lunch 20k", "bakso 15rb sama es teh 5rb", "gojek ke kampus 15rb", "gaji 2jt"]
+const EXAMPLES = ["lunch 20k", "bakso 15rb sama es teh 5rb", "gojek ke kampus 15rb", "income 500k from parents", "+2jt salary"]
 
 const TIPS = [
   "Record right after you pay. It is easier than remembering at the end of the day.",
   "One message can hold several things: \"bakso 15rb sama es teh 5rb\".",
   "Rupi understands Indonesian amounts: 15rb, 1,5jt, goceng, ceban. And 20k works too.",
   "Set a monthly budget in Insights to see how much you can spend each day.",
-  "Record income too: \"gaji 2jt\" or \"uang saku 500rb\".",
-  "Made a mistake? Tap a transaction in Insights to fix or delete it.",
+  "Record income too: \"income 500k\", \"pemasukan 500rb\" or a plus sign: \"+2jt gaji\".",
+  "Made a mistake? In the Insights table, tap any cell to fix it, or the − / + to switch spending and income.",
   "Export your month to a spreadsheet from the bottom of Insights.",
 ]
 

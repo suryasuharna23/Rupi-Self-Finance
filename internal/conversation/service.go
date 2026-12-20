@@ -470,10 +470,51 @@ func (s *Service) editMenu(ctx context.Context, u user.User, txID string, now ti
 		return nil, err
 	}
 	s.updateSession(ctx, u.ID, now, func(st *session) { st.editTxID = txID; st.editType = int(t.Type); st.editField = "" })
-	return []Reply{{Text: say(ctx, "Ubah ", "Edit ") + orDash(t.Description) + ":", Buttons: [][]Button{
+	buttons := [][]Button{
 		{{Text: say(ctx, "Nominal", "Amount"), Data: "editfield:amount:" + txID}, {Text: say(ctx, "Kategori", "Category"), Data: "editfield:category:" + txID}},
 		{{Text: say(ctx, "Tanggal", "Date"), Data: "editfield:occurred_at:" + txID}, {Text: say(ctx, "Deskripsi", "Description"), Data: "editfield:description:" + txID}},
-	}}}, nil
+	}
+	if _, ok := s.txs.(typeUpdater); ok {
+		label := say(ctx, "Jadikan pemasukan", "Make it income")
+		if t.Type == parser.TypeIncome {
+			label = say(ctx, "Jadikan pengeluaran", "Make it an expense")
+		}
+		buttons = append(buttons, []Button{{Text: label, Data: "edittype:" + txID}})
+	}
+	return []Reply{{Text: say(ctx, "Ubah ", "Edit ") + orDash(t.Description) + ":", Buttons: buttons}}, nil
+}
+
+// typeUpdater turns an expense into income or back (RUPI-509). The store in the
+// single program has it; the gRPC client does not yet, so the button is left out there.
+type typeUpdater interface {
+	UpdateType(ctx context.Context, userID, txID string, typ parser.TransactionType, category string) (transaction.Transaction, error)
+}
+
+func (s *Service) flipType(ctx context.Context, u user.User, txID string) ([]Reply, error) {
+	tu, ok := s.txs.(typeUpdater)
+	if !ok {
+		return nil, nil
+	}
+	t, err := s.txs.FindByID(ctx, u.ID, txID)
+	if errors.Is(err, transaction.ErrNotFound) {
+		return text(say(ctx, "Transaksinya tidak ketemu, mungkin sudah dihapus.", "I could not find that transaction. It may have been deleted.")), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	next := parser.TypeIncome
+	if t.Type == parser.TypeIncome {
+		next = parser.TypeExpense
+	}
+	category, _ := parser.Categorize(t.Description, next)
+	if t, err = tu.UpdateType(ctx, u.ID, txID, next, category); err != nil {
+		return nil, err
+	}
+	what := say(ctx, "pengeluaran", "an expense")
+	if t.Type == parser.TypeIncome {
+		what = say(ctx, "pemasukan", "income")
+	}
+	return text(fmt.Sprintf(say(ctx, "Diubah: %s sekarang %s (%s).", "Changed: %s is now %s (%s)."), orDash(t.Description), what, categoryName(ctx, t.Category))), nil
 }
 
 func (s *Service) finishEdit(ctx context.Context, u user.User, st session, msg string, now time.Time) ([]Reply, error) {
@@ -625,6 +666,19 @@ func (s *Service) handleCallback(ctx context.Context, u user.User, data string, 
 			"occurred_at": say(ctx, "Tulis tanggal baru, misalnya kemarin atau tanggal 15.", "Write the new date, for example kemarin (yesterday) or tanggal 15 (the 15th)."),
 		}
 		return text(prompt[field]), nil
+	case "edittype":
+		st, err := s.sessions.Get(ctx, u.ID, now)
+		if err != nil {
+			return nil, err
+		}
+		if st.editTxID != arg {
+			return text(say(ctx, "Buka lagi tombol Ubah untuk memilih transaksi.", "Press the Edit button again to choose a transaction.")), nil
+		}
+		replies, err := s.flipType(ctx, u, arg)
+		if err == nil {
+			s.updateSession(ctx, u.ID, now, func(st *session) { st.editTxID = ""; st.editField = "" })
+		}
+		return replies, err
 	case "editcat":
 		txID, index, ok := strings.Cut(arg, ":")
 		st, err := s.sessions.Get(ctx, u.ID, now)

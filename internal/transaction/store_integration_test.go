@@ -263,3 +263,47 @@ func TestUserIsolation(t *testing.T) {
 		t.Errorf("alice's transactions after bob's attempts = %+v, want the original one", recent)
 	}
 }
+
+func TestUpdateTypeMovesTheCategoryAndKeepsAnAuditTrail(t *testing.T) {
+	ctx := context.Background()
+	db := storagetest.DB(t)
+	store := transaction.NewStore(db)
+	user, other := storagetest.NewUser(t), storagetest.NewUser(t)
+
+	txs, err := store.Create(ctx, user, "type-1", parser.SourceRule, []parser.ParsedTransaction{expense(500000, "pemasukkan", "Lainnya")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := txs[0].ID
+	if _, err := store.UpdateType(ctx, user, id, parser.TypeIncome, parser.CatFood); !errors.Is(err, transaction.ErrInvalidCategory) {
+		t.Errorf("an expense category for income = %v, want ErrInvalidCategory", err)
+	}
+	if _, err := store.UpdateType(ctx, other, id, parser.TypeIncome, parser.CatAllowance); !errors.Is(err, transaction.ErrNotFound) {
+		t.Errorf("someone else's transaction = %v, want ErrNotFound", err)
+	}
+	got, err := store.UpdateType(ctx, user, id, parser.TypeIncome, parser.CatAllowance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Type != parser.TypeIncome || got.Category != parser.CatAllowance || got.Amount != 500000 {
+		t.Errorf("UpdateType returned %+v", got)
+	}
+	again, err := store.FindByID(ctx, user, id)
+	if err != nil || again.Type != parser.TypeIncome || again.Category != parser.CatAllowance {
+		t.Errorf("stored %+v, %v", again, err)
+	}
+	rows, err := db.Query(ctx, `SELECT field, old_value, new_value FROM transaction_svc.transaction_edits
+		WHERE transaction_id = $1 ORDER BY field DESC`, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var audit []string
+	for rows.Next() {
+		var f, o, n string
+		_ = rows.Scan(&f, &o, &n)
+		audit = append(audit, f+":"+o+">"+n)
+	}
+	if len(audit) != 2 || audit[0] != "type:EXPENSE>INCOME" || audit[1] != "category:Lainnya>Uang Saku" {
+		t.Errorf("audit = %v", audit)
+	}
+}

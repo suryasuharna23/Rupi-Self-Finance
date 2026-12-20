@@ -136,3 +136,38 @@ func TestTableIsOffWithoutALedger(t *testing.T) {
 		t.Errorf("create = %d, want 404", w.Code)
 	}
 }
+
+// RUPI-509: a transaction stored as the wrong type can be turned around.
+func TestEditTheTypeMovesTheCategory(t *testing.T) {
+	r, fl := ledgerRig(t)
+	c := r.login()
+	fl.tx.Description, fl.tx.Category = "kiriman ortu", parser.CatOther
+
+	// Without a category, the description picks one of the new type.
+	w := r.do("POST", "/api/transactions/"+txA, map[string]any{"type": "income"}, c)
+	if w.Code != 200 || fl.tx.Type != parser.TypeIncome || fl.tx.Category != parser.CatAllowance {
+		t.Fatalf("to income = %d %s, stored %+v", w.Code, w.Body, fl.tx)
+	}
+	var got txJSON
+	_ = json.Unmarshal(w.Body.Bytes(), &got)
+	if got.Type != "income" || got.Category != parser.CatAllowance {
+		t.Errorf("answer = %+v", got)
+	}
+
+	// With a category, it must belong to the new type.
+	if w := r.do("POST", "/api/transactions/"+txA, map[string]any{"type": "expense", "category": parser.CatAllowance}, c); w.Code != 400 {
+		t.Errorf("an income category for an expense = %d", w.Code)
+	}
+	if w := r.do("POST", "/api/transactions/"+txA, map[string]any{"type": "expense", "category": parser.CatFood}, c); w.Code != 200 ||
+		fl.tx.Type != parser.TypeExpense || fl.tx.Category != parser.CatFood {
+		t.Errorf("back to expense = %d, stored %+v", w.Code, fl.tx)
+	}
+	if w := r.do("POST", "/api/transactions/"+txA, map[string]any{"type": "transfer"}, c); w.Code != 400 {
+		t.Errorf("unknown type = %d", w.Code)
+	}
+	// The same type changes nothing.
+	edits := len(fl.edits)
+	if w := r.do("POST", "/api/transactions/"+txA, map[string]any{"type": "expense"}, c); w.Code != 200 || len(fl.edits) != edits {
+		t.Errorf("same type = %d, %d edits", w.Code, len(fl.edits)-edits)
+	}
+}

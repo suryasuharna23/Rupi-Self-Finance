@@ -459,7 +459,19 @@ function Row({
         </div>
       </td>
       <td className="px-1 py-1">
-        <div className={cn("font-semibold tabular-nums", income ? "text-good" : "text-foreground")}>
+        <div className={cn("flex items-center gap-1 font-semibold tabular-nums", income ? "text-good" : "text-foreground")}>
+          <button
+            type="button"
+            title={income ? "Income. Tap to make it an expense." : "Expense. Tap to make it income."}
+            aria-label={income ? "Income: make it an expense" : "Expense: make it income"}
+            onClick={() => onPatch(t, { type: income ? "expense" : "income" }, { type: income ? "expense" : "income" })}
+            className={cn(
+              "press grid size-6 shrink-0 place-items-center rounded-md text-xs font-bold transition-colors",
+              income ? "bg-good/15 text-good hover:bg-good/25" : "bg-muted text-muted-foreground hover:bg-primary/15 hover:text-primary",
+            )}
+          >
+            {income ? "+" : "−"}
+          </button>
           <input
             aria-label={income ? "Income in rupiah" : "Amount in rupiah"}
             inputMode="numeric"

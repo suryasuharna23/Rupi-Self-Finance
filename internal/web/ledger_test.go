@@ -86,6 +86,12 @@ func (f *fakeLedger) UpdateDescription(_ context.Context, u, id, v string) (tran
 func (f *fakeLedger) UpdateDate(_ context.Context, u, id string, v time.Time) (transaction.Transaction, error) {
 	return f.edit(u, id, "date", func(t *transaction.Transaction) { t.OccurredAt = v })
 }
+func (f *fakeLedger) UpdateType(_ context.Context, u, id string, typ parser.TransactionType, category string) (transaction.Transaction, error) {
+	if !knownCategory(typ, category) {
+		return transaction.Transaction{}, transaction.ErrInvalidCategory
+	}
+	return f.edit(u, id, "type", func(t *transaction.Transaction) { t.Type, t.Category = typ, category })
+}
 func (f *fakeLedger) Delete(_ context.Context, u, id string) error {
 	if _, err := f.find(u, id); err != nil {
 		return err

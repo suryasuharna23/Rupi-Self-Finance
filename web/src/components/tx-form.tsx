@@ -89,7 +89,8 @@ export function TxForm({ tx, kind: firstKind = "expense", timezone, categories, 
       if (tx) {
         const body: Parameters<typeof editTransaction>[1] = {}
         if (amount !== tx.amount) body.amount = amount
-        if (category !== tx.category) body.category = category
+        if (kind !== tx.type) body.type = kind // the category moves with it
+        if (category !== tx.category || kind !== tx.type) body.category = category
         if (description.trim() !== tx.description && description.trim() !== "") body.description = description
         if (date !== localDay(tx.occurred_at, timezone)) body.date = date
         if (Object.keys(body).length === 0) {
@@ -188,31 +189,29 @@ export function TxForm({ tx, kind: firstKind = "expense", timezone, categories, 
           className="grid gap-4"
           autoComplete="off"
         >
-          {!editing && (
-            <Segmented
-              label="Type"
-              value={kind}
-              onChange={switchKind}
-              options={[
-                {
-                  value: "expense",
-                  label: (
-                    <>
-                      <ArrowUpRight className="size-4" aria-hidden /> Expense
-                    </>
-                  ),
-                },
-                {
-                  value: "income",
-                  label: (
-                    <>
-                      <ArrowDownLeft className="size-4" aria-hidden /> Income
-                    </>
-                  ),
-                },
-              ]}
-            />
-          )}
+          <Segmented
+            label="Type"
+            value={kind}
+            onChange={switchKind}
+            options={[
+              {
+                value: "expense",
+                label: (
+                  <>
+                    <ArrowUpRight className="size-4" aria-hidden /> Expense
+                  </>
+                ),
+              },
+              {
+                value: "income",
+                label: (
+                  <>
+                    <ArrowDownLeft className="size-4" aria-hidden /> Income
+                  </>
+                ),
+              },
+            ]}
+          />
 
           <div className={cn("grid gap-2 rounded-2xl p-4 transition-colors", income ? "glow-good" : "glow-card", "ring-1 ring-border")}>
             <Label htmlFor="tx-amount" className="text-xs text-muted-foreground">
