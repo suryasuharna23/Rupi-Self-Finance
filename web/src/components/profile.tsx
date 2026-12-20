@@ -94,7 +94,7 @@ export function Profile({ me, onChange, onLogout, onCommand }: Props) {
       <Appearance />
 
       <Card className="rise rise-3 gap-0 py-2">
-        <Row icon={Smartphone} title="Add to home screen" hint="Open Rupi like any other app">
+        <Row icon={Smartphone} title="Add to home screen" hint="Open Sunrise Cash like any other app">
           <ul className="grid gap-2">
             <li>
               <span className="font-medium text-foreground">Android (Chrome):</span> menu ⋮ → <em>Install app</em> or{" "}
@@ -111,12 +111,12 @@ export function Profile({ me, onChange, onLogout, onCommand }: Props) {
               Sign out, then choose <span className="font-medium text-foreground">Forgot password?</span> on the sign-in screen. Enter
               your email, your recovery code and a new password. You get a new recovery code, and every other device is signed out.
             </p>
-            <p>Rupi never sends email, so keep your recovery code safe.</p>
+            <p>Sunrise Cash never sends email, so keep your recovery code safe.</p>
           </Row>
         )}
-        <Row icon={ShieldCheck} title="Privacy" hint="What Rupi keeps">
+        <Row icon={ShieldCheck} title="Privacy" hint="What Sunrise Cash keeps">
           <p>
-            Rupi keeps your transactions, name, {me.email ? "email, " : ""}time zone and budget. A message Rupi's rules do not
+            Sunrise Cash keeps your transactions, name, {me.email ? "email, " : ""}time zone and budget. A message Sunrise Cash's rules do not
             understand may be sent to an AI service, without your name or email. Your password is stored as a hash nobody can read.
           </p>
         </Row>
@@ -135,7 +135,7 @@ export function Profile({ me, onChange, onLogout, onCommand }: Props) {
         >
           <Trash2 /> Delete account & all data
         </Button>
-        <p className="text-center text-xs text-muted-foreground">Rupi asks you to confirm in the chat first.</p>
+        <p className="text-center text-xs text-muted-foreground">Sunrise Cash asks you to confirm in the chat first.</p>
       </div>
     </div>
   )
@@ -173,7 +173,7 @@ function EditProfile({ me, onChange }: { me: Me; onChange: (me: Me) => void }) {
     <Card className="rise rise-2">
       <CardHeader>
         <CardTitle>Edit profile</CardTitle>
-        <CardDescription>Your name is how Rupi greets you. Your time zone sets the date of every record.</CardDescription>
+        <CardDescription>Your name is how Sunrise Cash greets you. Your time zone sets the date of every record.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={save} className="grid gap-4" autoComplete="off">
@@ -222,9 +222,9 @@ function EditProfile({ me, onChange }: { me: Me; onChange: (me: Me) => void }) {
 }
 
 const THEMES: { value: ThemeChoice; label: string; icon: LucideIcon }[] = [
-  { value: "system", label: "System", icon: Monitor },
   { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "System", icon: Monitor },
 ]
 
 function Appearance() {
@@ -233,7 +233,7 @@ function Appearance() {
     <Card className="rise rise-2" size="sm">
       <CardHeader>
         <CardTitle>Appearance</CardTitle>
-        <CardDescription>System follows your phone's light or dark setting.</CardDescription>
+        <CardDescription>Light unless you choose otherwise. System follows your phone's setting.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Theme">

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react"
-import { House, LayoutDashboard, MessageCircle, Moon, Sun, UserRound, WifiOff } from "lucide-react"
+import { House, LayoutDashboard, MessageCircle, Moon, Plus, Sun, UserRound, WifiOff } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Avatar } from "@/components/avatar"
 import { Chat, type ChatCommand } from "@/components/chat"
@@ -7,6 +7,10 @@ import { Home } from "@/components/home"
 import { Profile } from "@/components/profile"
 import { Login } from "@/components/login"
 import { RecoveryCode } from "@/components/recovery-code"
+import { Toaster } from "@/components/toaster"
+import { BirdLoader, BirdScreen } from "@/components/bird-loader"
+import { Wordmark } from "@/components/wordmark"
+import { TxForm } from "@/components/tx-form"
 import { useTheme } from "@/lib/theme"
 import { ApiError, config as fetchConfig, logout, me as fetchMe, setUnauthorizedHandler, useOffline, type Config, type Me } from "@/lib/api"
 
@@ -26,6 +30,7 @@ export default function App() {
   const [tab, setTab] = useState("home")
   const [command, setCommand] = useState<ChatCommand | null>(null)
   const [cfg, setCfg] = useState<Config | null>(null)
+  const [adding, setAdding] = useState(false)
   const offline = useOffline()
 
   useEffect(() => {
@@ -60,11 +65,7 @@ export default function App() {
   }
 
   if (screen.kind === "boot") {
-    return (
-      <p role="status" className="p-6 text-center text-muted-foreground">
-        Loading…
-      </p>
-    )
+    return <BirdScreen label="Waking up" />
   }
   if (screen.kind === "failed") {
     return (
@@ -99,17 +100,27 @@ export default function App() {
   }
 
   const me = screen.me
+  // Typing a transaction by hand needs the server's ledger.
+  const canAdd = !!cfg?.ledger
   function toChat(text: string, send: boolean) {
     setCommand((c) => ({ n: (c?.n ?? 0) + 1, text, send }))
     setTab("chat")
   }
-  const loading = <p role="status" className="p-6 text-center text-muted-foreground">Loading…</p>
+  const loading = <BirdLoader label="Loading" className="py-16" />
 
   return (
-    <Tabs value={tab} onValueChange={setTab} className="mx-auto h-dvh max-w-2xl gap-0">
+    <Tabs value={tab} onValueChange={setTab} className="relative mx-auto h-dvh max-w-2xl gap-0">
       <header className="flex items-center gap-2.5 border-b bg-background/80 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
         <img src="/icon.svg" alt="" className="size-8 rounded-lg" />
-        <h1 className="flex-1 text-lg font-semibold tracking-tight">{TITLES[tab] ?? "Rupi"}</h1>
+        <h1 className="min-w-0 flex-1 truncate">
+          {tab === "home" ? (
+            <Wordmark className="text-lg" />
+          ) : (
+            <span key={tab} className="fade-in text-lg font-semibold tracking-tight">
+              {TITLES[tab]}
+            </span>
+          )}
+        </h1>
         <button
           type="button"
           onClick={() => setTab("profile")}
@@ -125,18 +136,28 @@ export default function App() {
           <WifiOff className="size-4" /> No connection. Showing the last data.
         </p>
       )}
-      <TabsContent value="home" className="min-h-0 overflow-y-auto">
-        <Home me={me} ledger={!!cfg?.ledger} onRecord={(text) => toChat(text ?? "", false)} onOpenDashboard={() => setTab("dash")} />
+      <TabsContent value="home" className="min-h-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+        <Home
+          me={me}
+          ledger={!!cfg?.ledger}
+          onRecord={(text) => toChat(text ?? "", false)}
+          onOpenDashboard={() => setTab("dash")}
+          onAdd={canAdd ? () => setAdding(true) : undefined}
+        />
       </TabsContent>
-      <TabsContent value="chat" forceMount className="flex min-h-0 flex-col data-[state=inactive]:hidden">
+      <TabsContent value="chat" forceMount className="flex min-h-0 flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom))] data-[state=inactive]:hidden">
         <Chat name={me.name} command={command} />
       </TabsContent>
-      <TabsContent value="dash" className="min-h-0 overflow-y-auto">
+      <TabsContent value="dash" className="min-h-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         <Suspense fallback={loading}>
-          {cfg?.ledger ? <Insights categories={cfg.categories} onRecord={() => toChat("", false)} /> : <Dashboard />}
+          {cfg?.ledger ? (
+            <Insights timezone={me.timezone} categories={cfg.categories} onRecord={() => toChat("", false)} onAdd={() => setAdding(true)} />
+          ) : (
+            <Dashboard />
+          )}
         </Suspense>
       </TabsContent>
-      <TabsContent value="profile" className="min-h-0 overflow-y-auto">
+      <TabsContent value="profile" className="min-h-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         <Profile
           me={me}
           onChange={(next) => setScreen({ kind: "app", me: next })}
@@ -144,12 +165,12 @@ export default function App() {
           onCommand={(text) => toChat(text, true)}
         />
       </TabsContent>
-      <TabsList className="h-auto w-full group-data-horizontal/tabs:h-auto shrink-0 rounded-none border-t bg-background p-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+      <TabsList className="absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 h-auto w-auto group-data-horizontal/tabs:h-auto rounded-[1.75rem] border border-black/5 bg-background/85 p-1.5 shadow-[0_12px_32px_-12px_rgba(28,25,23,0.35)] backdrop-blur-xl dark:border-white/10 dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.8)]">
         {NAV.map(({ value, label, icon: Icon }) => (
           <TabsTrigger
             key={value}
             value={value}
-            className="group/nav h-14 flex-col gap-1 rounded-xl border-0 text-[11px] focus-visible:ring-2 data-active:bg-transparent data-active:text-primary data-active:shadow-none group-data-[variant=default]/tabs-list:data-active:shadow-none after:hidden dark:data-active:border-transparent dark:data-active:bg-transparent dark:data-active:text-primary"
+            className="group/nav h-14 flex-col gap-1 rounded-[1.35rem] border-0 text-[11px] focus-visible:ring-2 data-active:bg-transparent data-active:text-primary data-active:shadow-none group-data-[variant=default]/tabs-list:data-active:shadow-none after:hidden dark:data-active:border-transparent dark:data-active:bg-transparent dark:data-active:text-primary"
           >
             <span className="grid h-7 w-14 place-items-center rounded-full transition-colors group-data-[state=active]/nav:bg-primary/12">
               <Icon className="size-5" />
@@ -158,6 +179,20 @@ export default function App() {
           </TabsTrigger>
         ))}
       </TabsList>
+      {canAdd && (tab === "home" || tab === "dash") && (
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
+          aria-label="Add a transaction by hand"
+          className="pop-in press fixed right-[max(1rem,calc(50%-20rem))] bottom-[calc(6rem+env(safe-area-inset-bottom))] z-40 grid size-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-xl shadow-primary/30 hover:bg-primary/90"
+        >
+          <Plus className="size-6" aria-hidden />
+        </button>
+      )}
+      {adding && cfg && (
+        <TxForm timezone={me.timezone} categories={cfg.categories} onClose={() => setAdding(false)} />
+      )}
+      <Toaster />
     </Tabs>
   )
 }
@@ -169,7 +204,7 @@ const NAV = [
   { value: "profile", label: "Profile", icon: UserRound },
 ] as const
 
-const TITLES: Record<string, string> = { home: "Rupi", chat: "Record", dash: "Insights", profile: "Profile" }
+const TITLES: Record<string, string> = { home: "Sunrise Cash", chat: "Record", dash: "Insights", profile: "Profile" }
 
 // Flips between light and dark. Profile → Appearance can hand it back to the phone.
 function ThemeToggle() {

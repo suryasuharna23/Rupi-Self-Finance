@@ -31,7 +31,13 @@ type Ledger interface {
 	UpdateCategory(ctx context.Context, userID, txID, category string) (transaction.Transaction, error)
 	UpdateDescription(ctx context.Context, userID, txID, description string) (transaction.Transaction, error)
 	UpdateDate(ctx context.Context, userID, txID string, date time.Time) (transaction.Transaction, error)
+	UpdateType(ctx context.Context, userID, txID string, typ parser.TransactionType, category string) (transaction.Transaction, error)
 	Delete(ctx context.Context, userID, txID string) error
+
+	// The transaction table and form entries (RUPI-508).
+	List(ctx context.Context, userID string, f report.ListFilter) (report.ListPage, error)
+	Create(ctx context.Context, userID, sourceMessageID string, source parser.Source, txs []parser.ParsedTransaction) ([]transaction.Transaction, error)
+	FindByMessage(ctx context.Context, userID, messageID string) ([]transaction.Transaction, error)
 
 	Budget(ctx context.Context, userID string) (int64, error)
 	SetBudget(ctx context.Context, userID string, limit int64) error
@@ -53,6 +59,8 @@ const (
 
 func (s *Server) ledgerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/report", s.authed(s.report))
+	mux.HandleFunc("GET /api/transactions", s.authed(s.listTransactions))
+	mux.HandleFunc("POST /api/transactions", s.authed(s.createTransaction))
 	mux.HandleFunc("POST /api/transactions/{id}", s.authed(s.editTransaction))
 	mux.HandleFunc("POST /api/transactions/{id}/delete", s.authed(s.deleteTransaction))
 	mux.HandleFunc("GET /api/budget", s.authed(s.getBudget))
@@ -195,6 +203,9 @@ type editRequest struct {
 	Category    *string `json:"category"`
 	Description *string `json:"description"`
 	Date        *string `json:"date"` // YYYY-MM-DD; the time of day is kept
+	// Type turns an expense into income or back. The category moves with it:
+	// the one given, or the best guess from the description.
+	Type *string `json:"type"`
 }
 
 func (s *Server) txID(w http.ResponseWriter, r *http.Request) (string, bool) {
@@ -218,7 +229,7 @@ func (s *Server) editTransaction(w http.ResponseWriter, r *http.Request, p princ
 	if !readJSON(w, r, &in) {
 		return
 	}
-	if in.Amount == nil && in.Category == nil && in.Description == nil && in.Date == nil {
+	if in.Amount == nil && in.Category == nil && in.Description == nil && in.Date == nil && in.Type == nil {
 		writeError(w, http.StatusBadRequest, "Nothing to change.")
 		return
 	}
@@ -245,14 +256,41 @@ func (s *Server) editTransaction(w http.ResponseWriter, r *http.Request, p princ
 			return
 		}
 	}
+	var newType parser.TransactionType
+	if in.Type != nil {
+		n, ok := typeNumber(*in.Type)
+		if !ok || n == 0 {
+			writeError(w, http.StatusBadRequest, "The type must be expense or income.")
+			return
+		}
+		newType = parser.TransactionType(n)
+	}
 	ctx := r.Context()
 	t, err := s.opts.Ledger.FindByID(ctx, p.ID, id)
 	if s.txProblem(w, r, err) {
 		return
 	}
-	if in.Category != nil && !knownCategory(t.Type, *in.Category) {
+	kind := t.Type
+	if in.Type != nil {
+		kind = newType
+	}
+	if in.Category != nil && !knownCategory(kind, *in.Category) {
 		writeError(w, http.StatusBadRequest, "Choose one of the categories.")
 		return
+	}
+	if in.Type != nil && newType != t.Type {
+		category := ""
+		switch {
+		case in.Category != nil:
+			category = *in.Category
+		case in.Description != nil:
+			category, _ = parser.Categorize(description, newType)
+		default:
+			category, _ = parser.Categorize(t.Description, newType)
+		}
+		if t, err = s.opts.Ledger.UpdateType(ctx, p.ID, id, newType, category); s.txProblem(w, r, err) {
+			return
+		}
 	}
 	if in.Amount != nil && *in.Amount != t.Amount {
 		if t, err = s.opts.Ledger.UpdateAmount(ctx, p.ID, id, *in.Amount); s.txProblem(w, r, err) {

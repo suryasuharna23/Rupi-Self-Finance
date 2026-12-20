@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -26,6 +27,10 @@ type fakeLedger struct {
 	end       time.Time
 	exportArg [2]time.Time
 	rows      []report.RecentTransaction
+	listArg   report.ListFilter
+	page      report.ListPage
+	created   map[string]transaction.Transaction // by source message id
+	creates   []parser.ParsedTransaction
 }
 
 func newFakeLedger() *fakeLedger {
@@ -81,12 +86,51 @@ func (f *fakeLedger) UpdateDescription(_ context.Context, u, id, v string) (tran
 func (f *fakeLedger) UpdateDate(_ context.Context, u, id string, v time.Time) (transaction.Transaction, error) {
 	return f.edit(u, id, "date", func(t *transaction.Transaction) { t.OccurredAt = v })
 }
+func (f *fakeLedger) UpdateType(_ context.Context, u, id string, typ parser.TransactionType, category string) (transaction.Transaction, error) {
+	if !knownCategory(typ, category) {
+		return transaction.Transaction{}, transaction.ErrInvalidCategory
+	}
+	return f.edit(u, id, "type", func(t *transaction.Transaction) { t.Type, t.Category = typ, category })
+}
 func (f *fakeLedger) Delete(_ context.Context, u, id string) error {
 	if _, err := f.find(u, id); err != nil {
 		return err
 	}
 	f.deleted = true
 	return nil
+}
+func (f *fakeLedger) List(_ context.Context, userID string, lf report.ListFilter) (report.ListPage, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.listArg = lf
+	return f.page, nil
+}
+func (f *fakeLedger) Create(_ context.Context, _ string, source string, src parser.Source, txs []parser.ParsedTransaction) ([]transaction.Transaction, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if _, ok := f.created[source]; ok {
+		return nil, transaction.ErrAlreadyExists
+	}
+	if src != parser.SourceManual || len(txs) != 1 {
+		return nil, fmt.Errorf("create from %v with %d rows", src, len(txs))
+	}
+	p := txs[0]
+	t := transaction.Transaction{ID: fmt.Sprintf("bbbbbbbb-0000-4000-8000-%012d", len(f.created)+1), Type: p.Type, Amount: p.Amount,
+		Description: p.Description, Category: p.Category, OccurredAt: p.OccurredAt}
+	if f.created == nil {
+		f.created = map[string]transaction.Transaction{}
+	}
+	f.created[source] = t
+	f.creates = append(f.creates, p)
+	return []transaction.Transaction{t}, nil
+}
+func (f *fakeLedger) FindByMessage(_ context.Context, _ string, source string) ([]transaction.Transaction, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if t, ok := f.created[source]; ok {
+		return []transaction.Transaction{t}, nil
+	}
+	return nil, nil
 }
 func (f *fakeLedger) Budget(context.Context, string) (int64, error) { return f.budget, nil }
 func (f *fakeLedger) SetBudget(_ context.Context, _ string, v int64) error {

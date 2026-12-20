@@ -278,10 +278,10 @@ func (s *Server) clearSession(w http.ResponseWriter) {
 func (s *Server) serviceError(w http.ResponseWriter, r *http.Request, err error) {
 	s.log.ErrorContext(r.Context(), "web call failed", "err", err, "request_id", grpcx.RequestID(r.Context()))
 	if code := status.Code(err); code == codes.Unavailable || code == codes.DeadlineExceeded {
-		writeError(w, http.StatusServiceUnavailable, "Rupi is busy. Try again in a moment.")
+		writeError(w, http.StatusServiceUnavailable, "Sunrise Cash is busy. Try again in a moment.")
 		return
 	}
-	writeError(w, http.StatusBadGateway, "Something went wrong on Rupi's side. Try again in a moment.")
+	writeError(w, http.StatusBadGateway, "Something went wrong on our side. Try again in a moment.")
 }
 
 // ---- authentication ----

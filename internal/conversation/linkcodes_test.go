@@ -156,7 +156,7 @@ func webService(t *testing.T) (*harness, *RedisLinkCodes) {
 func TestWebCommandGivesACodeThatLogsIn(t *testing.T) {
 	h, _ := webService(t)
 	reply := replyText(h.send("/web"))
-	for _, want := range []string{"Kode untuk membuka Rupi di web", "5 menit", "sekali", "https://rupi.example/app"} {
+	for _, want := range []string{"Kode untuk membuka Sunrise Cash di web", "5 menit", "sekali", "https://rupi.example/app"} {
 		if !strings.Contains(reply, want) {
 			t.Errorf("reply lacks %q:\n%s", want, reply)
 		}

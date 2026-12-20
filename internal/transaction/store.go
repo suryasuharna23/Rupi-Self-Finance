@@ -113,6 +113,53 @@ func (s *Store) UpdateDate(ctx context.Context, userID, txID string, date time.T
 	return s.updateField(ctx, userID, txID, "occurred_at", date)
 }
 
+// UpdateType turns an expense into income or back, and moves it to a category
+// of the new type in the same step: a category belongs to one type. Both
+// changes are recorded in the audit trail (RUPI-509).
+func (s *Store) UpdateType(ctx context.Context, userID, txID string, typ parser.TransactionType, category string) (Transaction, error) {
+	if typ != parser.TypeExpense && typ != parser.TypeIncome {
+		return Transaction{}, ErrInvalidCategory
+	}
+	var out Transaction
+	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		var old Transaction
+		err := tx.QueryRow(ctx, `
+			SELECT t.id, t.type, t.amount, t.description, c.name, t.occurred_at
+			FROM transaction_svc.transactions t
+			JOIN transaction_svc.categories c ON c.id = t.category_id
+			WHERE t.id = $1 AND t.user_id = $2 AND t.deleted_at IS NULL FOR UPDATE OF t`, txID, userID,
+		).Scan(&old.ID, &old.Type, &old.Amount, &old.Description, &old.Category, &old.OccurredAt)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		var categoryID string
+		err = tx.QueryRow(ctx, `SELECT id FROM transaction_svc.categories
+			WHERE name = $1 AND type = $2 AND (user_id IS NULL OR user_id = $3)
+			ORDER BY user_id NULLS LAST LIMIT 1`, category, int(typ), userID).Scan(&categoryID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrInvalidCategory
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE transaction_svc.transactions SET type = $2, category_id = $3, updated_at = now() WHERE id = $1`,
+			txID, int(typ), categoryID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO transaction_svc.transaction_edits (transaction_id, field, old_value, new_value)
+			VALUES ($1, 'type', $2, $3), ($1, 'category', $4, $5)`, txID, old.Type.String(), typ.String(), old.Category, category); err != nil {
+			return err
+		}
+		old.Type, old.Category = typ, category
+		out = old
+		return nil
+	})
+	return out, err
+}
+
 // updateField accepts only the three fields above. The row lock, update, and
 // edit record share a transaction so the audit trail always matches the data.
 func (s *Store) updateField(ctx context.Context, userID, txID, field string, value any) (Transaction, error) {

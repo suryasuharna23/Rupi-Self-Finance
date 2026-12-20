@@ -158,7 +158,7 @@ func buildQuery(text string, now time.Time) *ReportQuery {
 		r := monthRange(now)
 		q.Range = DateRange{Start: r.Start.AddDate(0, -1, 0), End: r.Start}
 	}
-	if containsAny(text, []string{"pemasukan", "dapet", "dapat", "masuk"}) {
+	if containsAny(text, incomeMarkers) || containsAny(text, []string{"dapet", "dapat", "masuk"}) {
 		q.Type = TypeIncome
 	}
 	if cat, ok := Categorize(text, q.Type); ok {

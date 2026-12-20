@@ -36,7 +36,7 @@ func TestEnglishRepliesForTheWeb(t *testing.T) {
 	if c := h.txs.txs[0].Category; c != parser.CatFood {
 		t.Errorf("stored category = %q", c)
 	}
-	assertContains(t, h.sendEnglish("/help"), "How to use Rupi")
+	assertContains(t, h.sendEnglish("/help"), "How to use Sunrise Cash")
 	assertContains(t, h.sendEnglish("/summary"), "Summary:")
 	assertContains(t, h.sendEnglish("/deleteaccount"), "Delete your account?")
 	assertContains(t, h.tapEnglish("hapusakun:tidak"), "OK, your account stays.")

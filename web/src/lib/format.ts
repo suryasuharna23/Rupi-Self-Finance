@@ -180,3 +180,15 @@ export function daysInMonth(iso: string): number {
   const d = parseDay(iso)
   return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
 }
+
+// 25000 → "25.000", for amount inputs.
+export const grouped = (n: number) => number.format(n)
+
+// The time where the person lives, as HH:MM.
+export function nowClock(timeZone: string, now = new Date()): string {
+  try {
+    return new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now)
+  } catch {
+    return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
+  }
+}

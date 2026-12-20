@@ -11,7 +11,10 @@ import {
   Flame,
   type LucideIcon,
   MessageCirclePlus,
+  PencilLine,
+  PieChart,
   PiggyBank,
+  Table2,
   Search,
   Sparkles,
   Target,
@@ -26,7 +29,11 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CategoryIcon } from "@/components/category-icon"
 import { PeriodChart } from "@/components/period-chart"
-import { TxEditor } from "@/components/tx-editor"
+import { Money } from "@/components/count-up"
+import { Segmented } from "@/components/segmented"
+import { TxForm } from "@/components/tx-form"
+import { TxTable } from "@/components/tx-table"
+import { useOnChange } from "@/lib/changes"
 import { exportURL, report as fetchReport, setBudget as saveBudget, type Report, type Span, type Tx } from "@/lib/api"
 import {
   addDays,
@@ -41,7 +48,6 @@ import {
   percentChange,
   rupiah,
   shortDay,
-  signed,
 } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -54,14 +60,57 @@ const SPANS: { value: Span; label: string }[] = [
 ]
 
 type Props = {
+  timezone: string
   categories: { expense: string[]; income: string[] }
   onRecord: () => void
+  onAdd: () => void
+}
+
+type View = "overview" | "table"
+
+// Two views: every transaction as a table (shown first), and the overview of one period.
+export function Insights(props: Props) {
+  const [view, setView] = useState<View>("table")
+  return (
+    <div className="mx-auto grid max-w-2xl gap-4 px-4 pt-4 pb-20">
+      <Segmented
+        label="View"
+        value={view}
+        onChange={setView}
+        options={[
+          {
+            value: "table",
+            label: (
+              <>
+                <Table2 className="size-4" aria-hidden /> Table
+              </>
+            ),
+          },
+          {
+            value: "overview",
+            label: (
+              <>
+                <PieChart className="size-4" aria-hidden /> Overview
+              </>
+            ),
+          },
+        ]}
+      />
+      <div key={view} className="fade-in">
+        {view === "overview" ? (
+          <Overview {...props} />
+        ) : (
+          <TxTable timezone={props.timezone} categories={props.categories} onAdd={props.onAdd} />
+        )}
+      </div>
+    </div>
+  )
 }
 
 // The dashboard for any day, week or month: totals against the period
 // before, the budget, a chart, highlights, categories, every transaction (to
 // search, fix or delete), and a CSV export.
-export function Insights({ categories, onRecord }: Props) {
+function Overview({ categories, onRecord, onAdd }: Props) {
   const [span, setSpan] = useState<Span>("month")
   const [anchor, setAnchor] = useState<string | null>(null) // a day inside the period; null is today
   const [data, setData] = useState<Report | null>(null)
@@ -83,6 +132,9 @@ export function Insights({ categories, onRecord }: Props) {
   useEffect(() => {
     void load(span, anchor)
   }, [load, span, anchor])
+
+  // An entry added or changed anywhere shows here at once.
+  useOnChange(() => void load(span, anchor, true))
 
   useEffect(() => {
     const refresh = () => {
@@ -117,25 +169,9 @@ export function Insights({ categories, onRecord }: Props) {
   }
 
   return (
-    <div className="mx-auto grid max-w-2xl gap-4 px-4 pt-4 pb-8">
+    <div className="grid gap-4">
       <div className="grid gap-3">
-        <div role="tablist" aria-label="Period" className="grid grid-cols-3 rounded-xl bg-muted p-1">
-          {SPANS.map((s) => (
-            <button
-              key={s.value}
-              type="button"
-              role="tab"
-              aria-selected={span === s.value}
-              onClick={() => choose(s.value)}
-              className={cn(
-                "h-9 rounded-lg text-sm font-medium transition-all",
-                span === s.value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
+        <Segmented label="Period" value={span} onChange={choose} options={SPANS} />
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" className="size-10" aria-label={`Previous ${span}`} disabled={!shown} onClick={() => move(-1)}>
             <ChevronLeft />
@@ -193,7 +229,7 @@ export function Insights({ categories, onRecord }: Props) {
           <Totals data={shown} />
           <BudgetCard data={shown} onSaved={() => void load(span, anchor, true)} />
           {shown.count === 0 ? (
-            <Empty data={shown} onRecord={onRecord} />
+            <Empty data={shown} onRecord={onRecord} onAdd={onAdd} />
           ) : (
             <>
               <Card className="rise rise-2">
@@ -214,14 +250,7 @@ export function Insights({ categories, onRecord }: Props) {
       )}
 
       {editing && shown && (
-        <TxEditor
-          tx={editing}
-          timezone={shown.timezone}
-          today={shown.today}
-          categories={categories}
-          onClose={() => setEditing(null)}
-          onChanged={() => void load(span, anchor, true)}
-        />
+        <TxForm tx={editing} timezone={shown.timezone} categories={categories} onClose={() => setEditing(null)} />
       )}
     </div>
   )
@@ -265,17 +294,35 @@ function daysSoFar(d: Report): number {
 
 // ---- totals ----
 
-function Change({ now, before, name, lowerIsGood }: { now: number; before: number; name: string; lowerIsGood?: boolean }) {
+function Change({
+  now,
+  before,
+  name,
+  lowerIsGood,
+  onHero,
+}: {
+  now: number
+  before: number
+  name: string
+  lowerIsGood?: boolean
+  onHero?: boolean
+}) {
   const pct = percentChange(now, before)
+  const quiet = onHero ? "text-white/75" : "text-muted-foreground"
   if (pct === null) {
-    return <span className="text-xs text-muted-foreground">{now > 0 ? `Nothing ${name}` : "—"}</span>
+    return <span className={cn("text-xs", quiet)}>{now > 0 ? `Nothing ${name}` : "—"}</span>
   }
-  if (pct === 0) return <span className="text-xs text-muted-foreground">Same as {name}</span>
+  if (pct === 0) return <span className={cn("text-xs", quiet)}>Same as {name}</span>
   const up = pct > 0
   const good = lowerIsGood ? !up : up
   const Icon = up ? ArrowUpRight : ArrowDownRight
   return (
-    <span className={cn("inline-flex items-center gap-0.5 text-xs font-medium", good ? "text-good" : "text-muted-foreground")}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-0.5 text-xs font-medium",
+        onHero ? "rounded-full bg-white/15 px-2 py-0.5 text-white" : good ? "text-good" : "text-muted-foreground",
+      )}
+    >
       <Icon className="size-3.5" aria-hidden />
       {Math.abs(pct)}% {up ? "more" : "less"} than {name}
     </span>
@@ -287,24 +334,25 @@ function Totals({ data }: { data: Report }) {
   const name = previousName(data)
   return (
     <div className="rise grid grid-cols-2 gap-3">
-      <Card size="sm" className="col-span-2">
-        <CardContent className="grid gap-1">
-          <span className="text-xs text-muted-foreground">Spent</span>
-          <span className="text-3xl font-bold tracking-tight tabular-nums">{rupiah(data.expense)}</span>
-          <Change now={data.expense} before={data.prev_expense} name={name} lowerIsGood />
-        </CardContent>
-      </Card>
-      <Card size="sm">
+      <div className="hero shine relative col-span-2 grid gap-1 overflow-hidden rounded-3xl p-5 text-white shadow-lg shadow-primary/20">
+        <span aria-hidden className="hero-orb float-slow pointer-events-none absolute -top-16 -right-12 size-48 rounded-full" />
+        <span className="relative text-xs font-medium tracking-wide text-white/75 uppercase">Spent</span>
+        <Money value={data.expense} className="relative text-4xl font-bold tracking-tight tabular-nums" />
+        <span className="relative">
+          <Change now={data.expense} before={data.prev_expense} name={name} lowerIsGood onHero />
+        </span>
+      </div>
+      <Card size="sm" className="lift glow-good">
         <CardContent className="grid gap-1">
           <span className="text-xs text-muted-foreground">Received</span>
-          <span className="text-lg font-semibold tabular-nums">{rupiah(data.income)}</span>
+          <Money value={data.income} className="text-lg font-semibold tabular-nums" />
           <Change now={data.income} before={data.prev_income} name={name} />
         </CardContent>
       </Card>
-      <Card size="sm">
+      <Card size="sm" className="lift glow-card">
         <CardContent className="grid gap-1">
           <span className="text-xs text-muted-foreground">Balance</span>
-          <span className={cn("text-lg font-semibold tabular-nums", net > 0 && "text-good")}>{net === 0 ? rupiah(0) : signed(net)}</span>
+          <Money value={net} sign className={cn("text-lg font-semibold tabular-nums", net > 0 && "text-good")} />
           <span className="text-xs text-muted-foreground">
             {data.count} transaction{data.count === 1 ? "" : "s"}
           </span>
@@ -458,7 +506,7 @@ function BudgetCard({ data, onSaved }: { data: Report; onSaved: () => void }) {
               aria-valuemax={100}
               aria-valuenow={Math.round(share * 100)}
             >
-              <div className={cn("h-full rounded-full transition-all", tone)} style={{ width: `${Math.max(share * 100, 2)}%` }} />
+              <div className={cn("grow-x h-full rounded-full transition-all duration-500", tone)} style={{ width: `${Math.max(share * 100, 2)}%` }} />
             </div>
             <div className="flex items-baseline justify-between gap-2 text-sm">
               <span className="tabular-nums">
@@ -600,7 +648,7 @@ function Highlights({ data }: { data: Report }) {
       <CardContent>
         <ul className="grid gap-3">
           {list.map((h, i) => (
-            <li key={i} className="flex gap-3 text-sm leading-relaxed text-muted-foreground">
+            <li key={i} className="rise flex gap-3 text-sm leading-relaxed text-muted-foreground" style={{ animationDelay: `${120 + i * 60}ms` }}>
               <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
                 <h.icon className="size-4" />
               </span>
@@ -624,20 +672,16 @@ function Categories({ data }: { data: Report }) {
     <Card className="rise rise-3">
       <CardHeader className="flex flex-row items-center justify-between gap-2">
         <CardTitle>By category</CardTitle>
-        <div role="tablist" aria-label="Kind" className="flex rounded-lg bg-muted p-0.5 text-xs">
-          {(["expense", "income"] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={kind === k}
-              onClick={() => setKind(k)}
-              className={cn("rounded-md px-2.5 py-1 font-medium", kind === k ? "bg-background shadow-sm" : "text-muted-foreground")}
-            >
-              {k === "expense" ? "Spending" : "Income"}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Kind"
+          size="sm"
+          value={kind}
+          onChange={setKind}
+          options={[
+            { value: "expense", label: "Spending" },
+            { value: "income", label: "Income" },
+          ]}
+        />
       </CardHeader>
       <CardContent>
         {list.length === 0 ? (
@@ -654,7 +698,7 @@ function Categories({ data }: { data: Report }) {
                   </div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                     <div
-                      className={cn("h-full rounded-full", kind === "income" ? "bg-good" : "bg-chart-1")}
+                      className={cn("grow-x h-full rounded-full", kind === "income" ? "bg-good" : "bg-chart-1")}
                       style={{ width: `${Math.max((c.amount / max) * 100, 2)}%` }}
                     />
                   </div>
@@ -765,7 +809,7 @@ function Transactions({ data, onEdit }: { data: Report; onEdit: (t: Tx) => void 
                         <button
                           type="button"
                           onClick={() => onEdit(t)}
-                          className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-accent"
+                          className="press -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-accent"
                         >
                           <CategoryIcon category={t.category} income={income} />
                           <span className="grid min-w-0 flex-1">
@@ -813,22 +857,27 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 // ---- empty and export ----
 
-function Empty({ data, onRecord }: { data: Report; onRecord: () => void }) {
+function Empty({ data, onRecord, onAdd }: { data: Report; onRecord: () => void; onAdd: () => void }) {
   return (
     <Card className="rise rise-2">
       <CardContent className="grid justify-items-center gap-3 py-6 text-center">
-        <span aria-hidden className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
+        <span aria-hidden className="pop-in grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
           <Sparkles className="size-7" />
         </span>
         <div className="grid gap-1">
           <p className="font-semibold">Nothing recorded {data.span === "day" ? "on this day" : `in this ${data.span}`}</p>
-          <p className="max-w-xs text-sm text-muted-foreground">Write what you spent in the chat, like you would text a friend.</p>
+          <p className="max-w-xs text-sm text-muted-foreground">Write it in the chat like you would text a friend, or add it by hand.</p>
         </div>
-        {isCurrent(data) && (
-          <Button onClick={onRecord} className="mt-1 rounded-full px-5">
-            <MessageCirclePlus /> Record now
+        <div className="mt-1 flex flex-wrap justify-center gap-2">
+          {isCurrent(data) && (
+            <Button onClick={onRecord} className="press rounded-full px-5">
+              <MessageCirclePlus /> Record in chat
+            </Button>
+          )}
+          <Button variant="outline" onClick={onAdd} className="press rounded-full px-5">
+            <PencilLine /> Add by hand
           </Button>
-        )}
+        </div>
       </CardContent>
     </Card>
   )
