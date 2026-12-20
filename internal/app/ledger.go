@@ -24,6 +24,10 @@ func (l ledger) Export(ctx context.Context, userID string, start, end time.Time)
 	return l.reports.Export(ctx, userID, start, end)
 }
 
+func (l ledger) List(ctx context.Context, userID string, f report.ListFilter) (report.ListPage, error) {
+	return l.reports.List(ctx, userID, f)
+}
+
 func (l ledger) Budget(ctx context.Context, userID string) (int64, error) {
 	return l.budgets.Get(ctx, userID)
 }

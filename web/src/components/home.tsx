@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Lightbulb,
   MessageCirclePlus,
+  PencilLine,
   PiggyBank,
   RefreshCw,
   Sparkles,
@@ -14,8 +15,10 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CategoryIcon } from "@/components/category-icon"
+import { Money } from "@/components/count-up"
+import { useOnChange } from "@/lib/changes"
 import { dashboard as fetchDashboard, report as fetchReport, type Me } from "@/lib/api"
-import { categoryLabel, daysInMonth, greeting, monthLabel, percentChange, rupiah, signed, todayIn, whenLabel } from "@/lib/format"
+import { categoryLabel, daysInMonth, greeting, monthLabel, percentChange, rupiah, todayIn, whenLabel } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const EXAMPLES = ["lunch 20k", "bakso 15rb sama es teh 5rb", "gojek ke kampus 15rb", "gaji 2jt"]
@@ -82,9 +85,10 @@ type Props = {
   ledger: boolean
   onRecord: (text?: string) => void
   onOpenDashboard: () => void
+  onAdd?: () => void // typing a transaction by hand; absent without the ledger
 }
 
-export function Home({ me, ledger, onRecord, onOpenDashboard }: Props) {
+export function Home({ me, ledger, onRecord, onOpenDashboard, onAdd }: Props) {
   const [data, setData] = useState<View | null>(null)
   const [error, setError] = useState("")
   // A tip per day, so it changes but does not jump around on every visit.
@@ -99,6 +103,8 @@ export function Home({ me, ledger, onRecord, onOpenDashboard }: Props) {
     }
   }, [ledger, me.timezone])
 
+  useOnChange(() => void load())
+
   useEffect(() => {
     void load()
     const refresh = () => {
@@ -111,13 +117,21 @@ export function Home({ me, ledger, onRecord, onOpenDashboard }: Props) {
   const firstName = me.name.trim().split(/\s+/)[0] || me.name
 
   return (
-    <div className="mx-auto grid max-w-2xl gap-5 px-4 pt-4 pb-6">
+    <div className="mx-auto grid max-w-2xl gap-5 px-4 pt-4 pb-28">
       <Hero name={firstName} timezone={me.timezone} data={data} />
 
-      <div className="rise rise-1 grid grid-cols-2 gap-3">
-        <QuickAction icon={MessageCirclePlus} title="Record" hint="Just type it" onClick={() => onRecord()} primary />
-        <QuickAction icon={LayoutDashboard} title="Insights" hint="Day, week, month" onClick={onOpenDashboard} />
-      </div>
+      {onAdd ? (
+        <div className="rise rise-1 grid grid-cols-3 gap-2.5">
+          <QuickAction icon={MessageCirclePlus} title="Record" hint="Chat it" onClick={() => onRecord()} primary stacked />
+          <QuickAction icon={PencilLine} title="Add" hint="By hand" onClick={onAdd} stacked />
+          <QuickAction icon={LayoutDashboard} title="Insights" hint="Table & charts" onClick={onOpenDashboard} stacked />
+        </div>
+      ) : (
+        <div className="rise rise-1 grid grid-cols-2 gap-3">
+          <QuickAction icon={MessageCirclePlus} title="Record" hint="Just type it" onClick={() => onRecord()} primary />
+          <QuickAction icon={LayoutDashboard} title="Insights" hint="Day, week, month" onClick={onOpenDashboard} />
+        </div>
+      )}
 
       <section className="rise rise-2 grid gap-2" aria-labelledby="try">
         <h2 id="try" className="text-sm font-medium text-muted-foreground">
@@ -184,9 +198,9 @@ function Hero({ name, timezone, data }: { name: string; timezone: string; data: 
   const net = data ? data.income - data.expense : 0
   const change = data && data.prevExpense !== null ? percentChange(data.expense, data.prevExpense) : null
   return (
-    <section className="hero rise relative overflow-hidden rounded-3xl p-5 text-white shadow-lg shadow-primary/20">
-      <div aria-hidden className="hero-orb pointer-events-none absolute -top-16 -right-12 size-48 rounded-full" />
-      <div aria-hidden className="hero-orb pointer-events-none absolute -bottom-20 -left-10 size-40 rounded-full opacity-60" />
+    <section className="hero shine rise relative overflow-hidden rounded-3xl p-5 text-white shadow-lg shadow-primary/20">
+      <div aria-hidden className="hero-orb float-slow pointer-events-none absolute -top-16 -right-12 size-48 rounded-full" />
+      <div aria-hidden className="hero-orb float-slow pointer-events-none absolute -bottom-20 -left-10 size-40 rounded-full opacity-60 [animation-delay:-4s]" />
       <div className="relative">
         <p className="text-sm text-white/80">{greeting(timezone)},</p>
         <h2 className="truncate text-2xl font-semibold tracking-tight">{name} 👋</h2>
@@ -195,7 +209,7 @@ function Hero({ name, timezone, data }: { name: string; timezone: string; data: 
           Spent in {data ? monthLabel(data.year, data.month) : "this month"}
         </p>
         {data ? (
-          <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums">{rupiah(data.expense)}</p>
+          <Money value={data.expense} className="mt-1 block text-4xl font-bold tracking-tight tabular-nums" />
         ) : (
           <Skeleton className="mt-2 h-10 w-48 bg-white/20" />
         )}
@@ -211,13 +225,13 @@ function Hero({ name, timezone, data }: { name: string; timezone: string; data: 
             <p className="flex items-center gap-1 text-xs text-white/75">
               <ArrowDownRight className="size-3.5" aria-hidden /> Received
             </p>
-            <p className="mt-0.5 font-semibold tabular-nums">{data ? rupiah(data.income) : "…"}</p>
+            <p className="mt-0.5 font-semibold tabular-nums">{data ? <Money value={data.income} /> : "…"}</p>
           </div>
           <div className="rounded-2xl bg-white/12 px-3 py-2.5 ring-1 ring-white/15">
             <p className="flex items-center gap-1 text-xs text-white/75">
               <ArrowUpRight className="size-3.5" aria-hidden /> Balance
             </p>
-            <p className="mt-0.5 font-semibold tabular-nums">{data ? (net === 0 ? rupiah(0) : signed(net)) : "…"}</p>
+            <p className="mt-0.5 font-semibold tabular-nums">{data ? <Money value={net} sign /> : "…"}</p>
           </div>
         </div>
       </div>
@@ -231,18 +245,23 @@ function QuickAction({
   hint,
   onClick,
   primary,
+  stacked,
 }: {
   icon: typeof MessageCirclePlus
   title: string
   hint: string
   onClick: () => void
   primary?: boolean
+  stacked?: boolean // icon above the words, for three in a row
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="group flex items-center gap-3 rounded-2xl border bg-card p-3.5 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md active:translate-y-0"
+      className={cn(
+        "group press lift flex rounded-2xl border bg-card text-left shadow-xs",
+        stacked ? "flex-col items-start gap-2.5 p-3" : "items-center gap-3 p-3.5",
+      )}
     >
       <span
         aria-hidden

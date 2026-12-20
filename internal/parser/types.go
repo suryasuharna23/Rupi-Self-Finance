@@ -32,11 +32,16 @@ type Source int
 const (
 	SourceRule Source = iota + 1
 	SourceLLM
+	// SourceManual is a transaction typed into the web app's form, not parsed.
+	SourceManual
 )
 
 func (s Source) String() string {
-	if s == SourceLLM {
+	switch s {
+	case SourceLLM:
 		return "LLM"
+	case SourceManual:
+		return "MANUAL"
 	}
 	return "RULE"
 }

@@ -175,3 +175,45 @@ export const deleteTransaction = (id: string) =>
   api<null>(`/api/transactions/${encodeURIComponent(id)}/delete`, { method: "POST" })
 export const setBudget = (limit: number) => api<{ limit: number }>("/api/budget", { method: "POST", body: { limit } })
 export const exportURL = (from: string, to: string) => `/api/export.csv?from=${from}&to=${to}`
+
+// ---- the transaction table and form entries ----
+
+export type TxFilter = {
+  from?: string // YYYY-MM-DD, inclusive
+  to?: string
+  type?: "expense" | "income"
+  category?: string // the stored name
+  q?: string
+  cursor?: string
+  limit?: number
+}
+export type TxPage = {
+  transactions: Tx[]
+  next_cursor?: string
+  totals?: { count: number; expense: number; income: number } // the first page only
+}
+export const listTransactions = (f: TxFilter) => {
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(f)) if (v !== undefined && v !== "") q.set(k, String(v))
+  return api<TxPage>(`/api/transactions?${q}`)
+}
+export type NewTx = {
+  client_id: string // made once per entry, so a retry stores it once
+  type: "expense" | "income"
+  amount: number
+  category: string
+  description: string
+  date: string // YYYY-MM-DD
+  time?: string // HH:MM
+}
+export const createTransaction = (body: NewTx) => api<Tx>("/api/transactions", { method: "POST", body })
+
+// A random UUID; crypto.randomUUID needs a recent browser.
+export function newID(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID()
+  const b = crypto.getRandomValues(new Uint8Array(16))
+  b[6] = (b[6] & 0x0f) | 0x40
+  b[8] = (b[8] & 0x3f) | 0x80
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("")
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}

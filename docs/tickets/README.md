@@ -86,3 +86,4 @@ Order is chosen based on feedback from test users.
 | [RUPI-505](RUPI-505-csv-export.md) | Export transactions to CSV | P2 | S | 206 |
 | [RUPI-506](RUPI-506-web-home-and-profile.md) | Web app home and profile screens | P2 | M | 501 |
 | [RUPI-507](RUPI-507-english-ui-and-richer-dashboard.md) | English web app and a richer dashboard | P2 | L | 506 |
+| [RUPI-508](RUPI-508-editable-table-and-manual-entry.md) | Editable transaction table, manual entry and motion | P2 | L | 507 |

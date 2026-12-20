@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react"
-import { House, LayoutDashboard, MessageCircle, Moon, Sun, UserRound, WifiOff } from "lucide-react"
+import { House, LayoutDashboard, MessageCircle, Moon, Plus, Sun, UserRound, WifiOff } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Avatar } from "@/components/avatar"
 import { Chat, type ChatCommand } from "@/components/chat"
@@ -7,6 +7,8 @@ import { Home } from "@/components/home"
 import { Profile } from "@/components/profile"
 import { Login } from "@/components/login"
 import { RecoveryCode } from "@/components/recovery-code"
+import { Toaster } from "@/components/toaster"
+import { TxForm } from "@/components/tx-form"
 import { useTheme } from "@/lib/theme"
 import { ApiError, config as fetchConfig, logout, me as fetchMe, setUnauthorizedHandler, useOffline, type Config, type Me } from "@/lib/api"
 
@@ -26,6 +28,7 @@ export default function App() {
   const [tab, setTab] = useState("home")
   const [command, setCommand] = useState<ChatCommand | null>(null)
   const [cfg, setCfg] = useState<Config | null>(null)
+  const [adding, setAdding] = useState(false)
   const offline = useOffline()
 
   useEffect(() => {
@@ -99,6 +102,8 @@ export default function App() {
   }
 
   const me = screen.me
+  // Typing a transaction by hand needs the server's ledger.
+  const canAdd = !!cfg?.ledger
   function toChat(text: string, send: boolean) {
     setCommand((c) => ({ n: (c?.n ?? 0) + 1, text, send }))
     setTab("chat")
@@ -126,14 +131,24 @@ export default function App() {
         </p>
       )}
       <TabsContent value="home" className="min-h-0 overflow-y-auto">
-        <Home me={me} ledger={!!cfg?.ledger} onRecord={(text) => toChat(text ?? "", false)} onOpenDashboard={() => setTab("dash")} />
+        <Home
+          me={me}
+          ledger={!!cfg?.ledger}
+          onRecord={(text) => toChat(text ?? "", false)}
+          onOpenDashboard={() => setTab("dash")}
+          onAdd={canAdd ? () => setAdding(true) : undefined}
+        />
       </TabsContent>
       <TabsContent value="chat" forceMount className="flex min-h-0 flex-col data-[state=inactive]:hidden">
         <Chat name={me.name} command={command} />
       </TabsContent>
       <TabsContent value="dash" className="min-h-0 overflow-y-auto">
         <Suspense fallback={loading}>
-          {cfg?.ledger ? <Insights categories={cfg.categories} onRecord={() => toChat("", false)} /> : <Dashboard />}
+          {cfg?.ledger ? (
+            <Insights timezone={me.timezone} categories={cfg.categories} onRecord={() => toChat("", false)} onAdd={() => setAdding(true)} />
+          ) : (
+            <Dashboard />
+          )}
         </Suspense>
       </TabsContent>
       <TabsContent value="profile" className="min-h-0 overflow-y-auto">
@@ -158,6 +173,20 @@ export default function App() {
           </TabsTrigger>
         ))}
       </TabsList>
+      {canAdd && (tab === "home" || tab === "dash") && (
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
+          aria-label="Add a transaction by hand"
+          className="pop-in press fixed right-[max(1rem,calc(50%-20rem))] bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 grid size-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-xl shadow-primary/30 hover:bg-primary/90"
+        >
+          <Plus className="size-6" aria-hidden />
+        </button>
+      )}
+      {adding && cfg && (
+        <TxForm timezone={me.timezone} categories={cfg.categories} onClose={() => setAdding(false)} />
+      )}
+      <Toaster />
     </Tabs>
   )
 }

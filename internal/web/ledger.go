@@ -33,6 +33,11 @@ type Ledger interface {
 	UpdateDate(ctx context.Context, userID, txID string, date time.Time) (transaction.Transaction, error)
 	Delete(ctx context.Context, userID, txID string) error
 
+	// The transaction table and form entries (RUPI-508).
+	List(ctx context.Context, userID string, f report.ListFilter) (report.ListPage, error)
+	Create(ctx context.Context, userID, sourceMessageID string, source parser.Source, txs []parser.ParsedTransaction) ([]transaction.Transaction, error)
+	FindByMessage(ctx context.Context, userID, messageID string) ([]transaction.Transaction, error)
+
 	Budget(ctx context.Context, userID string) (int64, error)
 	SetBudget(ctx context.Context, userID string, limit int64) error
 }
@@ -53,6 +58,8 @@ const (
 
 func (s *Server) ledgerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/report", s.authed(s.report))
+	mux.HandleFunc("GET /api/transactions", s.authed(s.listTransactions))
+	mux.HandleFunc("POST /api/transactions", s.authed(s.createTransaction))
 	mux.HandleFunc("POST /api/transactions/{id}", s.authed(s.editTransaction))
 	mux.HandleFunc("POST /api/transactions/{id}/delete", s.authed(s.deleteTransaction))
 	mux.HandleFunc("GET /api/budget", s.authed(s.getBudget))

@@ -149,3 +149,90 @@
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
+
+/* ---- Motion (RUPI-508). Everything below is off when the phone asks for less motion. ---- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise-5 { animation-delay: 200ms; }
+  .fade-in { animation: fade-in 240ms ease-out both; }
+  .pop-in { animation: pop-in 280ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
+  .sheet-in { animation: sheet-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .backdrop-in { animation: fade-in 200ms ease-out both; }
+  .grow-x { transform-origin: left; animation: grow-x 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .row-new > * { animation: row-new 1600ms ease-out both; }
+  .row-saved > * { animation: row-saved 1100ms ease-out both; }
+  .row-out { animation: row-out 260ms ease-in both; }
+  .toast-in { animation: toast-in 300ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+  .float-slow { animation: float 9s ease-in-out infinite; }
+  .press { transition: transform 120ms ease; }
+  .press:active { transform: scale(0.96); }
+  .lift { transition: transform 200ms ease, box-shadow 200ms ease; }
+  .lift:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -12px rgb(0 0 0 / 25%); }
+  .slide-indicator { transition: transform 320ms cubic-bezier(0.3, 0.9, 0.3, 1); }
+  .shine { position: relative; overflow: hidden; }
+  .shine::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 16%) 50%, transparent 70%);
+    transform: translateX(-100%);
+    animation: shine 3.2s ease-in-out 600ms infinite;
+    pointer-events: none;
+  }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sheet-in {
+  from { opacity: 0.4; transform: translateY(40px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes row-new {
+  from { background-color: color-mix(in oklab, var(--good) 22%, transparent); }
+  to { background-color: transparent; }
+}
+@keyframes row-saved {
+  from { background-color: color-mix(in oklab, var(--primary) 18%, transparent); }
+  to { background-color: transparent; }
+}
+@keyframes row-out {
+  to { opacity: 0; transform: translateX(24px); }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-16px) scale(0.95); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes float {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-14px, 10px); }
+}
+@keyframes shine {
+  0% { transform: translateX(-100%); }
+  40%, 100% { transform: translateX(100%); }
+}
+
+/* The money cards: a soft tinted glow behind the numbers. */
+.glow-card {
+  background:
+    radial-gradient(120% 100% at 0% 0%, color-mix(in oklab, var(--primary) 10%, transparent) 0%, transparent 60%),
+    var(--card);
+}
+.glow-good {
+  background:
+    radial-gradient(120% 100% at 0% 0%, color-mix(in oklab, var(--good) 12%, transparent) 0%, transparent 60%),
+    var(--card);
+}
+
+/* The table keeps its first column in view while it scrolls sideways. */
+.sticky-col { position: sticky; left: 0; z-index: 1; }
+/* Every other row, opaque so the frozen column hides what scrolls under it. */
+.row-alt { background: color-mix(in oklab, var(--muted) 45%, var(--card)); }
