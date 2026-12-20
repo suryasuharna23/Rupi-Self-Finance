@@ -8,6 +8,7 @@ import { Profile } from "@/components/profile"
 import { Login } from "@/components/login"
 import { RecoveryCode } from "@/components/recovery-code"
 import { Toaster } from "@/components/toaster"
+import { Wordmark } from "@/components/wordmark"
 import { TxForm } from "@/components/tx-form"
 import { useTheme } from "@/lib/theme"
 import { ApiError, config as fetchConfig, logout, me as fetchMe, setUnauthorizedHandler, useOffline, type Config, type Me } from "@/lib/api"
@@ -114,7 +115,15 @@ export default function App() {
     <Tabs value={tab} onValueChange={setTab} className="mx-auto h-dvh max-w-2xl gap-0">
       <header className="flex items-center gap-2.5 border-b bg-background/80 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
         <img src="/icon.svg" alt="" className="size-8 rounded-lg" />
-        <h1 className="flex-1 text-lg font-semibold tracking-tight">{TITLES[tab] ?? "Rupi"}</h1>
+        <h1 className="min-w-0 flex-1 truncate">
+          {tab === "home" ? (
+            <Wordmark className="text-[1.4rem]" />
+          ) : (
+            <span key={tab} className="fade-in font-display text-[1.3rem] font-semibold">
+              {TITLES[tab]}
+            </span>
+          )}
+        </h1>
         <button
           type="button"
           onClick={() => setTab("profile")}
@@ -198,7 +207,7 @@ const NAV = [
   { value: "profile", label: "Profile", icon: UserRound },
 ] as const
 
-const TITLES: Record<string, string> = { home: "Rupi", chat: "Record", dash: "Insights", profile: "Profile" }
+const TITLES: Record<string, string> = { home: "Sunrise Cash", chat: "Record", dash: "Insights", profile: "Profile" }
 
 // Flips between light and dark. Profile → Appearance can hand it back to the phone.
 function ThemeToggle() {

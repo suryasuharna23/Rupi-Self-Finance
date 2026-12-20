@@ -26,7 +26,7 @@ const EXAMPLES = ["lunch 20k", "bakso 15rb sama es teh 5rb", "gojek ke kampus 15
 const TIPS = [
   "Record right after you pay. It is easier than remembering at the end of the day.",
   "One message can hold several things: \"bakso 15rb sama es teh 5rb\".",
-  "Rupi understands Indonesian amounts: 15rb, 1,5jt, goceng, ceban. And 20k works too.",
+  "Sunrise Cash understands Indonesian amounts: 15rb, 1,5jt, goceng, ceban. And 20k works too.",
   "Set a monthly budget in Insights to see how much you can spend each day.",
   "Record income too: \"income 500k\", \"pemasukan 500rb\" or a plus sign: \"+2jt gaji\".",
   "Made a mistake? In the Insights table, tap any cell to fix it, or the − / + to switch spending and income.",
@@ -203,7 +203,7 @@ function Hero({ name, timezone, data }: { name: string; timezone: string; data: 
       <div aria-hidden className="hero-orb float-slow pointer-events-none absolute -bottom-20 -left-10 size-40 rounded-full opacity-60 [animation-delay:-4s]" />
       <div className="relative">
         <p className="text-sm text-white/80">{greeting(timezone)},</p>
-        <h2 className="truncate text-2xl font-semibold tracking-tight">{name} 👋</h2>
+        <h2 className="font-display truncate text-[1.75rem] font-semibold">{name} 👋</h2>
 
         <p className="mt-6 text-xs font-medium tracking-wide text-white/75 uppercase">
           Spent in {data ? monthLabel(data.year, data.month) : "this month"}
@@ -426,7 +426,7 @@ function EmptyMonth({ onRecord }: { onRecord: () => void }) {
         </span>
         <div className="grid gap-1">
           <p className="font-semibold">Nothing recorded this month yet</p>
-          <p className="max-w-xs text-sm text-muted-foreground">Write your first expense like you would text a friend. Rupi sorts it out.</p>
+          <p className="max-w-xs text-sm text-muted-foreground">Write your first expense like you would text a friend. Sunrise Cash sorts it out.</p>
         </div>
         <Button onClick={onRecord} className="mt-1 rounded-full px-5">
           <MessageCirclePlus /> Record now

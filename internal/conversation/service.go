@@ -102,10 +102,10 @@ var undoRe = regexp.MustCompile(`(?i)^\s*(/undo|batal(in|kan)?\s+yang\s+terakhir
 
 func privacyNotice(ctx context.Context) string {
 	return say(ctx,
-		"Rupi menyimpan transaksi yang kamu catat hanya untuk akunmu sendiri. "+
+		"Sunrise Cash menyimpan transaksi yang kamu catat hanya untuk akunmu sendiri. "+
 			"Teks pesan yang tidak dipahami aturan bisa dikirim ke layanan AI tanpa nama atau ID Telegram-mu. "+
 			"Ketik /hapusakun kapan saja untuk menghapus semua datamu.",
-		"Rupi keeps the transactions you record for your account only. "+
+		"Sunrise Cash keeps the transactions you record for your account only. "+
 			"A message the rules do not understand may be sent to an AI service, without your name or account. "+
 			"Send /deleteaccount at any time to erase all your data.")
 }
@@ -113,7 +113,7 @@ func privacyNotice(ctx context.Context) string {
 // help is the usage text. /web is listed only when it works.
 func (s *Service) help(ctx context.Context) string {
 	if english(ctx) {
-		return "How to use Rupi (it reads Indonesian amounts like 15rb, 1,5jt, goceng):\n" +
+		return "How to use Sunrise Cash (it reads Indonesian amounts like 15rb, 1,5jt, goceng):\n" +
 			"• Record: \"bakso 15rb\", \"lunch 20k\", \"bakso 15rb sama es teh 5rb\"\n" +
 			"• Income: \"gaji 2jt\", \"uang saku 500rb\"\n" +
 			"• Correct: \"yang bakso tadi 18rb\" (make the bakso 18rb), or the Edit button\n" +
@@ -123,7 +123,7 @@ func (s *Service) help(ctx context.Context) string {
 			"• Time zone: /timezone\n" +
 			"• Delete account: /deleteaccount"
 	}
-	head := "Cara pakai Rupi:\n" +
+	head := "Cara pakai Sunrise Cash:\n" +
 		"• Catat: \"beli bakso 15rb\", \"bakso 15rb sama es teh goceng\"\n" +
 		"• Pemasukan: \"dapet transferan ortu 1,5jt\"\n" +
 		"• Koreksi: \"yang bakso tadi 18rb\"\n" +
@@ -195,7 +195,7 @@ func (s *Service) HandleMessage(ctx context.Context, in Incoming) (replies []Rep
 		}
 		s.updateSession(ctx, u.ID, now, func(st *session) { *st = session{awaitingName: true} })
 		return []Reply{
-			{Text: say(ctx, "Halo! Aku Rupi, asisten catat keuanganmu.", "Hi! I'm Rupi, your money-tracking assistant.") + "\n\n" + privacyNotice(ctx)},
+			{Text: say(ctx, "Halo! Aku Sunrise Cash, asisten catat keuanganmu.", "Hi! I'm Sunrise Cash, your money-tracking assistant.") + "\n\n" + privacyNotice(ctx)},
 			{Text: say(ctx, "Mau dipanggil siapa?", "What should I call you?")},
 		}, nil
 	case msg == "/zonawaktu" || msg == "/timezone":
@@ -262,14 +262,14 @@ func (s *Service) WithLinkCodes(codes LinkCodes, webURL string) *Service {
 
 func (s *Service) webLink(ctx context.Context, u user.User) ([]Reply, error) {
 	if s.links == nil {
-		return text(say(ctx, "Versi web Rupi belum diaktifkan.", "The Rupi web app is not turned on.")), nil
+		return text(say(ctx, "Versi web Sunrise Cash belum diaktifkan.", "The Sunrise Cash web app is not turned on.")), nil
 	}
 	code, err := s.links.Issue(ctx, Link{UserID: u.ID, ExternalID: u.TelegramID})
 	if err != nil {
 		return nil, err
 	}
-	msg := fmt.Sprintf(say(ctx, "Kode untuk membuka Rupi di web:\n\n%s\n\nBerlaku %d menit dan hanya bisa dipakai sekali. Jangan bagikan ke siapa pun.",
-		"Your code for the Rupi web app:\n\n%s\n\nIt works for %d minutes, only once. Do not share it with anyone."),
+	msg := fmt.Sprintf(say(ctx, "Kode untuk membuka Sunrise Cash di web:\n\n%s\n\nBerlaku %d menit dan hanya bisa dipakai sekali. Jangan bagikan ke siapa pun.",
+		"Your code for the Sunrise Cash web app:\n\n%s\n\nIt works for %d minutes, only once. Do not share it with anyone."),
 		FormatLinkCode(code), int(LinkCodeTTL.Minutes()))
 	if s.webURL != "" {
 		msg += say(ctx, "\n\nBuka ", "\n\nOpen ") + s.webURL + say(ctx, " lalu masukkan kodenya.", " and enter the code.")

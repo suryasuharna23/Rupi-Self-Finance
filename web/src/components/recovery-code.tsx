@@ -4,7 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
-// Shown once, right after an account is made or a password is reset. Rupi has no
+// Shown once, right after an account is made or a password is reset. Sunrise Cash has no
 // email to send a reset link to, so this code is the only way back in.
 export function RecoveryCode({ code, onDone }: { code: string; onDone: () => void }) {
   const [copied, setCopied] = useState(false)
@@ -27,7 +27,7 @@ export function RecoveryCode({ code, onDone }: { code: string; onDone: () => voi
             <KeyRound className="size-4" /> Save your recovery code
           </CardTitle>
           <CardDescription>
-            If you forget your password, this code is the only way back in. Rupi cannot send a reset email.
+            If you forget your password, this code is the only way back in. Sunrise Cash cannot send a reset email.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">

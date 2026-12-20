@@ -88,3 +88,4 @@ Order is chosen based on feedback from test users.
 | [RUPI-507](RUPI-507-english-ui-and-richer-dashboard.md) | English web app and a richer dashboard | P2 | L | 506 |
 | [RUPI-508](RUPI-508-editable-table-and-manual-entry.md) | Editable transaction table, manual entry and motion | P2 | L | 507 |
 | [RUPI-509](RUPI-509-income-recognition-and-type-switch.md) | Income that is recorded as spending | P1 | S | 508 |
+| [RUPI-510](RUPI-510-sunrise-cash-brand.md) | Sunrise Cash: name, type and a light default | P2 | S | 508 |

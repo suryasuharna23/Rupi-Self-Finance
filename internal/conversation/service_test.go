@@ -254,7 +254,7 @@ func TestOnboarding(t *testing.T) {
 	if len(replies) != 2 {
 		t.Fatalf("greeting: %d replies, want 2", len(replies))
 	}
-	assertContains(t, replies, "Aku Rupi")
+	assertContains(t, replies, "Aku Sunrise Cash")
 	assertContains(t, replies, "/hapusakun") // privacy notice
 	assertContains(t, replies, "Mau dipanggil siapa?")
 
@@ -361,8 +361,8 @@ func TestCommands(t *testing.T) {
 		want string
 	}{
 		{"/start", "Halo lagi, Dina!"},
-		{"/bantuan", "Cara pakai Rupi"},
-		{"/help", "Cara pakai Rupi"},
+		{"/bantuan", "Cara pakai Sunrise Cash"},
+		{"/help", "Cara pakai Sunrise Cash"},
 		{"/undo", "Tidak ada transaksi dalam 24 jam terakhir"},
 		{"batalin yang terakhir", "Tidak ada transaksi dalam 24 jam terakhir"},
 	}

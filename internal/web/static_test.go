@@ -56,7 +56,7 @@ func TestTheManifestMakesTheAppInstallable(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &m); err != nil {
 		t.Fatalf("manifest is not valid JSON: %v", err)
 	}
-	if m.Name != "Rupi" || m.ShortName != "Rupi" || m.StartURL != "/" || m.Display != "standalone" || m.Lang != "en" {
+	if m.Name != "Sunrise Cash" || m.ShortName != "Sunrise Cash" || m.StartURL != "/" || m.Display != "standalone" || m.Lang != "en" {
 		t.Errorf("manifest = %+v", m)
 	}
 	// Installable on Android needs a 192 and a 512 PNG; a maskable one fills the icon shape.

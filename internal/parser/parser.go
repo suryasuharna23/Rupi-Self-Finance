@@ -10,7 +10,7 @@ import (
 // LLMTimeout is how long an LLM call may take before falling back to a clarifying question (NFR-02).
 const LLMTimeout = 5 * time.Second
 
-const fallbackQuestion = `Maaf, Rupi belum paham. Coba tulis seperti "beli bakso 15rb" atau "bulan ini habis berapa?"`
+const fallbackQuestion = `Maaf, Sunrise Cash belum paham. Coba tulis seperti "beli bakso 15rb" atau "bulan ini habis berapa?"`
 
 type Parser struct {
 	llm   LLM     // may be nil: the parser then uses rules only

@@ -215,7 +215,7 @@ func TestChatFlow(t *testing.T) {
 
 	t.Run("onboarding", func(t *testing.T) {
 		got := h.say(dina, "/start")
-		expectText(t, got, "Aku Rupi", "/hapusakun", "Mau dipanggil siapa?")
+		expectText(t, got, "Aku Sunrise Cash", "/hapusakun", "Mau dipanggil siapa?")
 		expectText(t, h.say(dina, "Dina"), "Siap, Dina!", "zona waktumu")
 		expectText(t, h.click(dina, "zona:WIB"), "Saldo awalmu berapa?")
 		expectText(t, h.say(dina, "Lewati"), "Zona waktumu WIB")

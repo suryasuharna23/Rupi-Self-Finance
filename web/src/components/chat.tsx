@@ -85,7 +85,7 @@ export function Chat({ name, command }: { name: string; command?: ChatCommand | 
     setMsgs((m) => [
       ...m.map((x) => (x.key === fromKey ? { ...x, used: true } : x)),
       { key: nextKey++, who: "me", text: shown },
-      { key: typingKey, who: "bot", text: "Rupi is typing…", typing: true },
+      { key: typingKey, who: "bot", text: "Sunrise Cash is typing…", typing: true },
     ])
     try {
       const out = await chat({ id: newId(), ...payload })

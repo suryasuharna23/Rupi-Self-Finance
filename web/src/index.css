@@ -2,12 +2,16 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+/* Sunrise Cash: a soft serif for the name and the headings (RUPI-510). Optical sizing keeps it fine at every size. */
+@import "@fontsource-variable/fraunces/opsz.css";
+@import "@fontsource-variable/fraunces/opsz-italic.css";
 
 /* theme.js and src/lib/theme.ts set data-theme on <html>: the phone's setting or the person's choice. */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 @theme inline {
-    --font-heading: var(--font-sans);
+    --font-heading: 'Fraunces Variable', Georgia, serif;
+    --font-display: 'Fraunces Variable', Georgia, serif;
     --font-sans: 'Geist Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
@@ -236,3 +240,27 @@
 .sticky-col { position: sticky; left: 0; z-index: 1; }
 /* Every other row, opaque so the frozen column hides what scrolls under it. */
 .row-alt { background: color-mix(in oklab, var(--muted) 45%, var(--card)); }
+
+/* ---- Brand type (RUPI-510) ---- */
+
+/* Headings in the serif: a touch of weight, no faux bold, tight but not cramped. */
+.font-heading, .font-display {
+  font-optical-sizing: auto;
+  letter-spacing: -0.01em;
+}
+
+/* The warm gradient of the name's "Sunrise". */
+.sunrise-ink {
+  background: linear-gradient(100deg, #f59e0b 0%, #f97316 45%, #e11d48 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* room for the italic's overhang, which the clip would cut */
+  padding-right: 0.08em;
+  margin-right: -0.08em;
+}
+[data-theme="dark"] .sunrise-ink {
+  background: linear-gradient(100deg, #fbbf24 0%, #fb923c 45%, #fb7185 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}

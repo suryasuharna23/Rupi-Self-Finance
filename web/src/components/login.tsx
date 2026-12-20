@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { Wordmark } from "@/components/wordmark"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -103,7 +104,7 @@ function RegisterForm({ onDone, inviteRequired }: { onDone: Done; inviteRequired
         value={name} onChange={(e) => setName(e.target.value)} />
       <Field id="reg-email" label="Email" type="email" name="email" autoComplete="username" inputMode="email"
         autoCapitalize="none" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)}
-        hint="Only used to sign in. Rupi never sends email." />
+        hint="Only used to sign in. Sunrise Cash never sends email." />
       <Field id="reg-password" label="Password" type="password" name="new-password" autoComplete="new-password"
         minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)}
         hint="At least 8 characters. A long phrase you can remember is safest." />
@@ -125,7 +126,7 @@ function RegisterForm({ onDone, inviteRequired }: { onDone: Done; inviteRequired
           required value={invite} onChange={(e) => setInvite(e.target.value)} hint="Ask the person who invited you." />
       )}
       <p className="text-xs text-muted-foreground">
-        Rupi keeps your transactions for your account only. A message the rules do not understand may be sent to an AI
+        Sunrise Cash keeps your transactions for your account only. A message the rules do not understand may be sent to an AI
         service, without your name or email. You can delete all your data at any time from your profile.
       </p>
       <Submit busy={busy} label="Create account" busyLabel="Creating account…" error={error} />
@@ -141,7 +142,7 @@ function RecoverForm({ onDone, onBack }: { onDone: Done; onBack: () => void }) {
   return (
     <form onSubmit={submit} className="grid gap-4">
       <p className="text-sm text-muted-foreground">
-        Rupi has no email to send a reset link to. Use the <strong>recovery code</strong> (16 characters) you saved when
+        Sunrise Cash has no email to send a reset link to. Use the <strong>recovery code</strong> (16 characters) you saved when
         you created your account.
       </p>
       <Field id="rec-email" label="Email" type="email" name="email" autoComplete="username" inputMode="email"
@@ -166,7 +167,7 @@ function CodeForm({ onDone }: { onDone: Done }) {
     <form onSubmit={submit} autoComplete="off" className="grid gap-4">
       <ol className="grid list-decimal gap-1.5 pl-5 text-sm">
         <li>
-          In Telegram, open the Rupi bot and send <strong>/web</strong>.
+          In Telegram, open the Sunrise Cash bot and send <strong>/web</strong>.
         </li>
         <li>Copy the 8-character code from the bot.</li>
         <li>Enter it here. It works for 5 minutes, once.</li>
@@ -191,12 +192,12 @@ export function Login({ onLogin }: { onLogin: Done }) {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-5 py-10">
-      <div className="flex items-center gap-3">
-        <img src="/icon.svg" alt="" className="size-10 rounded-xl" />
-        <div>
-          <h1 className="text-3xl leading-none font-semibold tracking-tight">Rupi</h1>
-          <p className="text-sm text-muted-foreground">Track your money as easily as chatting.</p>
-        </div>
+      <div className="rise grid justify-items-center gap-3 text-center">
+        <img src="/icon.svg" alt="" className="size-16 rounded-2xl shadow-lg shadow-primary/20" />
+        <h1>
+          <Wordmark className="text-[2.6rem]" />
+        </h1>
+        <p className="font-display text-base text-muted-foreground italic">Every day starts with a clear wallet.</p>
       </div>
       <Card>
         {!cfg ? (

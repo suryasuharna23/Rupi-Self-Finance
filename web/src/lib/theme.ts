@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 
-// "system" follows the phone's setting; the other two override it.
+// "system" follows the phone's setting; the other two override it. Without a
+// stored choice the app is light (RUPI-510).
 export type ThemeChoice = "system" | "light" | "dark"
 
 const KEY = "rupi-theme"
@@ -9,9 +10,9 @@ const media = () => window.matchMedia("(prefers-color-scheme: dark)")
 function stored(): ThemeChoice {
   try {
     const v = localStorage.getItem(KEY)
-    return v === "light" || v === "dark" ? v : "system"
+    return v === "system" || v === "dark" ? v : "light"
   } catch {
-    return "system"
+    return "light"
   }
 }
 
@@ -34,7 +35,7 @@ const listeners = new Set<(c: ThemeChoice) => void>()
 
 export function setTheme(choice: ThemeChoice) {
   try {
-    if (choice === "system") localStorage.removeItem(KEY)
+    if (choice === "light") localStorage.removeItem(KEY) // light is what an empty store means
     else localStorage.setItem(KEY, choice)
   } catch {
     // Private mode: the choice lasts until the page closes.
