@@ -72,7 +72,7 @@ type View = "overview" | "table"
 export function Insights(props: Props) {
   const [view, setView] = useState<View>("table")
   return (
-    <div className="mx-auto grid max-w-2xl gap-4 px-4 pt-4 pb-28">
+    <div className="mx-auto grid max-w-2xl gap-4 px-4 pt-4 pb-20">
       <Segmented
         label="View"
         value={view}

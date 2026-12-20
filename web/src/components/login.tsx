@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react"
+import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, Mail, MessageCircle, PieChart, Send, ShieldCheck, Ticket, UserRound } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Wordmark } from "@/components/wordmark"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Segmented } from "@/components/segmented"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   config as fetchConfig,
   login as loginWithCode,
@@ -49,12 +49,35 @@ function useSubmit(run: () => Promise<MeWithRecovery>, onDone: Done) {
   return { error, busy, submit }
 }
 
-function Field(props: React.ComponentProps<typeof Input> & { label: string; hint?: string }) {
-  const { label, hint, id, ...rest } = props
+type Icon = React.ComponentType<{ className?: string }>
+
+function Field(props: React.ComponentProps<typeof Input> & { label: string; hint?: string; icon?: Icon }) {
+  const { label, hint, id, icon: Icon, className, type, ...rest } = props
+  const [shown, setShown] = useState(false)
+  const secret = type === "password"
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} className="h-11 text-base" {...rest} />
+      <div className="relative">
+        {Icon && <Icon className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-muted-foreground" />}
+        <Input
+          id={id}
+          type={secret && shown ? "text" : type}
+          className={cn("h-12 rounded-xl bg-background/70 text-base", Icon && "pl-11", secret && "pr-12", className)}
+          {...rest}
+        />
+        {secret && (
+          <button
+            type="button"
+            onClick={() => setShown((v) => !v)}
+            aria-label={shown ? "Hide password" : "Show password"}
+            aria-pressed={shown}
+            className="absolute top-1/2 right-1.5 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            {shown ? <EyeOff className="size-4.5" /> : <Eye className="size-4.5" />}
+          </button>
+        )}
+      </div>
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   )
@@ -63,10 +86,14 @@ function Field(props: React.ComponentProps<typeof Input> & { label: string; hint
 function Submit({ busy, label, busyLabel, error }: { busy: boolean; label: string; busyLabel: string; error: string }) {
   return (
     <>
-      <Button type="submit" disabled={busy} className="h-11 text-base">
+      <button
+        type="submit"
+        disabled={busy}
+        className="press sunrise-button h-12 rounded-xl text-base font-semibold text-white shadow-lg shadow-orange-600/25 transition-[filter,opacity] hover:brightness-110 focus-visible:ring-3 focus-visible:ring-orange-500/40 focus-visible:outline-none disabled:opacity-70"
+      >
         {busy ? busyLabel : label}
-      </Button>
-      <p role="alert" className="min-h-5 text-sm text-destructive">
+      </button>
+      <p role="alert" className="-mt-2 min-h-5 text-sm text-destructive">
         {error}
       </p>
     </>
@@ -79,12 +106,12 @@ function SigninForm({ onDone, onForgot }: { onDone: Done; onForgot: () => void }
   const { error, busy, submit } = useSubmit(() => signin(email, password), onDone)
   return (
     <form onSubmit={submit} className="grid gap-4">
-      <Field id="signin-email" label="Email" type="email" name="email" autoComplete="username" inputMode="email"
+      <Field id="signin-email" label="Email" icon={Mail} type="email" name="email" autoComplete="username" inputMode="email"
         autoCapitalize="none" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)} />
-      <Field id="signin-password" label="Password" type="password" name="password" autoComplete="current-password"
+      <Field id="signin-password" label="Password" icon={Lock} type="password" name="password" autoComplete="current-password"
         required value={password} onChange={(e) => setPassword(e.target.value)} />
       <Submit busy={busy} label="Sign in" busyLabel="Checking…" error={error} />
-      <Button type="button" variant="link" className="h-auto justify-self-center p-0" onClick={onForgot}>
+      <Button type="button" variant="link" className="h-auto justify-self-center p-0 text-orange-700 dark:text-orange-400" onClick={onForgot}>
         Forgot password?
       </Button>
     </form>
@@ -100,29 +127,34 @@ function RegisterForm({ onDone, inviteRequired }: { onDone: Done; inviteRequired
   const { error, busy, submit } = useSubmit(() => register({ email, password, name, timezone, invite }), onDone)
   return (
     <form onSubmit={submit} className="grid gap-4">
-      <Field id="reg-name" label="Name" name="name" autoComplete="given-name" maxLength={40} required
+      <Field id="reg-name" label="Name" icon={UserRound} name="name" autoComplete="given-name" maxLength={40} required
         value={name} onChange={(e) => setName(e.target.value)} />
-      <Field id="reg-email" label="Email" type="email" name="email" autoComplete="username" inputMode="email"
+      <Field id="reg-email" label="Email" icon={Mail} type="email" name="email" autoComplete="username" inputMode="email"
         autoCapitalize="none" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)}
         hint="Only used to sign in. Sunrise Cash never sends email." />
-      <Field id="reg-password" label="Password" type="password" name="new-password" autoComplete="new-password"
+      <Field id="reg-password" label="Password" icon={Lock} type="password" name="new-password" autoComplete="new-password"
         minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)}
         hint="At least 8 characters. A long phrase you can remember is safest." />
       <div className="grid gap-1.5">
         <Label id="zone-label">Time zone</Label>
         <div role="radiogroup" aria-labelledby="zone-label" className="grid grid-cols-3 gap-2">
           {ZONES.map((z) => (
-            <Button key={z.value} type="button" role="radio" aria-checked={timezone === z.value}
-              variant={timezone === z.value ? "default" : "outline"} className="h-auto flex-col gap-0 py-2"
-              onClick={() => setTimezone(z.value)}>
-              <span className="font-semibold">{z.label}</span>
-              <span className={cn("text-[11px] font-normal", timezone === z.value ? "text-primary-foreground/85" : "text-muted-foreground")}>{z.hint}</span>
-            </Button>
+            <button key={z.value} type="button" role="radio" aria-checked={timezone === z.value}
+              onClick={() => setTimezone(z.value)}
+              className={cn(
+                "press grid gap-0.5 rounded-xl border px-2 py-2.5 text-center transition-colors",
+                timezone === z.value
+                  ? "border-orange-500 bg-orange-50 text-orange-950 ring-2 ring-orange-500/20 dark:bg-orange-500/15 dark:text-orange-50"
+                  : "border-border bg-background/70 hover:bg-muted",
+              )}>
+              <span className="text-sm font-semibold">{z.label}</span>
+              <span className={cn("text-[11px]", timezone === z.value ? "text-orange-900/80 dark:text-orange-100/80" : "text-muted-foreground")}>{z.hint}</span>
+            </button>
           ))}
         </div>
       </div>
       {inviteRequired && (
-        <Field id="reg-invite" label="Invite code" name="invite" autoComplete="off" autoCapitalize="none" spellCheck={false}
+        <Field id="reg-invite" label="Invite code" icon={Ticket} name="invite" autoComplete="off" autoCapitalize="none" spellCheck={false}
           required value={invite} onChange={(e) => setInvite(e.target.value)} hint="Ask the person who invited you." />
       )}
       <p className="text-xs text-muted-foreground">
@@ -145,16 +177,16 @@ function RecoverForm({ onDone, onBack }: { onDone: Done; onBack: () => void }) {
         Sunrise Cash has no email to send a reset link to. Use the <strong>recovery code</strong> (16 characters) you saved when
         you created your account.
       </p>
-      <Field id="rec-email" label="Email" type="email" name="email" autoComplete="username" inputMode="email"
+      <Field id="rec-email" label="Email" icon={Mail} type="email" name="email" autoComplete="username" inputMode="email"
         autoCapitalize="none" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)} />
-      <Field id="rec-code" label="Recovery code" name="recovery" autoComplete="off" autoCapitalize="characters"
+      <Field id="rec-code" label="Recovery code" icon={KeyRound} name="recovery" autoComplete="off" autoCapitalize="characters"
         spellCheck={false} placeholder="ABCD-EFGH-JKMN-PQRS" required className="font-mono tracking-wider"
         value={code} onChange={(e) => setCode(e.target.value)} />
-      <Field id="rec-password" label="New password" type="password" name="new-password" autoComplete="new-password"
+      <Field id="rec-password" label="New password" icon={Lock} type="password" name="new-password" autoComplete="new-password"
         minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} />
       <Submit busy={busy} label="Change password" busyLabel="Checking…" error={error} />
-      <Button type="button" variant="link" className="h-auto justify-self-center p-0" onClick={onBack}>
-        Back to sign in
+      <Button type="button" variant="link" className="h-auto justify-self-center p-0 text-orange-700 dark:text-orange-400" onClick={onBack}>
+        <ArrowLeft className="size-4" /> Back to sign in
       </Button>
     </form>
   )
@@ -172,7 +204,7 @@ function CodeForm({ onDone }: { onDone: Done }) {
         <li>Copy the 8-character code from the bot.</li>
         <li>Enter it here. It works for 5 minutes, once.</li>
       </ol>
-      <Field id="tg-code" label="Code from Telegram" name="code" autoCapitalize="characters" autoCorrect="off"
+      <Field id="tg-code" label="Code from Telegram" icon={Send} name="code" autoCapitalize="characters" autoCorrect="off"
         spellCheck={false} maxLength={12} placeholder="ABCD-EFGH" required className="font-mono tracking-widest"
         value={code} onChange={(e) => setCode(e.target.value)} />
       <Submit busy={busy} label="Sign in with code" busyLabel="Checking…" error={error} />
@@ -180,72 +212,95 @@ function CodeForm({ onDone }: { onDone: Done }) {
   )
 }
 
+type Mode = "signin" | "register" | "telegram"
+
+const HEADINGS: Record<Mode | "recover", { title: string; lead: string }> = {
+  signin: { title: "Welcome back", lead: "Pick up where you left off." },
+  register: { title: "Start fresh today", lead: "A minute to set up, then just tell it what you spent." },
+  telegram: { title: "Sign in with Telegram", lead: "Use a one-time code from the bot." },
+  recover: { title: "Forgot your password?", lead: "Your recovery code gets you back in." },
+}
+
+const PERKS = [
+  { icon: MessageCircle, label: "Chat to record" },
+  { icon: PieChart, label: "See trends" },
+  { icon: ShieldCheck, label: "Private" },
+]
+
 export function Login({ onLogin }: { onLogin: Done }) {
   const [cfg, setCfg] = useState<Config | null>(null)
   const [failed, setFailed] = useState("")
-  const [tab, setTab] = useState("signin")
+  const [tab, setTab] = useState<Mode>("signin")
   const [recovering, setRecovering] = useState(false)
 
   useEffect(() => {
-    fetchConfig().then(setCfg, (err) => setFailed(message(err)))
+    fetchConfig().then((c) => {
+      setCfg(c)
+      if (!c.accounts && c.telegram) setTab("telegram")
+    }, (err) => setFailed(message(err)))
   }, [])
 
+  const modes: { value: Mode; label: string }[] = []
+  if (cfg?.accounts) modes.push({ value: "signin", label: "Sign in" }, { value: "register", label: "Sign up" })
+  if (cfg?.telegram) modes.push({ value: "telegram", label: "Telegram" })
+  const heading = HEADINGS[recovering ? "recover" : tab]
+
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-5 py-10">
-      <div className="rise grid justify-items-center gap-3 text-center">
-        <img src="/icon.svg" alt="" className="size-16 rounded-2xl shadow-lg shadow-orange-500/25" />
-        <h1>
-          <Wordmark className="text-[2.6rem]" />
-        </h1>
-        <p className="font-display text-base text-muted-foreground italic">Every day starts with a clear wallet.</p>
+    <main className="login-sky relative isolate min-h-dvh overflow-hidden">
+      <div aria-hidden className="login-sun float-slow pointer-events-none absolute -top-40 left-1/2 -z-10 size-[34rem] -translate-x-1/2 rounded-full" />
+      <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-7 px-5 py-10">
+        <div className="rise grid justify-items-center gap-3 text-center">
+          <div className="relative">
+            <div aria-hidden className="absolute -inset-3 -z-10 rounded-[2rem] bg-orange-400/30 blur-xl dark:bg-orange-500/20" />
+            <img src="/icon.svg" alt="" className="size-20 rounded-[1.4rem] shadow-xl shadow-orange-600/25" />
+          </div>
+          <h1 className="mt-1">
+            <Wordmark className="text-[2.8rem]" />
+          </h1>
+          <p className="font-display text-[1.05rem] text-muted-foreground italic">Every day starts with a clear wallet.</p>
+        </div>
+
+        <section
+          aria-labelledby="auth-title"
+          className="rise rise-2 rounded-[1.75rem] border border-white/70 bg-card/80 p-5 shadow-[0_24px_60px_-24px_rgba(154,52,18,0.35)] backdrop-blur-xl sm:p-6 dark:border-white/10 dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)]"
+        >
+          {!cfg ? (
+            <p role="status" className="py-8 text-center text-sm text-muted-foreground">
+              {failed || "Loading…"}
+            </p>
+          ) : (
+            <div className="grid gap-5">
+              <div key={recovering ? "recover" : tab} className="fade-in grid gap-1">
+                <h2 id="auth-title" className="font-display text-[1.6rem] leading-tight font-semibold">
+                  {heading.title}
+                </h2>
+                <p className="text-sm text-muted-foreground">{heading.lead}</p>
+              </div>
+              {recovering ? (
+                <RecoverForm onDone={onLogin} onBack={() => setRecovering(false)} />
+              ) : (
+                <>
+                  {modes.length > 1 && <Segmented label="How to sign in" options={modes} value={tab} onChange={setTab} />}
+                  <div key={tab} className="fade-in">
+                    {tab === "signin" && cfg.accounts && <SigninForm onDone={onLogin} onForgot={() => setRecovering(true)} />}
+                    {tab === "register" && cfg.accounts && <RegisterForm onDone={onLogin} inviteRequired={cfg.invite_required} />}
+                    {tab === "telegram" && cfg.telegram && <CodeForm onDone={onLogin} />}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </section>
+
+        <ul className="rise rise-4 flex flex-wrap justify-center gap-1.5">
+          {PERKS.map(({ icon: Icon, label }) => (
+            <li key={label} className="flex items-center gap-1.5 rounded-full border border-black/5 bg-background/60 px-3 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur dark:border-white/10">
+              <Icon className="size-3.5 text-orange-600 dark:text-orange-400" />
+              {label}
+            </li>
+          ))}
+        </ul>
       </div>
-      <Card>
-        {!cfg ? (
-          <CardContent role="status" className="py-8 text-center text-sm text-muted-foreground">
-            {failed || "Loading…"}
-          </CardContent>
-        ) : recovering ? (
-          <>
-            <CardHeader>
-              <CardTitle className="text-base">Forgot password</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <RecoverForm onDone={onLogin} onBack={() => setRecovering(false)} />
-            </CardContent>
-          </>
-        ) : (
-          <>
-            <CardHeader>
-              <CardTitle className="text-base">Sign in or create an account</CardTitle>
-              <CardDescription>Record spending by chatting, then see where your money goes.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Tabs value={tab} onValueChange={setTab} className="gap-4">
-                <TabsList className="h-10 w-full">
-                  {cfg.accounts && <TabsTrigger value="signin" className="h-8">Sign in</TabsTrigger>}
-                  {cfg.accounts && <TabsTrigger value="register" className="h-8">Sign up</TabsTrigger>}
-                  {cfg.telegram && <TabsTrigger value="telegram" className="h-8">Telegram code</TabsTrigger>}
-                </TabsList>
-                {cfg.accounts && (
-                  <TabsContent value="signin">
-                    <SigninForm onDone={onLogin} onForgot={() => setRecovering(true)} />
-                  </TabsContent>
-                )}
-                {cfg.accounts && (
-                  <TabsContent value="register">
-                    <RegisterForm onDone={onLogin} inviteRequired={cfg.invite_required} />
-                  </TabsContent>
-                )}
-                {cfg.telegram && (
-                  <TabsContent value="telegram">
-                    <CodeForm onDone={onLogin} />
-                  </TabsContent>
-                )}
-              </Tabs>
-            </CardContent>
-          </>
-        )}
-      </Card>
     </main>
   )
 }

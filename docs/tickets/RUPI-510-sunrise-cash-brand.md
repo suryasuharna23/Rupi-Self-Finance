@@ -28,3 +28,16 @@
 - [x] The visible name is "Sunrise Cash" everywhere above. The static test checks the manifest.
 - [x] On a phone set to dark, a first visit opens light; Dark and System still work and are remembered.
 - [x] No console or CSP errors; the fonts load from the app's own origin.
+
+## Floating navigation and a warmer sign-in
+
+- **Navigation:** the bottom bar floats 12 px in from the edges (above the home indicator on iPhone), with fully rounded corners, a soft shadow and a frosted background. Pages scroll behind it and keep enough bottom padding that nothing, including the chat box and the add button, sits under it.
+- **Sign in and sign up:**
+  - a morning-sky background with a slowly drifting sun glow (still when the phone asks for reduced motion), and a dark-mode version;
+  - the sunbird icon with a soft glow;
+  - a glassy card whose serif heading changes with the mode ("Welcome back", "Start fresh today", "Sign in with Telegram", "Forgot your password?");
+  - a sliding Sign in / Sign up switch;
+  - icons in the fields and a show/hide password button;
+  - a sunrise-gradient submit button, dark enough for white text (at least 4.5:1);
+  - warm time-zone chips;
+  - three small notes under the card: Chat to record, See trends, Private.

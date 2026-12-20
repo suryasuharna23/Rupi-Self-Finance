@@ -264,3 +264,25 @@
   -webkit-background-clip: text;
   background-clip: text;
 }
+
+/* The sign-in page: a morning sky with the sun rising behind the card. */
+.login-sky {
+  background:
+    radial-gradient(120% 60% at 50% 0%, #fff1d6 0%, transparent 70%),
+    linear-gradient(180deg, #fff7ed 0%, var(--background) 65%);
+}
+.login-sun {
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.55) 0%, rgba(249, 115, 22, 0.28) 40%, transparent 70%);
+}
+[data-theme="dark"] .login-sky {
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(124, 45, 18, 0.45) 0%, transparent 70%),
+    var(--background);
+}
+[data-theme="dark"] .login-sun {
+  background: radial-gradient(circle, rgba(251, 146, 60, 0.28) 0%, rgba(225, 29, 72, 0.14) 45%, transparent 70%);
+}
+/* Dark enough for white text: 4.5:1 or better along the whole gradient. */
+.sunrise-button {
+  background-image: linear-gradient(100deg, #c2410c 0%, #dc2626 55%, #be123c 100%);
+}

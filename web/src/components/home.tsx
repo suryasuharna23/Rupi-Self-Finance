@@ -117,7 +117,7 @@ export function Home({ me, ledger, onRecord, onOpenDashboard, onAdd }: Props) {
   const firstName = me.name.trim().split(/\s+/)[0] || me.name
 
   return (
-    <div className="mx-auto grid max-w-2xl gap-5 px-4 pt-4 pb-28">
+    <div className="mx-auto grid max-w-2xl gap-5 px-4 pt-4 pb-20">
       <Hero name={firstName} timezone={me.timezone} data={data} />
 
       {onAdd ? (
