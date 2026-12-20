@@ -15,6 +15,11 @@ service ConversationService {
   // SubscribeOutbound streams messages the bot starts itself, such as budget
   // alerts and reminders, for one channel.
   rpc SubscribeOutbound(SubscribeRequest) returns (stream OutboundMessage);
+  // RedeemLinkCode exchanges the one-time code that /web gives in Telegram for
+  // the account it belongs to, so the web channel can act as that user. A code
+  // works once and expires after 5 minutes. An unknown, used, or expired code
+  // returns NOT_FOUND, with the same message for all three.
+  rpc RedeemLinkCode(RedeemLinkCodeRequest) returns (RedeemLinkCodeResponse);
 }
 
 message IncomingMessage {
@@ -52,4 +57,15 @@ message SubscribeRequest {
 message OutboundMessage {
   int64 chat_id = 1;
   ReplyMessage message = 2;
+}
+
+message RedeemLinkCodeRequest {
+  string code = 1;
+}
+
+message RedeemLinkCodeResponse {
+  string user_id = 1; // the internal user id (UUID)
+  int64 external_user_id = 2; // the Telegram id, used as external_user_id on the web channel
+  string display_name = 3;
+  string timezone = 4; // IANA name
 }

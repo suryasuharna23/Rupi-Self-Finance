@@ -20,8 +20,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ReportService_RunQuery_FullMethodName   = "/rupi.report.v1.ReportService/RunQuery"
-	ReportService_GetSummary_FullMethodName = "/rupi.report.v1.ReportService/GetSummary"
+	ReportService_RunQuery_FullMethodName     = "/rupi.report.v1.ReportService/RunQuery"
+	ReportService_GetSummary_FullMethodName   = "/rupi.report.v1.ReportService/GetSummary"
+	ReportService_GetDashboard_FullMethodName = "/rupi.report.v1.ReportService/GetDashboard"
 )
 
 // ReportServiceClient is the client API for ReportService service.
@@ -34,6 +35,10 @@ type ReportServiceClient interface {
 	RunQuery(ctx context.Context, in *v1.ReportQuery, opts ...grpc.CallOption) (*ReportResult, error)
 	// GetSummary returns the /ringkas totals for today, this week, and this month.
 	GetSummary(ctx context.Context, in *GetSummaryRequest, opts ...grpc.CallOption) (*GetSummaryResponse, error)
+	// GetDashboard returns what the web dashboard draws for one calendar month:
+	// totals, expenses per category, a total for every day, and the latest
+	// transactions.
+	GetDashboard(ctx context.Context, in *GetDashboardRequest, opts ...grpc.CallOption) (*GetDashboardResponse, error)
 }
 
 type reportServiceClient struct {
@@ -64,6 +69,16 @@ func (c *reportServiceClient) GetSummary(ctx context.Context, in *GetSummaryRequ
 	return out, nil
 }
 
+func (c *reportServiceClient) GetDashboard(ctx context.Context, in *GetDashboardRequest, opts ...grpc.CallOption) (*GetDashboardResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetDashboardResponse)
+	err := c.cc.Invoke(ctx, ReportService_GetDashboard_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ReportServiceServer is the server API for ReportService service.
 // All implementations must embed UnimplementedReportServiceServer
 // for forward compatibility.
@@ -74,6 +89,10 @@ type ReportServiceServer interface {
 	RunQuery(context.Context, *v1.ReportQuery) (*ReportResult, error)
 	// GetSummary returns the /ringkas totals for today, this week, and this month.
 	GetSummary(context.Context, *GetSummaryRequest) (*GetSummaryResponse, error)
+	// GetDashboard returns what the web dashboard draws for one calendar month:
+	// totals, expenses per category, a total for every day, and the latest
+	// transactions.
+	GetDashboard(context.Context, *GetDashboardRequest) (*GetDashboardResponse, error)
 	mustEmbedUnimplementedReportServiceServer()
 }
 
@@ -89,6 +108,9 @@ func (UnimplementedReportServiceServer) RunQuery(context.Context, *v1.ReportQuer
 }
 func (UnimplementedReportServiceServer) GetSummary(context.Context, *GetSummaryRequest) (*GetSummaryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSummary not implemented")
+}
+func (UnimplementedReportServiceServer) GetDashboard(context.Context, *GetDashboardRequest) (*GetDashboardResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetDashboard not implemented")
 }
 func (UnimplementedReportServiceServer) mustEmbedUnimplementedReportServiceServer() {}
 func (UnimplementedReportServiceServer) testEmbeddedByValue()                       {}
@@ -147,6 +169,24 @@ func _ReportService_GetSummary_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ReportService_GetDashboard_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetDashboardRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReportServiceServer).GetDashboard(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReportService_GetDashboard_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReportServiceServer).GetDashboard(ctx, req.(*GetDashboardRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ReportService_ServiceDesc is the grpc.ServiceDesc for ReportService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -161,6 +201,10 @@ var ReportService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetSummary",
 			Handler:    _ReportService_GetSummary_Handler,
+		},
+		{
+			MethodName: "GetDashboard",
+			Handler:    _ReportService_GetDashboard_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

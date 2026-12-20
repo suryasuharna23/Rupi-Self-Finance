@@ -8,6 +8,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	parserv1 "github.com/suryasuharna23/rupi/gen/rupi/parser/v1"
 	reportv1 "github.com/suryasuharna23/rupi/gen/rupi/report/v1"
@@ -105,11 +106,60 @@ func (s *Server) GetSummary(ctx context.Context, in *reportv1.GetSummaryRequest)
 	return out, nil
 }
 
+func (s *Server) GetDashboard(ctx context.Context, in *reportv1.GetDashboardRequest) (*reportv1.GetDashboardResponse, error) {
+	userID, err := caller(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.Dashboard(ctx, userID, in.GetTimezone(), int(in.GetYear()), int(in.GetMonth()))
+}
+
+// Dashboard is GetDashboard for a caller in the same process, which has no
+// gRPC metadata to carry the user. Its errors are gRPC statuses, like GetDashboard's.
+func (s *Server) Dashboard(ctx context.Context, userID, zone string, year, month int) (*reportv1.GetDashboardResponse, error) {
+	if zone == "" {
+		zone = "Asia/Jakarta"
+	}
+	loc, err := time.LoadLocation(zone)
+	if err != nil {
+		return nil, grpcx.InvalidArgument("timezone must be an IANA name such as Asia/Jakarta")
+	}
+	now := s.now().In(loc)
+	if year == 0 {
+		year = now.Year()
+	}
+	if month == 0 {
+		month = int(now.Month())
+	}
+	if month < 1 || month > 12 || year < 2000 || year > 2100 {
+		return nil, grpcx.InvalidArgument("year must be 2000-2100 and month 1-12")
+	}
+	d, err := s.store.Dashboard(ctx, userID, year, month, loc)
+	if err != nil {
+		return nil, grpcx.Error(err)
+	}
+	out := &reportv1.GetDashboardResponse{Year: int32(d.Year), Month: int32(d.Month), Expense: d.Expense, Income: d.Income}
+	for _, c := range d.ExpenseByCategory {
+		out.ExpenseByCategory = append(out.ExpenseByCategory, &reportv1.CategoryTotal{Category: c.Category, Amount: c.Amount, Count: c.Count})
+	}
+	for _, day := range d.Days {
+		out.Days = append(out.Days, &reportv1.DayTotal{Date: day.Date, Expense: day.Expense, Income: day.Income})
+	}
+	for _, r := range d.Recent {
+		out.Recent = append(out.Recent, &reportv1.DashboardTransaction{
+			Id: r.ID, Type: parserv1.TransactionType(r.Type), Amount: r.Amount, Description: r.Description,
+			Category: r.Category, OccurredAt: timestamppb.New(r.OccurredAt),
+		})
+	}
+	return out, nil
+}
+
 // ClientOptions returns the retry policy: every ReportService RPC only reads.
 func ClientOptions() grpcx.ClientOptions {
 	return grpcx.ClientOptions{Idempotent: []string{
 		reportv1.ReportService_RunQuery_FullMethodName,
 		reportv1.ReportService_GetSummary_FullMethodName,
+		reportv1.ReportService_GetDashboard_FullMethodName,
 	}}
 }
 
@@ -142,4 +192,11 @@ func (c *Client) Summary(ctx context.Context, userID string, now time.Time) ([]P
 		periods = append(periods, Period{Label: p.GetLabel(), Expense: p.GetExpense(), Income: p.GetIncome()})
 	}
 	return periods, nil
+}
+
+// Dashboard returns the month the web dashboard shows. year and month 0 mean now.
+func (c *Client) Dashboard(ctx context.Context, userID, timezone string, year, month int) (*reportv1.GetDashboardResponse, error) {
+	return c.c.GetDashboard(grpcx.WithUserID(ctx, userID), &reportv1.GetDashboardRequest{
+		Timezone: timezone, Year: int32(year), Month: int32(month),
+	})
 }

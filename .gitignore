@@ -9,3 +9,7 @@ coverage.out
 # Editor
 .idea/
 .vscode/
+
+# Frontend (web/): the build goes to internal/web/static and is committed
+node_modules/
+*.tsbuildinfo

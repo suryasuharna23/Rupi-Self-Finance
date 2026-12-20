@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	ConversationService_HandleMessage_FullMethodName     = "/rupi.conversation.v1.ConversationService/HandleMessage"
 	ConversationService_SubscribeOutbound_FullMethodName = "/rupi.conversation.v1.ConversationService/SubscribeOutbound"
+	ConversationService_RedeemLinkCode_FullMethodName    = "/rupi.conversation.v1.ConversationService/RedeemLinkCode"
 )
 
 // ConversationServiceClient is the client API for ConversationService service.
@@ -36,6 +37,11 @@ type ConversationServiceClient interface {
 	// SubscribeOutbound streams messages the bot starts itself, such as budget
 	// alerts and reminders, for one channel.
 	SubscribeOutbound(ctx context.Context, in *SubscribeRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[OutboundMessage], error)
+	// RedeemLinkCode exchanges the one-time code that /web gives in Telegram for
+	// the account it belongs to, so the web channel can act as that user. A code
+	// works once and expires after 5 minutes. An unknown, used, or expired code
+	// returns NOT_FOUND, with the same message for all three.
+	RedeemLinkCode(ctx context.Context, in *RedeemLinkCodeRequest, opts ...grpc.CallOption) (*RedeemLinkCodeResponse, error)
 }
 
 type conversationServiceClient struct {
@@ -75,6 +81,16 @@ func (c *conversationServiceClient) SubscribeOutbound(ctx context.Context, in *S
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type ConversationService_SubscribeOutboundClient = grpc.ServerStreamingClient[OutboundMessage]
 
+func (c *conversationServiceClient) RedeemLinkCode(ctx context.Context, in *RedeemLinkCodeRequest, opts ...grpc.CallOption) (*RedeemLinkCodeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RedeemLinkCodeResponse)
+	err := c.cc.Invoke(ctx, ConversationService_RedeemLinkCode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ConversationServiceServer is the server API for ConversationService service.
 // All implementations must embed UnimplementedConversationServiceServer
 // for forward compatibility.
@@ -88,6 +104,11 @@ type ConversationServiceServer interface {
 	// SubscribeOutbound streams messages the bot starts itself, such as budget
 	// alerts and reminders, for one channel.
 	SubscribeOutbound(*SubscribeRequest, grpc.ServerStreamingServer[OutboundMessage]) error
+	// RedeemLinkCode exchanges the one-time code that /web gives in Telegram for
+	// the account it belongs to, so the web channel can act as that user. A code
+	// works once and expires after 5 minutes. An unknown, used, or expired code
+	// returns NOT_FOUND, with the same message for all three.
+	RedeemLinkCode(context.Context, *RedeemLinkCodeRequest) (*RedeemLinkCodeResponse, error)
 	mustEmbedUnimplementedConversationServiceServer()
 }
 
@@ -103,6 +124,9 @@ func (UnimplementedConversationServiceServer) HandleMessage(context.Context, *In
 }
 func (UnimplementedConversationServiceServer) SubscribeOutbound(*SubscribeRequest, grpc.ServerStreamingServer[OutboundMessage]) error {
 	return status.Error(codes.Unimplemented, "method SubscribeOutbound not implemented")
+}
+func (UnimplementedConversationServiceServer) RedeemLinkCode(context.Context, *RedeemLinkCodeRequest) (*RedeemLinkCodeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RedeemLinkCode not implemented")
 }
 func (UnimplementedConversationServiceServer) mustEmbedUnimplementedConversationServiceServer() {}
 func (UnimplementedConversationServiceServer) testEmbeddedByValue()                             {}
@@ -154,6 +178,24 @@ func _ConversationService_SubscribeOutbound_Handler(srv interface{}, stream grpc
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type ConversationService_SubscribeOutboundServer = grpc.ServerStreamingServer[OutboundMessage]
 
+func _ConversationService_RedeemLinkCode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RedeemLinkCodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ConversationServiceServer).RedeemLinkCode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ConversationService_RedeemLinkCode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ConversationServiceServer).RedeemLinkCode(ctx, req.(*RedeemLinkCodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ConversationService_ServiceDesc is the grpc.ServiceDesc for ConversationService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -164,6 +206,10 @@ var ConversationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "HandleMessage",
 			Handler:    _ConversationService_HandleMessage_Handler,
+		},
+		{
+			MethodName: "RedeemLinkCode",
+			Handler:    _ConversationService_RedeemLinkCode_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

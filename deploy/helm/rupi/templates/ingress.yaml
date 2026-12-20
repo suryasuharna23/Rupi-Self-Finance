@@ -1,5 +1,5 @@
 {{- if .Values.ingress.enabled }}
-# Only the Channel Adapter is reachable from outside the cluster.
+# Only the Channel Adapter and, if webHost is set, the web adapter are reachable from outside the cluster.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -16,5 +16,27 @@ spec:
             backend:
               service:
                 name: channel-adapter
+                port: {name: http}
+{{- end }}
+{{- if and .Values.ingress.enabled .Values.ingress.webHost }}
+---
+# The web app (RUPI-501): the page and its API, on their own host so the
+# login cookie belongs to that host alone.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web-adapter
+  labels: {{- include "rupi.labels" . | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ .Values.ingress.webHost }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web-adapter
                 port: {name: http}
 {{- end }}

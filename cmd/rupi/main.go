@@ -13,14 +13,10 @@ import (
 	"time"
 	_ "time/tzdata" // time zones stay available on minimal images and Windows
 
+	"github.com/suryasuharna23/rupi/internal/app"
 	"github.com/suryasuharna23/rupi/internal/config"
-	"github.com/suryasuharna23/rupi/internal/conversation"
-	"github.com/suryasuharna23/rupi/internal/parser"
-	"github.com/suryasuharna23/rupi/internal/report"
 	"github.com/suryasuharna23/rupi/internal/storage"
 	"github.com/suryasuharna23/rupi/internal/telegram"
-	"github.com/suryasuharna23/rupi/internal/transaction"
-	"github.com/suryasuharna23/rupi/internal/user"
 )
 
 // shutdownTimeout follows the NFR-10 graceful shutdown limit.
@@ -56,43 +52,14 @@ func run() error {
 	}
 	defer db.Close()
 
-	parserLogs := parser.NewLogStore(db)
-	go runDaily(ctx, func(ctx context.Context) {
-		n, err := parserLogs.DeleteOlderThan(ctx, time.Now().Add(-parser.LogRetention))
-		if err != nil {
-			slog.Error("purge parser logs failed", "err", err)
-			return
-		}
-		slog.Info("purged old parser logs", "rows", n)
-	})
-	users := user.NewStore(db)
-	go runDaily(ctx, func(ctx context.Context) {
-		n, err := users.PurgeDeleted(ctx, time.Now().Add(-30*24*time.Hour))
-		if err != nil {
-			slog.Error("purge deleted accounts failed", "err", err)
-			return
-		}
-		slog.Info("purged deleted accounts", "rows", n)
-	})
-
-	var llm parser.LLM
-	if cfg.OpenAIKey != "" {
-		llm = parser.NewOpenAI(cfg.OpenAIKey, cfg.OpenAIModel, cfg.OpenAIEndpoint, nil)
+	telegramEnabled := cfg.TelegramToken != ""
+	a, err := app.New(db, cfg, telegramEnabled)
+	if err != nil {
+		return err
 	}
-	parserService := parser.New(llm).WithLogs(parserLogs)
-	if llm != nil {
-		parserService.WithMeter(parser.NewMeterStore(db))
-	}
-	txs := transaction.NewStore(db)
-	svc := conversation.NewService(
-		user.NewErasingStore(users, user.EraserFunc(txs.DeleteAllForUser)),
-		txs,
-		report.NewStore(db),
-		conversation.NewIdempotencyStore(db),
-		parserService,
-	)
-	tg := telegram.NewClient(cfg.TelegramAPIURL, cfg.TelegramToken)
-	adapter := telegram.NewAdapter(tg, svc)
+	svc := a.Service
+	webEnabled := a.Web != nil
+	go runDaily(ctx, func(ctx context.Context) { a.Purge(ctx) }) // logs its own failures
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -102,24 +69,36 @@ func run() error {
 		}
 		w.Write([]byte("ok"))
 	})
-	if cfg.TelegramMode == "webhook" {
-		mux.Handle("POST /telegram/webhook", adapter.WebhookHandler(cfg.WebhookSecret))
-		if err := tg.SetWebhook(ctx, cfg.WebhookURL, cfg.WebhookSecret); err != nil {
-			return err
+	// Cheap liveness check for hosts that probe often: it never touches the
+	// database, which may be asleep.
+	mux.HandleFunc("GET /livez", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
+	if webEnabled {
+		mux.Handle("/", a.Web) // the narrower routes above and below win over "/"
+	}
+	if telegramEnabled {
+		tg := telegram.NewClient(cfg.TelegramAPIURL, cfg.TelegramToken)
+		adapter := telegram.NewAdapter(tg, svc)
+		if cfg.TelegramMode == "webhook" {
+			mux.Handle("POST /telegram/webhook", adapter.WebhookHandler(cfg.WebhookSecret))
+			if err := tg.SetWebhook(ctx, cfg.WebhookURL, cfg.WebhookSecret); err != nil {
+				return err
+			}
+		} else {
+			go func() {
+				if err := adapter.Poll(ctx); err != nil {
+					slog.Error("polling stopped", "err", err)
+					stop()
+				}
+			}()
 		}
 	} else {
-		go func() {
-			if err := adapter.Poll(ctx); err != nil {
-				slog.Error("polling stopped", "err", err)
-				stop()
-			}
-		}()
+		slog.Info("no TELEGRAM_BOT_TOKEN: the Telegram bot is off, only the web app runs")
 	}
 
 	srv := &http.Server{Addr: cfg.HTTPAddr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	errCh := make(chan error, 1)
 	go func() { errCh <- srv.ListenAndServe() }()
-	slog.Info("rupi running", "mode", cfg.TelegramMode, "addr", cfg.HTTPAddr)
+	slog.Info("rupi running", "telegram", telegramEnabled, "web", webEnabled, "addr", cfg.HTTPAddr)
 
 	select {
 	case err := <-errCh:

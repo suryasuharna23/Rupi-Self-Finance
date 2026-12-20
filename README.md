@@ -28,10 +28,10 @@ The bot talks to users in Indonesian; code, docs, and tickets are in English.
 
 ## Running locally
 
-Prerequisites: Go 1.27+, Docker, and a bot token from [@BotFather](https://t.me/BotFather).
+Prerequisites: Go 1.27+, Docker, and either a bot token from [@BotFather](https://t.me/BotFather) or just `WEB_SESSION_SECRET` for the web app alone (see below).
 
 ```sh
-cp .env.example .env        # fill in TELEGRAM_BOT_TOKEN
+cp .env.example .env        # fill in TELEGRAM_BOT_TOKEN and/or WEB_SESSION_SECRET
 make db                     # PostgreSQL 16 via docker compose
 make run                    # runs migrations, then starts long polling
 ```
@@ -60,6 +60,25 @@ Get-Content .env | Where-Object { $_ -match "^[A-Z_]+=" } | ForEach-Object {
 }
 go run ./cmd/rupi
 ```
+
+## The web app (PWA)
+
+Rupi also has an installable web app: a chat that records transactions and a
+dashboard of spending per category and per day. People make an account with an
+email and a password (no Telegram needed), or sign in with a one-time code from
+the bot's `/web` command. It is React with [shadcn/ui](https://ui.shadcn.com) in
+[`web/`](web/), built into `internal/web/static` (committed, so `go build` needs
+no Node) and served by the same Go program.
+
+```sh
+# in .env: WEB_SESSION_SECRET=$(openssl rand -base64 32)  and  WEB_INSECURE_COOKIES=true
+# TELEGRAM_BOT_TOKEN is optional when WEB_SESSION_SECRET is set
+make db && make run           # then open http://localhost:8080 and choose Daftar
+make web                      # rebuild the frontend after changing web/
+make web-dev                  # hot reload on :5173, API from make run
+```
+
+Putting it on the internet for other people: [docs/deploy-render-neon.md](docs/deploy-render-neon.md) (Render + Neon, tested as a container) or [docs/deploy-vercel-neon.md](docs/deploy-vercel-neon.md) (Vercel + Neon, written and tested locally, not yet on Vercel itself). Both fit free tiers and need no Kubernetes.
 
 ## Running on Kubernetes
 

@@ -1,6 +1,15 @@
-.PHONY: db run test integration e2e e2e-kind cover eval lint build proto proto-lint proto-breaking
+.PHONY: web web-dev db run test integration e2e e2e-kind cover eval lint build proto proto-lint proto-breaking
 
 BUF = go tool -modfile=tools/go.mod buf
+
+# The web app (React + shadcn/ui) builds into internal/web/static, which the Go
+# program embeds. Commit the result: "go build" needs no Node.
+web:
+	cd web && npm ci && npm run build
+
+# The app on http://localhost:5173, talking to a local "make run" on :8080.
+web-dev:
+	cd web && npm run dev
 
 db:
 	docker compose up -d postgres

@@ -79,7 +79,7 @@ Order is chosen based on feedback from test users.
 
 | Ticket | Title | Priority | Size | Dependencies |
 | --- | --- | --- | --- | --- |
-| [RUPI-501](RUPI-501-web-chat-and-dashboard.md) | Web chat and chart dashboard | P2 | L | Phase 4 gate |
+| [RUPI-501](RUPI-501-web-chat-and-dashboard.md) | Web chat and chart dashboard | P2 | L | Done early (Phase 2 services) |
 | [RUPI-502](RUPI-502-receipt-photo-ocr.md) | Receipt photo → OCR → per-item transactions | P2 | L | Phase 4 gate |
 | [RUPI-503](RUPI-503-whatsapp-channel.md) | WhatsApp channel | P2 | L | Phase 4 gate |
 | [RUPI-504](RUPI-504-shared-wallet.md) | Shared wallet | P2 | L | Phase 4 gate |

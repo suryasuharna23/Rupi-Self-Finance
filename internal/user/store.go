@@ -108,6 +108,19 @@ func (s *Store) PurgeDeleted(ctx context.Context, cutoff time.Time) (int64, erro
 	return count, err
 }
 
+// Get reads one active user. ErrNotFound means the user does not exist or was deleted.
+func (s *Store) Get(ctx context.Context, userID string) (User, error) {
+	var u User
+	err := s.db.QueryRow(ctx, `
+		SELECT id, telegram_id, display_name, timezone, onboarded
+		FROM user_svc.users WHERE id = $1 AND deleted_at IS NULL`, userID,
+	).Scan(&u.ID, &u.TelegramID, &u.DisplayName, &u.Timezone, &u.Onboarded)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return User{}, ErrNotFound
+	}
+	return u, err
+}
+
 // UpdateProfile changes only the fields that are not nil.
 func (s *Store) UpdateProfile(ctx context.Context, userID string, displayName, timezone *string, onboarded *bool) (User, error) {
 	var u User

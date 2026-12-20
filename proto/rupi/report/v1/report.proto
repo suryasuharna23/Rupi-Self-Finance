@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package rupi.report.v1;
 
+import "google/protobuf/timestamp.proto";
 import "rupi/parser/v1/parser.proto";
 
 option go_package = "github.com/suryasuharna23/rupi/gen/rupi/report/v1;reportv1";
@@ -12,6 +13,10 @@ service ReportService {
   rpc RunQuery(rupi.parser.v1.ReportQuery) returns (ReportResult);
   // GetSummary returns the /ringkas totals for today, this week, and this month.
   rpc GetSummary(GetSummaryRequest) returns (GetSummaryResponse);
+  // GetDashboard returns what the web dashboard draws for one calendar month:
+  // totals, expenses per category, a total for every day, and the latest
+  // transactions.
+  rpc GetDashboard(GetDashboardRequest) returns (GetDashboardResponse);
 }
 
 message ReportRow {
@@ -37,4 +42,41 @@ message PeriodTotals {
 
 message GetSummaryResponse {
   repeated PeriodTotals periods = 1;
+}
+
+message GetDashboardRequest {
+  string timezone = 1; // example: Asia/Jakarta; empty means Asia/Jakarta
+  int32 year = 2; // 0 means the current year
+  int32 month = 3; // 1-12; 0 means the current month
+}
+
+message CategoryTotal {
+  string category = 1;
+  int64 amount = 2; // rupiah
+  int64 count = 3;
+}
+
+message DayTotal {
+  string date = 1; // YYYY-MM-DD in the requested time zone
+  int64 expense = 2;
+  int64 income = 3;
+}
+
+message DashboardTransaction {
+  string id = 1;
+  rupi.parser.v1.TransactionType type = 2;
+  int64 amount = 3;
+  string description = 4;
+  string category = 5;
+  google.protobuf.Timestamp occurred_at = 6;
+}
+
+message GetDashboardResponse {
+  int32 year = 1;
+  int32 month = 2;
+  int64 expense = 3; // rupiah, whole month
+  int64 income = 4;
+  repeated CategoryTotal expense_by_category = 5; // largest first
+  repeated DayTotal days = 6; // every day of the month, oldest first, zero days included
+  repeated DashboardTransaction recent = 7; // newest first, at most 20
 }

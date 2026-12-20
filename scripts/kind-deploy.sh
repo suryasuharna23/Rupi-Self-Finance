@@ -6,12 +6,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ns="${1:-rupi-dev}"
-services=(channel-adapter conversation-service parser-service transaction-service report-service user-service migrate)
+services=(channel-adapter web-adapter conversation-service parser-service transaction-service report-service user-service migrate)
 # USE_FAKES=1 also deploys fake Telegram and fake LLM servers (for the end-to-end tests).
 helm_extra=()
 if [[ "${USE_FAKES:-}" == "1" ]]; then
   services+=(fake-telegram fake-llm)
-  helm_extra+=(--set fakes.enabled=true)
+  # Fakes mean a local test cluster: open the web app on http://localhost:8082
+  # (kubectl port-forward), so its cookie may travel over plain HTTP.
+  helm_extra+=(--set fakes.enabled=true --set web.insecureCookies=true --set config.webAppUrl=http://localhost:8082)
   export OPENAI_API_KEY="${OPENAI_API_KEY:-fake-llm-key}" # the parser only uses the LLM when a key is set
 fi
 

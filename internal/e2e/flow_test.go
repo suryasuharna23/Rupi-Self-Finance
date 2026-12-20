@@ -21,6 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/suryasuharna23/rupi/internal/account"
 	"github.com/suryasuharna23/rupi/internal/conversation"
 	"github.com/suryasuharna23/rupi/internal/parser"
 	"github.com/suryasuharna23/rupi/internal/report"
@@ -28,6 +29,7 @@ import (
 	"github.com/suryasuharna23/rupi/internal/telegram"
 	"github.com/suryasuharna23/rupi/internal/transaction"
 	"github.com/suryasuharna23/rupi/internal/user"
+	"github.com/suryasuharna23/rupi/internal/web"
 )
 
 const webhookSecret = "rahasia-test"
@@ -70,6 +72,7 @@ type harness struct {
 	db      *pgxpool.Pool
 	tg      *fakeTelegram
 	webhook *httptest.Server
+	web     *httptest.Server // the web app, as cmd/rupi serves it
 	nextID  int64
 }
 
@@ -95,13 +98,37 @@ func setup(t *testing.T) *harness {
 	t.Cleanup(tgServer.Close)
 
 	txs := transaction.NewStore(db)
-	svc := conversation.NewService(user.NewErasingStore(user.NewStore(db), user.EraserFunc(txs.DeleteAllForUser)), txs, report.NewStore(db),
-		conversation.NewIdempotencyStore(db), parser.New(nil).WithLogs(parser.NewLogStore(db)))
+	users := user.NewStore(db)
+	reports := report.NewStore(db)
+	accounts, err := account.NewService(account.NewStore(db), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	erase := user.EraserFunc(func(ctx context.Context, userID string) error {
+		if err := txs.DeleteAllForUser(ctx, userID); err != nil {
+			return err
+		}
+		return accounts.DeleteForUser(ctx, userID)
+	})
+	svc := conversation.NewService(user.NewErasingStore(users, erase), txs, reports,
+		conversation.NewIdempotencyStore(db), parser.New(nil).WithLogs(parser.NewLogStore(db))).
+		WithLinkCodes(conversation.NewPostgresLinkCodes(db), "https://rupi.example")
 	adapter := telegram.NewAdapter(telegram.NewClient(tgServer.URL, "test-token"), svc)
 	webhook := httptest.NewServer(adapter.WebhookHandler(webhookSecret))
 	t.Cleanup(webhook.Close)
 
-	return &harness{t: t, db: db, tg: tg, webhook: webhook, nextID: time.Now().UnixNano() % 1e12}
+	app, err := web.NewServer(conversation.Direct{Svc: svc}, users, report.NewServer(reports),
+		web.NewPostgresAttempts(db, 50, 5*time.Minute), web.Options{
+			Secret: []byte("0123456789abcdef0123456789abcdef"), Insecure: true, TelegramLogin: true, Accounts: accounts,
+			SignupAttempts: web.NewPostgresAttempts(db, 1000, time.Hour), AccountAttempts: web.NewPostgresAttempts(db, 1000, time.Hour),
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+	webServer := httptest.NewServer(app.Handler())
+	t.Cleanup(webServer.Close)
+
+	return &harness{t: t, db: db, tg: tg, webhook: webhook, web: webServer, nextID: time.Now().UnixNano() % 1e12}
 }
 
 // newUser returns a unique Telegram ID so the test can re-run without resetting the database.

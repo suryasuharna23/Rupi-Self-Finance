@@ -25,6 +25,32 @@ jobs:
       - name: parser eval (NFR-03)
         run: go run ./cmd/eval
 
+  web:
+    # The web app is built into internal/web/static and committed, so a plain
+    # "go build" needs no Node. This job makes sure the commit is the build.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: install
+        run: npm ci
+        working-directory: web
+      - name: lint
+        run: npm run lint
+        working-directory: web
+      - name: build
+        run: npm run build
+        working-directory: web
+      - name: the committed build is up to date
+        run: git diff --exit-code -- internal/web/static || (echo "run 'make web' and commit internal/web/static" && exit 1)
+      - name: audit
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: web
+
   integration:
     runs-on: ubuntu-latest
     steps:
@@ -119,7 +145,7 @@ jobs:
           kubectl -n rupi-dev logs --all-containers --prefix --tail=80 -l app.kubernetes.io/part-of=rupi || true
 
   security-and-image:
-    needs: [test, integration, lint, proto, chart, e2e-kind]
+    needs: [test, web, integration, lint, proto, chart, e2e-kind]
     runs-on: ubuntu-latest
     permissions:
       contents: read

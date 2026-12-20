@@ -9,6 +9,8 @@ import (
 	"unicode/utf8"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	conversationv1 "github.com/suryasuharna23/rupi/gen/rupi/conversation/v1"
@@ -64,6 +66,23 @@ func (s *Server) HandleMessage(ctx context.Context, in *conversationv1.IncomingM
 		out.Messages = append(out.Messages, ReplyToProto(r))
 	}
 	return out, nil
+}
+
+func (s *Server) RedeemLinkCode(ctx context.Context, in *conversationv1.RedeemLinkCodeRequest) (*conversationv1.RedeemLinkCodeResponse, error) {
+	if in.GetCode() == "" || len(in.GetCode()) > 32 {
+		return nil, grpcx.InvalidArgument("code is required")
+	}
+	u, err := s.svc.RedeemLinkCode(ctx, in.GetCode())
+	switch {
+	case errors.Is(err, ErrLinkCodeInvalid):
+		// One answer for malformed, unknown, used, and expired codes.
+		return nil, status.Error(codes.NotFound, "the code is not valid or has expired")
+	case err != nil:
+		return nil, grpcx.Error(err)
+	}
+	return &conversationv1.RedeemLinkCodeResponse{
+		UserId: u.ID, ExternalUserId: u.TelegramID, DisplayName: u.DisplayName, Timezone: u.Timezone,
+	}, nil
 }
 
 func (s *Server) SubscribeOutbound(in *conversationv1.SubscribeRequest, stream grpc.ServerStreamingServer[conversationv1.OutboundMessage]) error {
@@ -165,4 +184,39 @@ func (c *Client) Subscribe(ctx context.Context, channel string, deliver func(cha
 		case <-time.After(retryDelay):
 		}
 	}
+}
+
+// RedeemedLink is the account a web login was linked to.
+type RedeemedLink struct {
+	UserID, DisplayName, Timezone string
+	ExternalID                    int64
+}
+
+// RedeemLinkCode asks the Conversation Service which account a code belongs to.
+// ErrLinkCodeInvalid means NOT_FOUND: wrong, used, or expired.
+func (c *Client) RedeemLinkCode(ctx context.Context, code string) (RedeemedLink, error) {
+	out, err := c.c.RedeemLinkCode(ctx, &conversationv1.RedeemLinkCodeRequest{Code: code})
+	if status.Code(err) == codes.NotFound {
+		return RedeemedLink{}, ErrLinkCodeInvalid
+	}
+	if err != nil {
+		return RedeemedLink{}, err
+	}
+	return RedeemedLink{UserID: out.GetUserId(), ExternalID: out.GetExternalUserId(), DisplayName: out.GetDisplayName(), Timezone: out.GetTimezone()}, nil
+}
+
+// Direct lets the web app call a Service in the same process, as the single-
+// process run does, where the gRPC client is not there.
+type Direct struct{ Svc *Service }
+
+func (d Direct) HandleMessage(ctx context.Context, in Incoming) ([]Reply, error) {
+	return d.Svc.HandleMessage(ctx, in)
+}
+
+func (d Direct) RedeemLinkCode(ctx context.Context, code string) (RedeemedLink, error) {
+	u, err := d.Svc.RedeemLinkCode(ctx, code)
+	if err != nil {
+		return RedeemedLink{}, err
+	}
+	return RedeemedLink{UserID: u.ID, ExternalID: u.TelegramID, DisplayName: u.DisplayName, Timezone: u.Timezone}, nil
 }
