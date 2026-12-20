@@ -23,6 +23,9 @@
   - Transactions grouped by day: search, filter by type and category, tap to change amount,
     category, note or date, or delete (tap twice).
   - CSV export of the period or the whole year (covers the web side of RUPI-505).
+- Light and dark mode: a sun/moon button right of the avatar in the header, and System/Light/Dark
+  under Profile → Appearance (System follows the phone). The choice stays on the device; a small
+  `/theme.js` sets it before the first paint, so a dark page never flashes white.
 - Home shows the budget at a glance and the change against last month.
 - API: `GET /api/report?span=day|week|month&date=YYYY-MM-DD`,
   `POST /api/transactions/{id}`, `POST /api/transactions/{id}/delete`, `GET/POST /api/budget`,

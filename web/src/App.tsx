@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react"
-import { House, LayoutDashboard, MessageCircle, UserRound, WifiOff } from "lucide-react"
+import { House, LayoutDashboard, MessageCircle, Moon, Sun, UserRound, WifiOff } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Avatar } from "@/components/avatar"
 import { Chat, type ChatCommand } from "@/components/chat"
@@ -7,6 +7,7 @@ import { Home } from "@/components/home"
 import { Profile } from "@/components/profile"
 import { Login } from "@/components/login"
 import { RecoveryCode } from "@/components/recovery-code"
+import { useTheme } from "@/lib/theme"
 import { ApiError, config as fetchConfig, logout, me as fetchMe, setUnauthorizedHandler, useOffline, type Config, type Me } from "@/lib/api"
 
 // The charts are the heaviest part; load them when the dashboard is first opened.
@@ -117,6 +118,7 @@ export default function App() {
         >
           <Avatar name={me.name} className="size-9 text-sm" />
         </button>
+        <ThemeToggle />
       </header>
       {offline && (
         <p role="status" className="flex items-center justify-center gap-2 bg-muted px-4 py-2 text-sm text-muted-foreground">
@@ -168,3 +170,20 @@ const NAV = [
 ] as const
 
 const TITLES: Record<string, string> = { home: "Rupi", chat: "Record", dash: "Insights", profile: "Profile" }
+
+// Flips between light and dark. Profile → Appearance can hand it back to the phone.
+function ThemeToggle() {
+  const { theme, setTheme } = useTheme()
+  const dark = theme === "dark"
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(dark ? "light" : "dark")}
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      title={dark ? "Light mode" : "Dark mode"}
+      className="grid size-9 place-items-center rounded-full border bg-card text-foreground transition-colors hover:bg-accent"
+    >
+      {dark ? <Sun className="size-4.5" aria-hidden /> : <Moon className="size-4.5" aria-hidden />}
+    </button>
+  )
+}

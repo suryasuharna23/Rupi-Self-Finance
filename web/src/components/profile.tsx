@@ -7,9 +7,12 @@ import {
   KeyRound,
   LogOut,
   Mail,
+  Monitor,
+  Moon,
   Send,
   ShieldCheck,
   Smartphone,
+  Sun,
   Trash2,
   type LucideIcon,
 } from "lucide-react"
@@ -21,6 +24,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { dashboard as fetchDashboard, updateProfile, type Me, type Zone } from "@/lib/api"
 import { rupiah, ZONES, zoneCode } from "@/lib/format"
+import { useTheme, type ThemeChoice } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
 type Props = {
@@ -86,6 +90,8 @@ export function Profile({ me, onChange, onLogout, onCommand }: Props) {
       </div>
 
       {me.can_edit && <EditProfile me={me} onChange={onChange} />}
+
+      <Appearance />
 
       <Card className="rise rise-3 gap-0 py-2">
         <Row icon={Smartphone} title="Add to home screen" hint="Open Rupi like any other app">
@@ -210,6 +216,46 @@ function EditProfile({ me, onChange }: { me: Me; onChange: (me: Me) => void }) {
             </p>
           </div>
         </form>
+      </CardContent>
+    </Card>
+  )
+}
+
+const THEMES: { value: ThemeChoice; label: string; icon: LucideIcon }[] = [
+  { value: "system", label: "System", icon: Monitor },
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+]
+
+function Appearance() {
+  const { choice, setTheme } = useTheme()
+  return (
+    <Card className="rise rise-2" size="sm">
+      <CardHeader>
+        <CardTitle>Appearance</CardTitle>
+        <CardDescription>System follows your phone's light or dark setting.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Theme">
+          {THEMES.map(({ value, label, icon: Icon }) => {
+            const on = choice === value
+            return (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setTheme(value)}
+                className={cn(
+                  "flex items-center justify-center gap-1.5 rounded-xl border p-2.5 text-sm font-medium transition-colors",
+                  on ? "border-primary bg-primary/8 text-foreground ring-1 ring-primary" : "text-muted-foreground hover:bg-accent",
+                )}
+              >
+                <Icon className="size-4" aria-hidden /> {label}
+              </button>
+            )
+          })}
+        </div>
       </CardContent>
     </Card>
   )

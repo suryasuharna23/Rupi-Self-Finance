@@ -3,7 +3,8 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* theme.js and src/lib/theme.ts set data-theme on <html>: the phone's setting or the person's choice. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 @theme inline {
     --font-heading: var(--font-sans);
@@ -73,30 +74,33 @@
     --radius: 0.75rem;
 }
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        --background: #0b0b0b;
-        --foreground: #efefef;
-        --card: #191919;
-        --card-foreground: #efefef;
-        --popover: #191919;
-        --popover-foreground: #efefef;
-        --primary: #338ced;
-        --primary-foreground: #0b0b0b;
-        --secondary: #2a2a2a;
-        --secondary-foreground: #efefef;
-        --muted: #2a2a2a;
-        --muted-foreground: #9c9c9c;
-        --accent: #2a2a2a;
-        --accent-foreground: #efefef;
-        --destructive: #f2b8b5;
-        --border: rgb(255 255 255 / 10%);
-        --input: rgb(255 255 255 / 16%);
-        --ring: #338ced;
-        --chart-1: #338ced;
-        --chart-2: #6aabf1;
-        --good: #53c556;
-    }
+[data-theme="light"] {
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --background: #0b0b0b;
+    --foreground: #efefef;
+    --card: #191919;
+    --card-foreground: #efefef;
+    --popover: #191919;
+    --popover-foreground: #efefef;
+    --primary: #338ced;
+    --primary-foreground: #0b0b0b;
+    --secondary: #2a2a2a;
+    --secondary-foreground: #efefef;
+    --muted: #2a2a2a;
+    --muted-foreground: #9c9c9c;
+    --accent: #2a2a2a;
+    --accent-foreground: #efefef;
+    --destructive: #f2b8b5;
+    --border: rgb(255 255 255 / 10%);
+    --input: rgb(255 255 255 / 16%);
+    --ring: #338ced;
+    --chart-1: #338ced;
+    --chart-2: #6aabf1;
+    --good: #53c556;
 }
 
 @layer base {
@@ -120,7 +124,7 @@
 .hero-orb {
   background: radial-gradient(circle, rgb(255 255 255 / 22%) 0%, transparent 70%);
 }
-@media (prefers-color-scheme: dark) {
+[data-theme="dark"] {
   .hero {
     background:
       radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / 10%) 0%, transparent 55%),

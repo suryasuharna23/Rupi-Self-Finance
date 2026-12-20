@@ -147,8 +147,14 @@ func TestTheAppWorksUnderItsOwnContentSecurityPolicy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m := regexp.MustCompile(`<script(\s[^>]*)?>`).FindAllString(string(html), -1); len(m) != 1 || !strings.Contains(m[0], "src=") {
-		t.Errorf("index.html scripts = %v, want one external script and no inline script", m)
+	// Two external scripts: theme.js, which sets light or dark before the first
+	// paint, and the app itself. No inline script.
+	scripts := regexp.MustCompile(`<script(\s[^>]*)?>`).FindAllString(string(html), -1)
+	if len(scripts) != 2 || !strings.Contains(scripts[0], `src="/theme.js"`) || !strings.Contains(scripts[1], `src="/assets/`) {
+		t.Errorf("index.html scripts = %v, want theme.js then the app, both external", scripts)
+	}
+	if _, err := fs.ReadFile(staticFiles, "static/theme.js"); err != nil {
+		t.Errorf("theme.js is not built: %v", err)
 	}
 	if regexp.MustCompile(`\sstyle\s*=`).MatchString(string(html)) || strings.Contains(string(html), "<style") {
 		t.Error("index.html has inline style")
