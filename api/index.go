@@ -5,7 +5,7 @@ package handler
 import (
 	"net/http"
 
-	"github.com/suryasuharna23/rupi/internal/serverless"
+	"github.com/suryasuharna23/rupi/serverless"
 )
 
 // Handler is the function Vercel calls.
