@@ -11,13 +11,9 @@
   - the chat's replies in both languages.
 
   The repository, the Go module and the code keep the name `rupi`, so deploys do not change.
-- **Type:**
-  - The wordmark is "Sunrise" in Fraunces italic with a warm gradient, then "CASH" in spaced
-    Geist capitals.
-  - Fraunces, a soft serif with optical sizing, sets the screen titles, card titles and the
-    greeting. Geist stays for body text and every amount.
-  - Both fonts are served by the app itself (CSP `font-src 'self'`). The Latin subsets are in
-    the offline cache.
+- **Type:** plain on purpose. The name and every heading use Geist, the app's own sans, in the
+  normal text colour: no serif, no italics, no coloured lettering. (A serif italic wordmark with a
+  gradient was tried first and dropped as too loud.)
 - **Theme:** the app is light unless the person picks Dark or System in Profile → Appearance.
 - **Logo:** a sunbird (*burung madu*, "sun" + "bird") perched on a rising sun, on the sunrise gradient. Navy back, yellow belly, a violet throat and a thick curved beak so it stays readable at 32 px.
   - `icon.svg` (rounded tile) for the browser tab, header and login; `icon-192.png` and `icon-512.png` for Android.
@@ -35,7 +31,7 @@
 - **Sign in and sign up:**
   - a morning-sky background with a slowly drifting sun glow (still when the phone asks for reduced motion), and a dark-mode version;
   - the sunbird icon with a soft glow;
-  - a glassy card whose serif heading changes with the mode ("Welcome back", "Start fresh today", "Sign in with Telegram", "Forgot your password?");
+  - a glassy card whose heading changes with the mode ("Welcome back", "Start fresh today", "Sign in with Telegram", "Forgot your password?");
   - a sliding Sign in / Sign up switch;
   - icons in the fields and a show/hide password button;
   - a sunrise-gradient submit button, dark enough for white text (at least 4.5:1);

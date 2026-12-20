@@ -255,9 +255,9 @@ export function Login({ onLogin }: { onLogin: Done }) {
             <img src="/icon.svg" alt="" className="size-20 rounded-[1.4rem] shadow-xl shadow-orange-600/25" />
           </div>
           <h1 className="mt-1">
-            <Wordmark className="text-[2.8rem]" />
+            <Wordmark className="text-[2rem]" />
           </h1>
-          <p className="font-display text-[1.05rem] text-muted-foreground italic">Every day starts with a clear wallet.</p>
+          <p className="text-base text-muted-foreground">Every day starts with a clear wallet.</p>
         </div>
 
         <section
@@ -271,7 +271,7 @@ export function Login({ onLogin }: { onLogin: Done }) {
           ) : (
             <div className="grid gap-5">
               <div key={recovering ? "recover" : tab} className="fade-in grid gap-1">
-                <h2 id="auth-title" className="font-display text-[1.6rem] leading-tight font-semibold">
+                <h2 id="auth-title" className="text-2xl leading-tight font-semibold tracking-tight">
                   {heading.title}
                 </h2>
                 <p className="text-sm text-muted-foreground">{heading.lead}</p>

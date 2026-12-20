@@ -203,7 +203,7 @@ function Hero({ name, timezone, data }: { name: string; timezone: string; data: 
       <div aria-hidden className="hero-orb float-slow pointer-events-none absolute -bottom-20 -left-10 size-40 rounded-full opacity-60 [animation-delay:-4s]" />
       <div className="relative">
         <p className="text-sm text-white/80">{greeting(timezone)},</p>
-        <h2 className="font-display truncate text-[1.75rem] font-semibold">{name} 👋</h2>
+        <h2 className="truncate text-[1.6rem] font-semibold tracking-tight">{name} 👋</h2>
 
         <p className="mt-6 text-xs font-medium tracking-wide text-white/75 uppercase">
           Spent in {data ? monthLabel(data.year, data.month) : "this month"}

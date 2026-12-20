@@ -24,7 +24,7 @@ function offlineShell(): Plugin {
       const shell = files(outDir)
         // Other alphabets of the font load from the network if a page ever needs them.
         .filter(
-          (f) => f !== '/sw.js' && !f.endsWith('.map') && !/geist-(?!latin-wght)/.test(f) && !/fraunces-(?!latin-opsz)/.test(f),
+          (f) => f !== '/sw.js' && !f.endsWith('.map') && !/geist-(?!latin-wght)/.test(f),
         )
         .map((f) => (f === '/index.html' ? '/' : f))
         .sort()

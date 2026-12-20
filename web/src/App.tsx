@@ -117,9 +117,9 @@ export default function App() {
         <img src="/icon.svg" alt="" className="size-8 rounded-lg" />
         <h1 className="min-w-0 flex-1 truncate">
           {tab === "home" ? (
-            <Wordmark className="text-[1.4rem]" />
+            <Wordmark className="text-lg" />
           ) : (
-            <span key={tab} className="fade-in font-display text-[1.3rem] font-semibold">
+            <span key={tab} className="fade-in text-lg font-semibold tracking-tight">
               {TITLES[tab]}
             </span>
           )}
