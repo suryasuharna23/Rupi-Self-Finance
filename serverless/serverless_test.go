@@ -144,7 +144,7 @@ func TestAFailedStartIsRetriedAndNeverLeaksTheReason(t *testing.T) {
 // vercel.json is the other place the page's security headers are set, because
 // Vercel serves the static files itself. It must not drift from the Go server.
 func TestVercelJSONSendsTheSamePolicyAsTheServer(t *testing.T) {
-	raw, err := os.ReadFile("../../vercel.json")
+	raw, err := os.ReadFile("../vercel.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,5 +182,18 @@ func TestVercelJSONSendsTheSamePolicyAsTheServer(t *testing.T) {
 	}
 	if len(cfg.Crons) != 1 || cfg.Crons[0].Path != cronPath {
 		t.Errorf("crons = %+v, want one for %s", cfg.Crons, cronPath)
+	}
+}
+
+// Vercel compiles api/index.go as a package of its own ("handler/api"), outside
+// this module's path, so Go refuses any import of an internal/ package from it.
+// That is why this package lives at the top level and not under internal/.
+func TestTheVercelEntryPointImportsNothingInternal(t *testing.T) {
+	src, err := os.ReadFile("../api/index.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(src), "/internal/") {
+		t.Error("api/index.go imports an internal package; Vercel's build rejects that (\"use of internal package not allowed\")")
 	}
 }

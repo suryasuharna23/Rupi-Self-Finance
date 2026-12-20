@@ -2,7 +2,7 @@
 
 > **Status: written and tested locally, never run on a real Vercel project.**
 > The Go function, the rewrite, the cron endpoint and the pooled-connection settings
-> are covered by tests against a real PostgreSQL (`internal/serverless`). What those
+> are covered by tests against a real PostgreSQL (`serverless`). What those
 > tests cannot show is how Vercel itself behaves: its Go runtime version, how its
 > rewrite hands the path to the function, and its plan limits. If a step below does
 > not match what you see, the [Render path](deploy-render-neon.md) is the one that
@@ -88,7 +88,7 @@ roles (the default owner role is).
 - **Too many connections on Neon.** Lower `pool_max_conns` in the URL, or use the pooled host.
 - **The cron is refused or missing.** Vercel is moving cron jobs to a newer scheduler and
   limits them by plan. If it is unavailable, delete the `crons` entry from `vercel.json`
-  (a test expects it, so also update `internal/serverless/serverless_test.go`) and run the
+  (a test expects it, so also update `serverless/serverless_test.go`) and run the
   purge another way, for example a scheduled GitHub Action calling
   `curl -H "Authorization: Bearer $CRON_SECRET" https://<app>/api/cron/daily`.
 
