@@ -11,8 +11,6 @@ was waiting to ship as one pull request.
 
 - **RUPI-513**: every API path gets through the Vercel rewrite (password reset,
   CSV export, editing and deleting transactions were 404 in production).
-- **RUPI-520**: the glass bottom bar, the warm quick actions and orbs across
-  Home, Insights and Profile, a colour per category, and the header on the sky.
 - **RUPI-521** (this ticket):
   - `web/src/lib/moved.ts` and `components/moved.tsx`: on the old host the app
     shows "Sunrise Cash has a new home" with a button to the same path on the
