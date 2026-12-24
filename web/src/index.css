@@ -413,3 +413,46 @@
   0%, 100% { filter: drop-shadow(0 0 0 transparent); }
   50% { filter: drop-shadow(0 0 6px rgb(249 115 22 / 70%)); }
 }
+
+/* ---- The mascot (RUPI-515): the sunbird perched in the Home greeting. ---- */
+.mascot-bird, .mascot-body, .mascot-sun { transform-box: fill-box; transform-origin: 50% 100%; }
+.mascot-wing { transform-box: fill-box; transform-origin: 85% 35%; }
+.mascot-eye { transform-box: fill-box; transform-origin: 50% 50%; }
+.mascot-halo { transform-box: fill-box; transform-origin: 50% 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-sun { animation: mascot-sun-up 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms backwards; }
+  .mascot-bird { animation: mascot-hop-in 800ms cubic-bezier(0.3, 1.4, 0.4, 1) 450ms backwards; }
+  .mascot-body { animation: mascot-breathe 3.4s ease-in-out 1.3s infinite; }
+  .mascot-wing { animation: mascot-flap 4.5s ease-in-out 1.6s infinite; }
+  .mascot-eye { animation: mascot-blink 5.2s ease-in-out 2s infinite; }
+  .mascot-halo { animation: mascot-halo 4s ease-in-out infinite; }
+}
+@keyframes mascot-sun-up {
+  from { opacity: 0; transform: translateY(40%); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes mascot-hop-in {
+  0% { opacity: 0; transform: translateY(-60%) scale(0.8); }
+  55% { opacity: 1; transform: translateY(0) scale(1.06, 0.92); }
+  75% { transform: translateY(-8%) scale(0.98, 1.03); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes mascot-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.015, 1.035); }
+}
+@keyframes mascot-flap {
+  0%, 78%, 100% { transform: rotate(0deg); }
+  82% { transform: rotate(-26deg); }
+  86% { transform: rotate(2deg); }
+  90% { transform: rotate(-22deg); }
+  94% { transform: rotate(0deg); }
+}
+@keyframes mascot-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes mascot-halo {
+  0%, 100% { opacity: 0.18; transform: scale(1); }
+  50% { opacity: 0.28; transform: scale(1.06); }
+}

@@ -35,3 +35,11 @@ were broken:
 - Entrance animations no longer hold their last frame (`backwards`, not `both`). Holding it
   kept `transform` fixed, so the hover lift and the press shrink on the same element did
   nothing; this also affected the + button and the chat chips.
+
+## The mascot
+
+The sunbird from the logo perches on a half sun in the top-right corner of the Home
+greeting (`components/mascot.tsx`), with a soft light behind it so the navy bird stands out
+on the red card. It hops in after the sun rises, then breathes, flaps now and then, and
+blinks. It is decoration only (`aria-hidden`) and stands still with reduced motion. The
+greeting keeps room on the right so a long name is cut short before it reaches the bird.

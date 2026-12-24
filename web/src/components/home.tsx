@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Mascot } from "@/components/mascot"
 import { CategoryIcon } from "@/components/category-icon"
 import { Money } from "@/components/count-up"
 import { useOnChange } from "@/lib/changes"
@@ -202,12 +203,15 @@ function Hero({ name, timezone, data }: { name: string; timezone: string; data: 
   const change = data && data.prevExpense !== null ? percentChange(data.expense, data.prevExpense) : null
   return (
     <section className="hero shine rise relative overflow-hidden rounded-3xl p-5 text-white shadow-lg shadow-primary/20">
-      <div aria-hidden className="hero-rays pointer-events-none absolute -right-28 -bottom-28 size-80 rounded-full" />
-      <div aria-hidden className="hero-sun pointer-events-none absolute -right-10 -bottom-12 size-36 rounded-full" />
-      <div aria-hidden className="hero-orb float-slow pointer-events-none absolute -top-16 -left-12 size-44 rounded-full opacity-70" />
+      <div aria-hidden className="hero-rays pointer-events-none absolute -top-24 -right-24 size-80 rounded-full" />
+      <div aria-hidden className="hero-sun pointer-events-none absolute -top-6 -right-4 size-36 rounded-full" />
+      <div aria-hidden className="hero-orb float-slow pointer-events-none absolute -bottom-20 -left-12 size-44 rounded-full opacity-70" />
+      <Mascot className="absolute top-3 right-2 w-28" />
       <div className="relative">
-        <p className="rise rise-1 text-sm text-white/80">{greeting(timezone)},</p>
-        <h2 className="rise rise-2 truncate text-[1.6rem] font-semibold tracking-tight">{name}</h2>
+        <div className="pr-28">
+          <p className="rise rise-1 text-sm text-white/80">{greeting(timezone)},</p>
+          <h2 className="rise rise-2 truncate text-[1.6rem] font-semibold tracking-tight">{name}</h2>
+        </div>
 
         <p className="rise rise-3 mt-6 text-xs font-medium tracking-wide text-white/75 uppercase">
           Spent in {data ? monthLabel(data.year, data.month) : "this month"}
