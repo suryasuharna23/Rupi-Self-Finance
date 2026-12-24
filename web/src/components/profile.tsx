@@ -91,7 +91,7 @@ export function Profile({ me, onChange, onLogout, onCommand }: Props) {
             </Badge>
           )}
         </div>
-        <div className="mt-1 grid w-full gap-3 rounded-2xl border bg-card/80 p-3 backdrop-blur">
+        <div className="mt-1 grid w-full gap-3 glass rounded-2xl p-3">
           <div className="grid grid-cols-2 divide-x">
             <Stat label="Spent this month" order={2}>
               {month ? <Money value={month.expense} /> : "…"}

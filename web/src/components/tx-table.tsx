@@ -216,7 +216,7 @@ export function TxTable({ timezone, categories, onAdd }: Props) {
             placeholder="Search notes"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="h-11 rounded-full bg-card pl-10 text-base shadow-sm"
+            className="glass h-11 rounded-full pl-10 text-base"
           />
         </div>
         <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="group" aria-label="Filters">

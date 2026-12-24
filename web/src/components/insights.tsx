@@ -171,7 +171,7 @@ function Overview({ categories, onRecord, onAdd }: Props) {
 
   return (
     <div className="grid gap-4">
-      <div className="rise grid gap-1 rounded-2xl bg-card p-1.5 shadow-sm ring-1 ring-border">
+      <div className="rise grid gap-1 glass rounded-2xl p-1.5">
         <Segmented label="Period" size="sm" value={span} onChange={choose} options={SPANS} />
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" className="press size-10 rounded-xl" aria-label={`Previous ${span}`} disabled={!shown} onClick={() => move(-1)}>

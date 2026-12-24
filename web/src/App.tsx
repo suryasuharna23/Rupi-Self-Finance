@@ -134,7 +134,7 @@ export default function App() {
           <WifiOff className="size-4" /> No connection. Showing the last data.
         </p>
       )}
-      <TabsContent value="home" className="min-h-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+      <TabsContent value="home" className="app-sky min-h-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         <Home
           me={me}
           ledger={!!cfg?.ledger}
@@ -146,7 +146,7 @@ export default function App() {
       <TabsContent value="chat" forceMount className="flex min-h-0 flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom))] data-[state=inactive]:hidden">
         <Chat name={me.name} command={command} />
       </TabsContent>
-      <TabsContent value="dash" className="min-h-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+      <TabsContent value="dash" className="app-sky min-h-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         <Suspense fallback={loading}>
           {cfg?.ledger ? (
             <Insights timezone={me.timezone} categories={cfg.categories} onRecord={() => toChat("", false)} onAdd={() => setAdding(true)} />
@@ -155,7 +155,7 @@ export default function App() {
           )}
         </Suspense>
       </TabsContent>
-      <TabsContent value="profile" className="min-h-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+      <TabsContent value="profile" className="app-sky min-h-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         <Profile
           me={me}
           onChange={(next) => setScreen({ kind: "app", me: next })}
