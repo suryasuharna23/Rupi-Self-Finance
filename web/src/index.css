@@ -73,10 +73,14 @@
     /* Spending in charts: the sunrise orange; income stays --good. */
     --chart-1: #ea580c;
     --chart-2: #f59e0b;
-    /* Category slices (RUPI-516): warm first, then two cool ones to tell apart. */
-    --cat-3: #e11d48;
-    --cat-4: #9333ea;
-    --cat-5: #0d9488;
+    /* Category colours (RUPI-518): this order passes the colour-blindness
+       check in both themes; amber is under 3:1 here, so every colour is
+       named beside it. --cat-6 is the grey "Other". */
+    --cat-1: #ea580c;
+    --cat-2: #9333ea;
+    --cat-3: #f59e0b;
+    --cat-4: #0d9488;
+    --cat-5: #e11d48;
     --cat-6: #a3a3a3;
     --good: #006c10;
     --radius: 0.75rem;
@@ -108,10 +112,12 @@
     --ring: #fb923c;
     --chart-1: #fb923c;
     --chart-2: #fcd34d;
-    --cat-3: #fb7185;
-    --cat-4: #c084fc;
-    --cat-5: #2dd4bf;
-    --cat-6: #737373;
+    --cat-1: #e8590c;
+    --cat-2: #a066f2;
+    --cat-3: #c98a06;
+    --cat-4: #0ea594;
+    --cat-5: #e8335a;
+    --cat-6: #6b6b6b;
     --good: #53c556;
 }
 
@@ -475,4 +481,13 @@
 }
 @keyframes ring-hue {
   to { filter: hue-rotate(-25deg); }
+}
+
+/* ---- Insights (RUPI-518): the "now" dot at the end of the spending line. ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .now-ping { transform-box: fill-box; transform-origin: center; animation: now-ping 2.4s ease-out 1s infinite; }
+}
+@keyframes now-ping {
+  0% { transform: scale(0.6); opacity: 0.9; }
+  80%, 100% { transform: scale(1.6); opacity: 0; }
 }

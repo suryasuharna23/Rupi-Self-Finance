@@ -1,114 +1,156 @@
-import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, XAxis, YAxis } from "recharts"
-import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
+import { useState } from "react"
+import { Bar, BarChart, Cell, ReferenceLine, XAxis, YAxis } from "recharts"
+import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart"
 import type { Report } from "@/lib/api"
-import { compact, niceMax, rupiah, shortDay, todayIn, weekdayShort } from "@/lib/format"
+import { compact, daysInMonth, rupiah, shortDay, todayIn, weekdayShort } from "@/lib/format"
 
 const config = {
-  expense: { label: "Spent", color: "var(--chart-1)" },
+  spent: { label: "Spent", color: "var(--chart-1)" },
 } satisfies ChartConfig
 
-type Row = { key: string; tick: string; title: string; expense: number; income: number; current: boolean }
+type Point = {
+  key: string
+  tick: string
+  title: string
+  spent: number
+  now: boolean // this hour, or today
+  future: boolean
+}
 
-function rows(data: Report): Row[] {
-  const nowHour = todayIn(data.timezone).hour
+function points(data: Report): Point[] {
+  const clock = todayIn(data.timezone)
   return data.buckets.map((b) => {
     const day = b.start.slice(0, 10)
     if (data.span === "day") {
       const hour = Number(b.start.slice(11, 13))
+      const h = String(hour).padStart(2, "0")
       return {
         key: b.start,
-        tick: String(hour).padStart(2, "0"),
-        title: `${String(hour).padStart(2, "0")}:00 – ${String(hour + 1).padStart(2, "0")}:00`,
-        expense: b.expense,
-        income: b.income,
-        current: day === data.today && hour === nowHour,
+        tick: h,
+        title: `${h}:00 – ${String(hour + 1).padStart(2, "0")}:00`,
+        spent: b.expense,
+        now: day === data.today && hour === clock.hour,
+        future: day > data.today || (day === data.today && hour > clock.hour),
       }
     }
     return {
       key: day,
       tick: data.span === "week" ? weekdayShort(day) : String(Number(day.slice(8, 10))),
       title: `${weekdayShort(day)}, ${shortDay(day)}`,
-      expense: b.expense,
-      income: b.income,
-      current: day === data.today,
+      spent: b.expense,
+      now: day === data.today,
+      future: day > data.today,
     }
   })
 }
 
-// One bar per hour (a day) or per day (a week or a month), one hue, with the
-// average as a dashed line. Today's bar is full strength; the rest are lighter.
+// The monthly budget, shared out over the days for a day or a week.
+export function periodBudget(data: Report): number {
+  if (data.budget <= 0) return 0
+  if (data.span === "month") return data.budget
+  return Math.round((data.budget * (data.span === "week" ? 7 : 1)) / daysInMonth(data.start))
+}
+
+// One slim bar per hour (a day) or per day (a week or a month), RUPI-518:
+// no grid and no y axis; the highest bar carries its amount. Days with nothing
+// spent are short stubs, so the rhythm of the period still shows. Earlier bars
+// are lighter than now's; hovering one dims the rest. The dashed line is the
+// budget for one day, or the average a day when there is no budget.
 export function PeriodChart({ data }: { data: Report }) {
-  const list = rows(data)
-  const peak = Math.max(0, ...list.map((r) => r.expense))
+  const [active, setActive] = useState<number | null>(null)
+  const list = points(data)
+  const peak = Math.max(0, ...list.map((p) => p.spent))
   if (peak === 0) {
     return <p className="py-8 text-center text-sm text-muted-foreground">No spending in this period yet.</p>
   }
-  const top = niceMax(peak)
-  const active = list.filter((r) => r.expense > 0).length
-  // The average over the days that have started, so a month in progress is not diluted.
-  const started = list.filter((r) => r.key.slice(0, 10) <= data.today).length
-  const average = data.span === "day" ? 0 : Math.round(data.expense / Math.max(started, 1))
+  const peakAt = list.findIndex((p) => p.spent === peak)
+  const started = list.filter((p) => !p.future).length
+  const perDay = data.span === "day" ? 0 : data.budget > 0 ? Math.round(data.budget / daysInMonth(data.start)) : Math.round(data.expense / Math.max(started, 1))
+  const lineName = data.budget > 0 ? "Daily budget" : "Average"
+  const top = Math.max(peak, perDay) * 1.22
   const ticks =
     data.span === "day"
-      ? list.filter((_, i) => i % 6 === 0).map((r) => r.tick)
+      ? list.filter((_, i) => i % 6 === 0).map((p) => p.tick)
       : data.span === "month"
-        ? list.filter((r) => r.tick === "1" || Number(r.tick) % 7 === 1).map((r) => r.tick)
-        : list.map((r) => r.tick)
-  const hasToday = list.some((r) => r.current)
+        ? list.filter((p) => p.tick === "1" || Number(p.tick) % 7 === 1).map((p) => p.tick)
+        : list.map((p) => p.tick)
+
+  function fill(p: Point, i: number): { color: string; opacity: number } {
+    if (p.spent === 0) return { color: "var(--muted-foreground)", opacity: p.future ? 0.12 : 0.22 }
+    if (active !== null) return { color: "var(--color-spent)", opacity: i === active ? 1 : 0.3 }
+    return { color: "var(--color-spent)", opacity: p.now || !list.some((x) => x.now) ? 1 : 0.55 }
+  }
 
   return (
     <div className="grid gap-2">
-    {average > 0 && (
-      // The average is said here, not written on its line: a low line puts the
-      // text on top of the dates (RUPI-515).
-      <p className="flex items-center gap-2 text-xs text-muted-foreground">
-        <span aria-hidden className="w-5 border-t-2 border-dashed border-muted-foreground/70" />
-        Average {rupiah(average)} a day
-      </p>
-    )}
-    <ChartContainer
-      config={config}
-      className="aspect-auto h-56 w-full"
-      role="img"
-      aria-label={`Spending per ${data.span === "day" ? "hour" : "day"}: ${active} with spending, the highest ${rupiah(peak)}. The list below has every transaction.`}
-    >
-      <BarChart data={list} margin={{ top: 12, right: 4, left: 0, bottom: 0 }} barCategoryGap={data.span === "week" ? "25%" : 2}>
-        <CartesianGrid vertical={false} />
-        <XAxis dataKey="tick" ticks={ticks} tickLine={false} axisLine={false} interval={0} />
-        <YAxis width={44} tickLine={false} axisLine={false} domain={[0, top]} ticks={[0, top / 2, top]} tickFormatter={compact} />
-        <ChartTooltip
-          cursor={false}
-          content={
-            <ChartTooltipContent
-              hideIndicator
-              labelFormatter={(_, payload) => (payload?.[0]?.payload as Row | undefined)?.title ?? ""}
-              formatter={(_, __, item) => {
-                const r = item.payload as Row
-                return (
-                  <div className="grid gap-0.5">
-                    <span>Spent {rupiah(r.expense)}</span>
-                    {r.income > 0 && <span>Received {rupiah(r.income)}</span>}
-                  </div>
-                )
-              }}
-            />
-          }
-        />
-        {average > 0 && (
-          <ReferenceLine
-            y={average}
-            stroke="var(--muted-foreground)"
-            strokeDasharray="4 4"
+      {perDay > 0 && (
+        <p className="flex items-center gap-2 px-4 text-xs text-muted-foreground">
+          <span aria-hidden className="w-4 border-t border-dashed border-muted-foreground" />
+          {lineName} {rupiah(perDay)} a day
+        </p>
+      )}
+      <ChartContainer
+        config={config}
+        className="aspect-auto h-44 w-full"
+        role="img"
+        aria-label={`Spending per ${data.span === "day" ? "hour" : "day"}: the highest ${rupiah(peak)} on ${list[peakAt]?.title}. The list below has every transaction.`}
+      >
+        <BarChart
+          data={list}
+          margin={{ top: 22, right: 8, left: 8, bottom: 0 }}
+          barCategoryGap={data.span === "week" ? "30%" : "16%"}
+          onMouseMove={(s) => setActive(s.activeTooltipIndex == null ? null : Number(s.activeTooltipIndex))}
+          onMouseLeave={() => setActive(null)}
+        >
+          <XAxis dataKey="tick" ticks={ticks} interval={0} tickLine={false} axisLine={false} tickMargin={8} />
+          <YAxis hide domain={[0, top]} />
+          {perDay > 0 && (
+            <ReferenceLine y={perDay} stroke="var(--muted-foreground)" strokeOpacity={0.55} strokeDasharray="2 4" ifOverflow="extendDomain" />
+          )}
+          <ChartTooltip
+            cursor={false}
+            content={({ active: on, payload }) => {
+              const p = on ? (payload?.[0]?.payload as Point | undefined) : undefined
+              if (!p || p.future) return null
+              return (
+                <div className="grid gap-0.5 rounded-xl border bg-popover px-3 py-2 text-xs shadow-lg">
+                  <span className="text-muted-foreground">{p.title}</span>
+                  <span className="font-semibold tabular-nums">{p.spent > 0 ? rupiah(p.spent) : "Nothing spent"}</span>
+                </div>
+              )
+            }}
           />
-        )}
-        <Bar dataKey="expense" radius={[6, 6, 0, 0]} maxBarSize={data.span === "week" ? 36 : 22}
-          isAnimationActive={!reducedMotion()} animationDuration={700} animationEasing="ease-out">
-          {list.map((r) => (
-            <Cell key={r.key} fill="var(--color-expense)" fillOpacity={!hasToday || r.current ? 1 : 0.55} />
-          ))}
-        </Bar>
-      </BarChart>
-    </ChartContainer>
+          <Bar
+            dataKey="spent"
+            radius={[4, 4, 4, 4]}
+            minPointSize={3}
+            maxBarSize={data.span === "week" ? 28 : 14}
+            isAnimationActive={!reducedMotion()}
+            animationDuration={650}
+            animationEasing="ease-out"
+            label={(props: { x?: number | string; y?: number | string; width?: number | string; index?: number }) =>
+              props.index === peakAt && active === null ? (
+                <text
+                  key="peak"
+                  x={Number(props.x) + Number(props.width) / 2}
+                  y={Number(props.y) - 7}
+                  textAnchor="middle"
+                  className="fill-foreground text-[10px] font-semibold"
+                >
+                  {compact(peak)}
+                </text>
+              ) : (
+                <g key={`l${props.index}`} />
+              )
+            }
+          >
+            {list.map((p, i) => {
+              const f = fill(p, i)
+              return <Cell key={p.key} fill={f.color} fillOpacity={f.opacity} className="transition-[fill-opacity] duration-200" />
+            })}
+          </Bar>
+        </BarChart>
+      </ChartContainer>
     </div>
   )
 }

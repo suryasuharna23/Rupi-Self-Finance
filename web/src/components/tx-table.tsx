@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CategoryIcon } from "@/components/category-icon"
 import { Money } from "@/components/count-up"
-import { Segmented } from "@/components/segmented"
 import { TxForm } from "@/components/tx-form"
 import { deleteTransaction, editTransaction, listTransactions, type Tx, type TxFilter } from "@/lib/api"
 import { notifyChanged, useOnChange } from "@/lib/changes"
@@ -191,107 +190,99 @@ export function TxTable({ timezone, categories, onAdd }: Props) {
   const filtered = period !== "all" || kind !== "all" || category !== "" || q !== ""
   const allCategories = [...categories.expense.map((c) => ["expense", c] as const), ...categories.income.map((c) => ["income", c] as const)]
 
+  const net = totals.income - totals.expense
   return (
     <div className="grid gap-3">
-      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-        <Stat label="Spent" className="chip-in stagger-1">
-          <Money value={totals.expense} />
-        </Stat>
-        <Stat label="Received" good className="chip-in stagger-2">
-          <Money value={totals.income} />
-        </Stat>
-        <Stat label="Balance" className="chip-in stagger-3">
-          <Money value={totals.income - totals.expense} sign />
-        </Stat>
-      </div>
-
-      <Card className="rise rise-1 gap-3 py-4">
-        <CardContent className="grid gap-3 px-4">
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input
-              type="search"
-              aria-label="Search notes"
-              placeholder="Search notes"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="h-10 pl-9 text-base"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <select
-              aria-label="Period"
-              value={period}
-              onChange={(e) => setPeriod(e.target.value as Period)}
-              className="h-9 rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
-            >
-              {PERIODS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="h-9 rounded-lg border border-input bg-transparent px-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
-            >
-              <option value="">All categories</option>
-              {allCategories.map(([k, c]) => (
-                <option key={k + c} value={c}>
-                  {categoryLabel(c)}
-                  {c === "Lainnya" ? (k === "income" ? " (income)" : " (spending)") : ""}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex items-center gap-2">
-            <Segmented
-              label="Type"
-              size="sm"
-              className="flex-1"
-              value={kind}
-              onChange={setKind}
-              options={[
-                { value: "all", label: "All" },
-                { value: "expense", label: "Spending" },
-                { value: "income", label: "Income" },
-              ]}
-            />
-            {filtered && (
-              <button
-                type="button"
-                className="fade-in inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary"
-                onClick={() => {
-                  setPeriod("all")
-                  setKind("all")
-                  setCategory("")
-                  setQuery("")
-                }}
-              >
-                <X className="size-3.5" aria-hidden /> Clear
-              </button>
-            )}
-          </div>
-        </CardContent>
+      <Card className="rise gap-0 py-0">
+        <div className="grid grid-cols-3 divide-x py-3">
+          <Summary label="Spent" order={1}>
+            <Money value={totals.expense} />
+          </Summary>
+          <Summary label="Received" order={2} good>
+            <Money value={totals.income} />
+          </Summary>
+          <Summary label="Balance" order={3} good={net > 0}>
+            <Money value={net} sign />
+          </Summary>
+        </div>
       </Card>
 
-      <Card className="rise rise-2 gap-0 overflow-hidden py-0">
-        {error && !rows ? (
-          <CardContent className="grid justify-items-center gap-3 py-8 text-center">
+      <div className="rise rise-1 grid gap-2.5">
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input
+            type="search"
+            aria-label="Search notes"
+            placeholder="Search notes"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="h-11 rounded-full bg-card pl-10 text-base shadow-sm"
+          />
+        </div>
+        <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="group" aria-label="Filters">
+          {PERIODS.map((p) => (
+            <Chip key={p.value} on={period === p.value} onClick={() => setPeriod(p.value)}>
+              {p.label}
+            </Chip>
+          ))}
+          <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-border" />
+          <Chip on={kind === "expense"} onClick={() => setKind(kind === "expense" ? "all" : "expense")}>
+            Spending
+          </Chip>
+          <Chip on={kind === "income"} onClick={() => setKind(kind === "income" ? "all" : "income")}>
+            Income
+          </Chip>
+          <select
+            aria-label="Category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className={cn(
+              "h-8 shrink-0 rounded-full border px-3 text-xs font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+              category ? "border-primary bg-primary text-primary-foreground" : "bg-card",
+            )}
+          >
+            <option value="">All categories</option>
+            {allCategories.map(([k, c]) => (
+              <option key={k + c} value={c}>
+                {categoryLabel(c)}
+                {c === "Lainnya" ? (k === "income" ? " (income)" : " (spending)") : ""}
+              </option>
+            ))}
+          </select>
+          {filtered && (
+            <button
+              type="button"
+              className="chip-in inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium text-primary"
+              onClick={() => {
+                setPeriod("all")
+                setKind("all")
+                setCategory("")
+                setQuery("")
+              }}
+            >
+              <X className="size-3.5" aria-hidden /> Clear
+            </button>
+          )}
+        </div>
+      </div>
+
+      {error && !rows ? (
+        <Card className="rise rise-2">
+          <CardContent className="grid justify-items-center gap-3 py-6 text-center">
             <p className="text-sm text-muted-foreground">{error}</p>
             <Button variant="outline" onClick={() => void load()}>
               Try again
             </Button>
           </CardContent>
-        ) : !rows ? (
-          <div className="grid gap-2 p-4" aria-busy="true" aria-label="Loading">
-            {Array.from({ length: 6 }, (_, i) => (
-              <Skeleton key={i} className="h-11" />
-            ))}
-          </div>
-        ) : rows.length === 0 ? (
+        </Card>
+      ) : !rows ? (
+        <div className="grid gap-2" aria-busy="true" aria-label="Loading">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-14 rounded-xl" />
+          ))}
+        </div>
+      ) : rows.length === 0 ? (
+        <Card className="rise rise-2">
           <CardContent className="grid justify-items-center gap-3 py-10 text-center">
             <span aria-hidden className="pop-in grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
               <Table2 className="size-7" />
@@ -304,13 +295,15 @@ export function TxTable({ timezone, categories, onAdd }: Props) {
               <Plus /> Add transaction
             </Button>
           </CardContent>
-        ) : (
-          <>
-            <Cards rows={rows} flash={flash} timezone={timezone} today={today} onOpen={setEditing} />
-            <div className="hidden overflow-x-auto sm:block">
+        </Card>
+      ) : (
+        <>
+          <Cards rows={rows} flash={flash} timezone={timezone} today={today} onOpen={setEditing} />
+          <Card className="rise rise-2 hidden gap-0 overflow-hidden py-0 sm:flex">
+            <div className="overflow-x-auto">
               <table className="w-full min-w-[680px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b bg-muted text-left text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                  <tr className="border-b bg-muted/60 text-left text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                     <th scope="col" className="sticky-col w-[210px] bg-muted px-3 py-2.5">
                       Note
                     </th>
@@ -345,30 +338,30 @@ export function TxTable({ timezone, categories, onAdd }: Props) {
                 </tbody>
               </table>
             </div>
-            <div ref={sentinel} className="flex items-center justify-between gap-2 border-t px-4 py-3 text-xs text-muted-foreground">
-              <span>
-                {rows.length < totals.count ? `${grouped(rows.length)} of ${grouped(totals.count)}` : `${grouped(rows.length)} row${rows.length === 1 ? "" : "s"}`}
-              </span>
-              {cursor ? (
-                <Button variant="ghost" size="sm" disabled={more} onClick={() => void loadMore()}>
-                  {more && <Loader2 className="animate-spin" />} Load more
-                </Button>
-              ) : (
-                <button type="button" onClick={onAdd} className="inline-flex items-center gap-1 font-medium text-primary">
-                  <Plus className="size-3.5" aria-hidden /> New row
-                </button>
-              )}
-            </div>
-          </>
-        )}
-      </Card>
+          </Card>
+          <div ref={sentinel} className="flex items-center justify-between gap-2 px-1 text-xs text-muted-foreground">
+            <span>
+              {rows.length < totals.count
+                ? `${grouped(rows.length)} of ${grouped(totals.count)}`
+                : `${grouped(rows.length)} transaction${rows.length === 1 ? "" : "s"}`}
+            </span>
+            {cursor ? (
+              <Button variant="ghost" size="sm" disabled={more} onClick={() => void loadMore()}>
+                {more && <Loader2 className="animate-spin" />} Load more
+              </Button>
+            ) : (
+              <button type="button" onClick={onAdd} className="inline-flex items-center gap-1 font-medium text-primary">
+                <Plus className="size-3.5" aria-hidden /> Add one
+              </button>
+            )}
+          </div>
+        </>
+      )}
       <p className="text-center text-xs text-muted-foreground">
         <span className="sm:hidden">Tap a transaction to change or delete it.</span>
         <span className="hidden sm:inline">Tap a cell to change it. It saves when you leave the cell.</span>
       </p>
-      {editing && (
-        <TxForm tx={editing} timezone={timezone} categories={categories} onClose={() => setEditing(null)} />
-      )}
+      {editing && <TxForm tx={editing} timezone={timezone} categories={categories} onClose={() => setEditing(null)} />}
     </div>
   )
 }
@@ -397,61 +390,89 @@ function Cards({
   }
   let n = 0
   return (
-    <div className="grid gap-4 p-3 sm:hidden">
-      {groups.map((g) => (
-        <section key={g.day} className="grid gap-1" aria-label={longDay(g.day)}>
-          <h3 className="flex items-baseline justify-between px-1 text-xs font-medium text-muted-foreground">
-            <span>{g.day === today ? "Today" : g.day === addDays(today, -1) ? "Yesterday" : longDay(g.day)}</span>
-            {g.spent > 0 && <span className="tabular-nums">−{rupiah(g.spent)}</span>}
-          </h3>
-          <ul className="grid gap-1">
-            {g.items.map((t) => {
-              const income = t.type === "income"
-              const i = n++
-              const how = flash[t.id]
-              return (
-                <li
-                  key={t.id}
-                  className={cn(
-                    i < 6 && `receipt-row stagger-${i + 1}`,
-                    how === "new" && "row-new",
-                    how === "saved" && "row-saved",
-                    how === "out" && "row-out",
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => onOpen(t)}
-                    className="press flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-accent"
-                  >
-                    <CategoryIcon category={t.category} income={income} />
-                    <span className="grid min-w-0 flex-1">
-                      <span className="truncate text-sm font-medium">{t.description || categoryLabel(t.category)}</span>
-                      <span className="truncate text-xs text-muted-foreground">
-                        {categoryLabel(t.category)} · {localTime(t.occurred_at, timezone)}
-                      </span>
-                    </span>
-                    <span className={cn("text-sm font-semibold whitespace-nowrap tabular-nums", income && "text-good")}>
-                      {income ? "+" : "−"}
-                      {rupiah(t.amount)}
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      ))}
+    <div className="grid gap-3 sm:hidden">
+      {groups.map((g, gi) => {
+        const net = g.items.reduce((sum, t) => sum + (t.type === "income" ? t.amount : -t.amount), 0)
+        return (
+          <section key={g.day} aria-label={longDay(g.day)} className={cn("rise", gi < 5 && `rise-${gi + 1}`)}>
+            <Card className="gap-0 py-0">
+              <h3 className="flex items-baseline justify-between gap-2 border-b px-4 pt-3 pb-2 text-xs">
+                <span className="font-semibold">
+                  {g.day === today ? "Today" : g.day === addDays(today, -1) ? "Yesterday" : longDay(g.day)}
+                </span>
+                <span className={cn("font-medium tabular-nums", net > 0 ? "text-good" : "text-muted-foreground")}>
+                  {net > 0 ? "+" : net < 0 ? "−" : ""}
+                  {rupiah(Math.abs(net))}
+                </span>
+              </h3>
+              <ul className="grid">
+                {g.items.map((t) => {
+                  const income = t.type === "income"
+                  const i = n++
+                  const how = flash[t.id]
+                  return (
+                    <li
+                      key={t.id}
+                      className={cn(
+                        "border-b last:border-b-0",
+                        i < 8 && "receipt-row",
+                        i < 6 && `stagger-${i + 1}`,
+                        how === "new" && "row-new",
+                        how === "saved" && "row-saved",
+                        how === "out" && "row-out",
+                      )}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onOpen(t)}
+                        className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/60 active:bg-accent"
+                      >
+                        <CategoryIcon category={t.category} income={income} />
+                        <span className="grid min-w-0 flex-1">
+                          <span className="truncate text-sm font-medium">{t.description || categoryLabel(t.category)}</span>
+                          <span className="truncate text-xs text-muted-foreground">
+                            {categoryLabel(t.category)} · {localTime(t.occurred_at, timezone)}
+                          </span>
+                        </span>
+                        <span className={cn("text-sm font-semibold whitespace-nowrap tabular-nums", income && "text-good")}>
+                          {income ? "+" : "−"}
+                          {rupiah(t.amount)}
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </Card>
+          </section>
+        )
+      })}
     </div>
   )
 }
 
-function Stat({ label, good, className, children }: { label: string; good?: boolean; className?: string; children: React.ReactNode }) {
+function Summary({ label, order, good, children }: { label: string; order: number; good?: boolean; children: React.ReactNode }) {
   return (
-    <div className={cn("lift grid min-w-0 gap-0.5 rounded-2xl px-2.5 py-3 ring-1 ring-border sm:px-3", good ? "glow-good" : "glow-card", className)}>
+    <div className={cn("chip-in grid min-w-0 gap-0.5 px-3 text-center", `stagger-${order}`)}>
       <span className="text-[11px] text-muted-foreground">{label}</span>
-      <span className={cn("truncate text-[13px] font-semibold tracking-tight tabular-nums sm:text-sm", good && "text-good")}>{children}</span>
+      <span className={cn("truncate text-[13px] font-semibold tracking-tight tabular-nums sm:text-base", good && "text-good")}>{children}</span>
     </div>
+  )
+}
+
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn(
+        "press h-8 shrink-0 rounded-full border px-3 text-xs font-medium whitespace-nowrap transition-colors",
+        on ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
+      )}
+    >
+      {children}
+    </button>
   )
 }
 
