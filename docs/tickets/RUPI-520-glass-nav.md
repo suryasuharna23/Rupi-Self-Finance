@@ -43,6 +43,13 @@ the same set.
     top category, sky for the daily average), By category, Transactions and
     Export.
   - **Profile**: the setting rows use the same orbs.
+- **Category icons each keep a colour** that fits them: food orange,
+  transport sky, rent amber, phone and internet teal, tuition indigo, shopping
+  pink, entertainment violet, health rose, gifts fuchsia, "Lainnya" stone;
+  income is always a green (emerald, green, lime). In rows they stay soft, not
+  solid orbs: a thin gradient tint of the colour, a hairline border in it, a
+  light top edge, and the icon drawn in the deeper shade (lighter in dark
+  mode), so a long list reads calmly while each category is easy to spot.
 - Motion stays behind `prefers-reduced-motion: no-preference`.
 
 ## Checked

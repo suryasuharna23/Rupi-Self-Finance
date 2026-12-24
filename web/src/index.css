@@ -632,3 +632,7 @@
     background: radial-gradient(90% 70% at 100% 0%, rgb(2 132 199 / 18%) 0%, transparent 65%), var(--glass-bg);
   }
 }
+
+/* Category tiles (RUPI-520): a light top edge, like the glass they sit on. */
+.category-tile { box-shadow: inset 0 1px 0 rgb(255 255 255 / 55%); }
+[data-theme="dark"] .category-tile { box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%); }
