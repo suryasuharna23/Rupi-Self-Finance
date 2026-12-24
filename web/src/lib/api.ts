@@ -24,6 +24,7 @@ export type Config = {
   reset: boolean // a forgotten password can be reset by email
   telegram: boolean
   ledger: boolean // the richer dashboard: periods, edits, budget, export
+  chats?: boolean // conversations in Record are kept, to come back to
   categories: { expense: string[]; income: string[] }
 }
 
@@ -170,9 +171,23 @@ export const dashboard = (year?: number, month?: number) =>
     "/api/dashboard" +
       (year && month ? `?month=${year}-${String(month).padStart(2, "0")}` : ""),
   )
+// A conversation kept on the server. Its messages are the text of the bubbles;
+// buttons are not kept, they only fit the moment they were sent.
+export type ChatSession = { id: string; title: string; created_at: string; updated_at: string }
+export type StoredMessage = { who: "me" | "bot"; text: string; at: string }
+
+// session is the conversation the message belongs to; label is what a button
+// press shows in the chat, so the kept conversation reads as it did.
 export const chat = (
-  body: { id: string; text: string } | { id: string; callback_data: string },
-) => api<{ messages: ChatReply[] }>("/api/chat", { method: "POST", body })
+  body: ({ text: string } | { callback_data: string; label: string }) & { id: string; session?: string },
+) => api<{ messages: ChatReply[]; session?: ChatSession }>("/api/chat", { method: "POST", body })
+export const listChats = () => api<{ sessions: ChatSession[] }>("/api/chats")
+export const getChat = (id: string) =>
+  api<{ session: ChatSession; messages: StoredMessage[] }>(`/api/chats/${encodeURIComponent(id)}`)
+export const renameChat = (id: string, title: string) =>
+  api<ChatSession>(`/api/chats/${encodeURIComponent(id)}`, { method: "POST", body: { title } })
+export const deleteChat = (id: string) =>
+  api<null>(`/api/chats/${encodeURIComponent(id)}/delete`, { method: "POST" })
 
 export const report = (span: Span, date?: string) =>
   api<Report>(`/api/report?span=${span}` + (date ? `&date=${date}` : ""))

@@ -106,6 +106,9 @@ func TestPurgeDeletedRemovesOwnedDataAfterThirtyDays(t *testing.T) {
 	if _, err := db.Exec(ctx, `INSERT INTO parser_svc.llm_usage (user_id, day, calls) VALUES ($1, CURRENT_DATE, 1)`, old); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := db.Exec(ctx, `INSERT INTO web_svc.chat_sessions (id, user_id) VALUES (gen_random_uuid(), $1)`, old); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := db.Exec(ctx, `UPDATE user_svc.users SET deleted_at = now() - interval '31 days' WHERE id = $1`, old); err != nil {
 		t.Fatal(err)
 	}
@@ -121,6 +124,7 @@ func TestPurgeDeletedRemovesOwnedDataAfterThirtyDays(t *testing.T) {
 		`SELECT count(*) FROM transaction_svc.transactions WHERE user_id = $1`,
 		`SELECT count(*) FROM transaction_svc.categories WHERE user_id = $1`,
 		`SELECT count(*) FROM transaction_svc.transaction_edits WHERE transaction_id = $1`,
+		`SELECT count(*) FROM web_svc.chat_sessions WHERE user_id = $1`,
 	} {
 		id := old
 		if query == `SELECT count(*) FROM transaction_svc.transaction_edits WHERE transaction_id = $1` {

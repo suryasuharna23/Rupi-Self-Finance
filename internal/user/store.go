@@ -98,6 +98,9 @@ func (s *Store) PurgeDeleted(ctx context.Context, cutoff time.Time) (int64, erro
 			if _, err := tx.Exec(ctx, `DELETE FROM transaction_svc.categories WHERE user_id = $1`, id); err != nil {
 				return err
 			}
+			if _, err := tx.Exec(ctx, `DELETE FROM web_svc.chat_sessions WHERE user_id = $1`, id); err != nil {
+				return err
+			}
 			if _, err := tx.Exec(ctx, `DELETE FROM user_svc.users WHERE id = $1`, id); err != nil {
 				return err
 			}

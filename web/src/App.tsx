@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react"
 import { House, LayoutDashboard, MessageCircle, Moon, Plus, Sun, UserRound, WifiOff } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Avatar } from "@/components/avatar"
-import { Chat, type ChatCommand } from "@/components/chat"
+import { Chat, SESSION_KEY, type ChatCommand } from "@/components/chat"
 import { Home } from "@/components/home"
 import { Profile } from "@/components/profile"
 import { Login } from "@/components/login"
@@ -44,7 +44,7 @@ export default function App() {
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      sessionStorage.removeItem("rupi.chat")
+      forgetChat()
       setTab("home")
       setScreen({ kind: "login" })
     })
@@ -64,7 +64,7 @@ export default function App() {
     } catch {
       // clearing what is on this device is enough either way
     }
-    sessionStorage.removeItem("rupi.chat")
+    forgetChat()
     setTab("home")
     setScreen({ kind: "login" })
   }
@@ -155,7 +155,7 @@ export default function App() {
         />
       </TabsContent>
       <TabsContent value="chat" forceMount className="flex min-h-0 flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom))] data-[state=inactive]:hidden">
-        <Chat name={me.name} command={command} />
+        <Chat name={me.name} command={command} keep={!!cfg?.chats} timezone={me.timezone} />
       </TabsContent>
       <TabsContent value="dash" className="min-h-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         <Suspense fallback={loading}>
@@ -246,4 +246,14 @@ function ThemeToggle() {
       )}
     </button>
   )
+}
+
+// What this device remembers of the chat goes when someone signs out.
+function forgetChat() {
+  sessionStorage.removeItem("rupi.chat")
+  try {
+    localStorage.removeItem(SESSION_KEY)
+  } catch {
+    // blocked storage holds nothing to forget
+  }
 }
