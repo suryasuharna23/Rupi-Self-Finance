@@ -123,14 +123,14 @@ export function Home({ me, ledger, onRecord, onOpenDashboard, onAdd }: Props) {
 
       {onAdd ? (
         <div className="grid grid-cols-3 gap-2.5">
-          <QuickAction icon={MessageCirclePlus} title="Record" hint="Chat it" onClick={() => onRecord()} primary stacked order={1} />
-          <QuickAction icon={PencilLine} title="Add" hint="By hand" onClick={onAdd} stacked order={2} />
-          <QuickAction icon={LayoutDashboard} title="Insights" hint="Table & charts" onClick={onOpenDashboard} stacked order={3} />
+          <QuickAction icon={MessageCirclePlus} title="Record" hint="Chat it" onClick={() => onRecord()} tone="sun" stacked order={1} />
+          <QuickAction icon={PencilLine} title="Add" hint="By hand" onClick={onAdd} tone="amber" stacked order={2} />
+          <QuickAction icon={LayoutDashboard} title="Insights" hint="Table & charts" onClick={onOpenDashboard} tone="rose" stacked order={3} />
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3">
-          <QuickAction icon={MessageCirclePlus} title="Record" hint="Just type it" onClick={() => onRecord()} primary order={1} />
-          <QuickAction icon={LayoutDashboard} title="Insights" hint="Day, week, month" onClick={onOpenDashboard} order={2} />
+          <QuickAction icon={MessageCirclePlus} title="Record" hint="Just type it" onClick={() => onRecord()} tone="sun" order={1} />
+          <QuickAction icon={LayoutDashboard} title="Insights" hint="Day, week, month" onClick={onOpenDashboard} tone="rose" order={2} />
         </div>
       )}
 
@@ -247,12 +247,23 @@ function Hero({ name, timezone, data }: { name: string; timezone: string; data: 
   )
 }
 
+// Three ways in (RUPI-520). Record is the main one, so it is the sunrise
+// itself; the others are glass with their own warm colour: an icon orb, a
+// soft glow in the corner, and an arrow that leans out on hover.
+type Tone = "sun" | "amber" | "rose"
+
+const ORB: Record<Tone, string> = {
+  sun: "bg-white/20 text-white ring-1 ring-white/30",
+  amber: "bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md shadow-amber-500/30",
+  rose: "bg-gradient-to-br from-rose-400 to-pink-600 text-white shadow-md shadow-rose-500/30",
+}
+
 function QuickAction({
   icon: Icon,
   title,
   hint,
   onClick,
-  primary,
+  tone,
   stacked,
   order = 1,
 }: {
@@ -260,32 +271,36 @@ function QuickAction({
   title: string
   hint: string
   onClick: () => void
-  primary?: boolean
+  tone: Tone
   stacked?: boolean // icon above the words, for three in a row
   order?: number // which one pops in first
 }) {
+  const sun = tone === "sun"
   return (
     <button
       type="button"
       onClick={onClick}
       className={cn(
-        "group press lift chip-in glass flex rounded-2xl text-left",
+        "group press lift chip-in relative isolate flex overflow-hidden rounded-[1.35rem] text-left",
         `stagger-${order + 1}`,
-        stacked ? "flex-col items-start gap-2.5 p-3" : "items-center gap-3 p-3.5",
+        stacked ? "min-h-[7.25rem] flex-col items-start justify-between gap-3 p-3.5" : "items-center gap-3 p-3.5",
+        sun ? "sunrise-button shine text-white shadow-lg shadow-orange-700/25" : cn("glass", `action-${tone}`),
       )}
     >
-      <span
-        aria-hidden
-        className={cn(
-          "grid size-11 shrink-0 place-items-center rounded-xl",
-          primary ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary",
-        )}
-      >
+      {sun && <span aria-hidden className="action-sun pointer-events-none absolute -top-10 -right-10 -z-10 size-28 rounded-full" />}
+      <span aria-hidden className={cn("grid size-10 shrink-0 place-items-center rounded-2xl", ORB[tone])}>
         <Icon className="icon-wiggle size-5" />
       </span>
+      <ArrowUpRight
+        aria-hidden
+        className={cn(
+          "absolute top-3 right-3 size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5",
+          sun ? "text-white/70" : "text-muted-foreground/60",
+        )}
+      />
       <span className="grid min-w-0">
-        <span className="font-semibold">{title}</span>
-        <span className="truncate text-xs text-muted-foreground">{hint}</span>
+        <span className="font-semibold tracking-tight">{title}</span>
+        <span className={cn("truncate text-xs", sun ? "text-white/80" : "text-muted-foreground")}>{hint}</span>
       </span>
     </button>
   )

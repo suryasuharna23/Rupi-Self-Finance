@@ -576,3 +576,29 @@
   60% { transform: scale(1.12) translateY(-1px); }
   100% { transform: none; }
 }
+
+/* ---- Home's quick actions (RUPI-520): a warm glow in each tile's corner. ---- */
+.action-sun {
+  background: radial-gradient(circle, rgb(254 240 138 / 55%) 0%, rgb(251 191 36 / 25%) 40%, transparent 70%);
+}
+@layer components {
+  .glass.action-amber {
+    background:
+      radial-gradient(90% 70% at 100% 0%, rgb(251 191 36 / 22%) 0%, transparent 65%),
+      var(--glass-bg);
+  }
+  .glass.action-rose {
+    background:
+      radial-gradient(90% 70% at 100% 0%, rgb(244 63 94 / 16%) 0%, transparent 65%),
+      var(--glass-bg);
+  }
+  [data-theme="dark"] .glass.action-amber {
+    background: radial-gradient(90% 70% at 100% 0%, rgb(217 119 6 / 22%) 0%, transparent 65%), var(--glass-bg);
+  }
+  [data-theme="dark"] .glass.action-rose {
+    background: radial-gradient(90% 70% at 100% 0%, rgb(225 29 72 / 18%) 0%, transparent 65%), var(--glass-bg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .action-sun { animation: sun-breathe 6s ease-in-out infinite; }
+}
