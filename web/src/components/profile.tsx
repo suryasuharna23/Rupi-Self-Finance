@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 import { Avatar } from "@/components/avatar"
 import { Money, useCountUp } from "@/components/count-up"
+import { Orb, type OrbTone } from "@/components/orb"
 import { Segmented } from "@/components/segmented"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -207,23 +208,20 @@ function Stat({ label, order, good, children }: { label: string; order: number; 
 
 type Tone = "orange" | "amber" | "rose" | "violet" | "sky" | "green" | "red" | "neutral"
 
-const TONES: Record<Tone, string> = {
-  orange: "bg-orange-500/12 text-orange-600 dark:text-orange-400",
-  amber: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
-  rose: "bg-rose-500/12 text-rose-600 dark:text-rose-400",
-  violet: "bg-violet-500/12 text-violet-600 dark:text-violet-400",
-  sky: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
-  green: "bg-good/12 text-good",
-  red: "bg-destructive/10 text-destructive",
-  neutral: "bg-muted text-foreground",
+// The row icons are the same gradient orbs as Home and Insights (RUPI-520).
+const ORB_TONE: Record<Tone, OrbTone> = {
+  orange: "sun",
+  amber: "amber",
+  rose: "rose",
+  violet: "violet",
+  sky: "sky",
+  green: "green",
+  red: "red",
+  neutral: "slate",
 }
 
-function Tile({ icon: Icon, tone }: { icon: LucideIcon; tone: Tone }) {
-  return (
-    <span aria-hidden className={cn("icon-wiggle grid size-9 shrink-0 place-items-center rounded-xl", TONES[tone])}>
-      <Icon className="size-4.5" />
-    </span>
-  )
+function Tile({ icon, tone }: { icon: LucideIcon; tone: Tone }) {
+  return <Orb icon={icon} tone={ORB_TONE[tone]} small className="size-9" />
 }
 
 function Group({ title, order, children }: { title?: string; order: number; children: React.ReactNode }) {

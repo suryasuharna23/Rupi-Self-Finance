@@ -2,12 +2,15 @@ import { useCallback, useEffect, useState } from "react"
 import {
   ArrowDownRight,
   ArrowUpRight,
+  CalendarDays,
   ChevronRight,
+  Gauge,
   LayoutDashboard,
   Lightbulb,
   MessageCirclePlus,
   PencilLine,
   PiggyBank,
+  ReceiptText,
   RefreshCw,
   Sparkles,
 } from "lucide-react"
@@ -15,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Mascot } from "@/components/mascot"
+import { Orb, type OrbTone } from "@/components/orb"
 import { CategoryIcon } from "@/components/category-icon"
 import { Money } from "@/components/count-up"
 import { useOnChange } from "@/lib/changes"
@@ -135,8 +139,8 @@ export function Home({ me, ledger, onRecord, onOpenDashboard, onAdd }: Props) {
       )}
 
       <section className="rise rise-2 grid gap-2" aria-labelledby="try">
-        <h2 id="try" className="text-sm font-medium text-muted-foreground">
-          Try typing
+        <h2 id="try" className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+          <Sparkles className="size-3.5 text-primary" aria-hidden /> Try typing
         </h2>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {EXAMPLES.map((e, i) => (
@@ -145,7 +149,7 @@ export function Home({ me, ledger, onRecord, onOpenDashboard, onAdd }: Props) {
               type="button"
               onClick={() => onRecord(e)}
               className={cn(
-                "chip-in press shrink-0 rounded-full border bg-card px-3.5 py-2 text-sm whitespace-nowrap shadow-xs transition-colors hover:border-orange-300 hover:bg-orange-50 dark:hover:bg-orange-500/10",
+                "chip-in press glass shrink-0 rounded-full px-3.5 py-2 text-sm whitespace-nowrap transition-colors hover:border-orange-300 hover:text-primary dark:hover:border-orange-400/40",
                 `stagger-${Math.min(i + 3, 6)}`,
               )}
             >
@@ -185,9 +189,9 @@ export function Home({ me, ledger, onRecord, onOpenDashboard, onAdd }: Props) {
         </>
       )}
 
-      <Card size="sm" className="rise rise-4 border-dashed bg-transparent shadow-none">
-        <CardContent className="flex gap-3">
-          <Lightbulb className="bulb-glow mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+      <Card size="sm" className="action-amber rise rise-4">
+        <CardContent className="flex items-start gap-3">
+          <Orb icon={Lightbulb} tone="amber" small className="bulb-glow" />
           <p className="text-sm leading-relaxed text-muted-foreground">
             <span className="font-medium text-foreground">Tip: </span>
             {tip}
@@ -252,11 +256,6 @@ function Hero({ name, timezone, data }: { name: string; timezone: string; data: 
 // soft glow in the corner, and an arrow that leans out on hover.
 type Tone = "sun" | "amber" | "rose"
 
-const ORB: Record<Tone, string> = {
-  sun: "bg-white/20 text-white ring-1 ring-white/30",
-  amber: "bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md shadow-amber-500/30",
-  rose: "bg-gradient-to-br from-rose-400 to-pink-600 text-white shadow-md shadow-rose-500/30",
-}
 
 function QuickAction({
   icon: Icon,
@@ -288,9 +287,13 @@ function QuickAction({
       )}
     >
       {sun && <span aria-hidden className="action-sun pointer-events-none absolute -top-10 -right-10 -z-10 size-28 rounded-full" />}
-      <span aria-hidden className={cn("grid size-10 shrink-0 place-items-center rounded-2xl", ORB[tone])}>
-        <Icon className="icon-wiggle size-5" />
-      </span>
+      {sun ? (
+        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-2xl bg-white/20 text-white ring-1 ring-white/30">
+          <Icon className="icon-wiggle size-5" />
+        </span>
+      ) : (
+        <Orb icon={Icon} tone={tone} />
+      )}
       <ArrowUpRight
         aria-hidden
         className={cn(
@@ -311,16 +314,14 @@ function BudgetPrompt({ onOpenDashboard }: { onOpenDashboard: () => void }) {
     <button
       type="button"
       onClick={onOpenDashboard}
-      className="rise rise-2 flex items-center gap-3 glass rounded-2xl border-dashed p-3.5 text-left transition-colors hover:bg-accent"
+      className="group press lift rise rise-2 glass action-green flex items-center gap-3 rounded-[1.35rem] p-3.5 text-left"
     >
-      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-        <PiggyBank className="size-5" />
-      </span>
+      <Orb icon={PiggyBank} tone="green" />
       <span className="grid flex-1">
         <span className="text-sm font-medium">Set a monthly budget</span>
         <span className="text-xs text-muted-foreground">Know how much you can spend each day.</span>
       </span>
-      <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+      <ChevronRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
     </button>
   )
 }
@@ -333,30 +334,56 @@ function BudgetGlance({ data, timezone, onOpenDashboard }: { data: View; timezon
   const daysLeft = monthDays - today.day + 1
   const share = Math.min(data.expense / data.budget, 1)
   const over = left < 0
+  // Where an even pace would be today, as a share of the month.
+  const pace = Math.min(today.day / monthDays, 1)
+  const tone: OrbTone = over ? "red" : share > 0.85 || share > pace + 0.1 ? "amber" : "green"
+  const bar = {
+    green: "from-emerald-400 to-green-600",
+    amber: "from-amber-400 to-orange-500",
+    red: "from-rose-500 to-red-600",
+  }[tone as "green" | "amber" | "red"]
   return (
     <button
       type="button"
       onClick={onOpenDashboard}
-      className="rise rise-2 grid gap-2.5 glass rounded-2xl p-4 text-left transition-colors hover:bg-accent/50"
+      className={cn("group press lift rise rise-2 glass grid gap-3 rounded-[1.35rem] p-4 text-left", `action-${tone}`)}
     >
-      <span className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-sm font-medium">
-          <PiggyBank className="size-4 text-primary" aria-hidden /> Budget
+      <span className="flex items-center gap-3">
+        <Orb icon={PiggyBank} tone={tone} />
+        <span className="grid min-w-0 flex-1">
+          <span className="text-sm font-medium">Budget</span>
+          <span className="truncate text-xs text-muted-foreground">
+            {rupiah(data.expense)} of {rupiah(data.budget)}
+          </span>
         </span>
-        <span className={cn("text-sm font-semibold tabular-nums", over ? "text-destructive" : "text-good")}>
-          {over ? `${rupiah(-left)} over` : `${rupiah(left)} left`}
+        <span className="grid justify-items-end">
+          <span className={cn("text-base font-semibold tracking-tight tabular-nums", over ? "text-destructive" : "text-good")}>
+            {rupiah(Math.abs(left))}
+          </span>
+          <span className="text-[11px] text-muted-foreground">{over ? "over" : "left"}</span>
         </span>
       </span>
-      <span className="block h-2.5 overflow-hidden rounded-full bg-muted">
+      <span className="relative block h-2.5 rounded-full bg-muted">
         <span
-          className={cn("grow-x block h-full rounded-full", over ? "bg-destructive" : share > 0.85 ? "bg-amber-500" : "bg-good")}
+          className={cn("grow-x block h-full rounded-full bg-gradient-to-r", bar)}
           style={{ width: `${Math.max(share * 100, 2)}%` }}
         />
+        {!over && (
+          <span
+            aria-hidden
+            title="An even pace for today"
+            className="absolute -top-1 -bottom-1 w-0.5 rounded-full bg-foreground/35"
+            style={{ left: `calc(${pace * 100}% - 1px)` }}
+          />
+        )}
       </span>
-      <span className="text-xs text-muted-foreground">
-        {over
-          ? `You are past your ${rupiah(data.budget)} budget this month.`
-          : `About ${rupiah(Math.floor(left / Math.max(daysLeft, 1)))} a day for the next ${daysLeft} day${daysLeft === 1 ? "" : "s"}.`}
+      <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>
+          {over
+            ? `You are past your budget this month.`
+            : `About ${rupiah(Math.floor(left / Math.max(daysLeft, 1)))} a day for the next ${daysLeft} day${daysLeft === 1 ? "" : "s"}.`}
+        </span>
+        <ChevronRight className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden />
       </span>
     </button>
   )
@@ -370,35 +397,57 @@ function Stats({ data, timezone }: { data: View; timezone: string }) {
   const top = data.topCategory
   const share = top && data.expense > 0 ? Math.round((top.amount / data.expense) * 100) : 0
 
+  const vsAverage = data.todayExpense === 0 ? null : percentChange(data.todayExpense, average)
   return (
     <div className="rise rise-3 grid grid-cols-2 gap-3">
-      <Card size="sm">
-        <CardContent className="grid gap-0.5">
-          <span className="text-xs text-muted-foreground">Today</span>
-          <Money value={data.todayExpense} className="text-lg font-semibold tabular-nums" />
+      <Card size="sm" className="action-amber lift">
+        <CardContent className="grid gap-2.5">
+          <Orb icon={CalendarDays} tone="amber" small />
+          <div className="grid gap-0.5">
+            <span className="text-xs text-muted-foreground">Today</span>
+            <Money value={data.todayExpense} className="text-lg font-semibold tracking-tight tabular-nums" />
+            <span className="text-[11px] text-muted-foreground">
+              {vsAverage === null
+                ? "Nothing spent yet"
+                : vsAverage === 0
+                  ? "Right on your average"
+                  : vsAverage >= 100
+                    ? `${(data.todayExpense / Math.max(average, 1)).toFixed(1).replace(".0", "")}× your average`
+                    : `${Math.abs(vsAverage)}% ${vsAverage > 0 ? "above" : "below"} average`}
+            </span>
+          </div>
         </CardContent>
       </Card>
-      <Card size="sm">
-        <CardContent className="grid gap-0.5">
-          <span className="text-xs text-muted-foreground">Daily average</span>
-          <Money value={average} className="text-lg font-semibold tabular-nums" />
+      <Card size="sm" className="action-violet lift">
+        <CardContent className="grid gap-2.5">
+          <Orb icon={Gauge} tone="violet" small />
+          <div className="grid gap-0.5">
+            <span className="text-xs text-muted-foreground">Daily average</span>
+            <Money value={average} className="text-lg font-semibold tracking-tight tabular-nums" />
+            <span className="text-[11px] text-muted-foreground">
+              Over {daysSoFar} day{daysSoFar === 1 ? "" : "s"}
+            </span>
+          </div>
         </CardContent>
       </Card>
       {top && (
-        <Card size="sm" className="col-span-2">
+        <Card size="sm" className="action-rose col-span-2">
           <CardContent className="flex items-center gap-3">
             <CategoryIcon category={top.name} />
             <div className="grid min-w-0 flex-1 gap-1.5">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="truncate text-sm">
-                  <span className="text-muted-foreground">Top category: </span>
+                  <span className="text-muted-foreground">Top category </span>
                   <span className="font-medium">{categoryLabel(top.name)}</span>
                 </span>
                 <span className="text-sm font-semibold tabular-nums">{share}%</span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${share}% of spending`}>
-                <div className="grow-x h-full rounded-full bg-primary" style={{ width: `${Math.max(share, 2)}%` }} />
+                <div className="grow-x h-full rounded-full bg-gradient-to-r from-orange-500 to-rose-500" style={{ width: `${Math.max(share, 2)}%` }} />
               </div>
+              <span className="text-[11px] text-muted-foreground tabular-nums">
+                {rupiah(top.amount)} of {rupiah(data.expense)}
+              </span>
             </div>
           </CardContent>
         </Card>
@@ -412,17 +461,23 @@ function Recent({ data, onOpenDashboard }: { data: View; onOpenDashboard: () => 
   return (
     <Card className="rise rise-4">
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>Latest</CardTitle>
-        <Button variant="ghost" size="sm" className="-my-1 h-8 text-primary" onClick={onOpenDashboard}>
-          See all <ChevronRight />
-        </Button>
+        <CardTitle className="flex items-center gap-2.5">
+          <Orb icon={ReceiptText} tone="sun" small /> Latest
+        </CardTitle>
+        <button
+          type="button"
+          onClick={onOpenDashboard}
+          className="press group inline-flex h-8 items-center gap-0.5 rounded-full bg-primary/10 px-3 text-xs font-semibold text-primary transition-colors hover:bg-primary/15"
+        >
+          See all <ChevronRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+        </button>
       </CardHeader>
       <CardContent>
-        <ul className="grid gap-1">
+        <ul className="grid">
           {items.map((t, i) => {
             const income = t.type === "income"
             return (
-              <li key={t.id} className={cn("receipt-row flex items-center gap-3 rounded-xl py-1.5", `stagger-${Math.min(i + 2, 6)}`)}>
+              <li key={t.id} className={cn("receipt-row flex items-center gap-3 border-b py-2.5 last:border-b-0", `stagger-${Math.min(i + 2, 6)}`)}>
                 <CategoryIcon category={t.category} income={income} />
                 <span className="grid min-w-0 flex-1">
                   <span className="truncate text-sm font-medium">{t.description || categoryLabel(t.category)}</span>
@@ -447,14 +502,14 @@ function EmptyMonth({ onRecord }: { onRecord: () => void }) {
   return (
     <Card className="rise rise-3">
       <CardContent className="grid justify-items-center gap-3 py-6 text-center">
-        <span aria-hidden className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
+        <span aria-hidden className="pop-in grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 text-white shadow-lg shadow-orange-600/30">
           <Sparkles className="size-7" />
         </span>
         <div className="grid gap-1">
           <p className="font-semibold">Nothing recorded this month yet</p>
           <p className="max-w-xs text-sm text-muted-foreground">Write your first expense like you would text a friend. Sunrise Cash sorts it out.</p>
         </div>
-        <Button onClick={onRecord} className="mt-1 rounded-full px-5">
+        <Button onClick={onRecord} className="sunrise-button press mt-1 rounded-full px-5 text-white">
           <MessageCirclePlus /> Record now
         </Button>
       </CardContent>

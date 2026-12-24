@@ -602,3 +602,33 @@
 @media (prefers-reduced-motion: no-preference) {
   .action-sun { animation: sun-breathe 6s ease-in-out infinite; }
 }
+
+/* More corner glows for Home's blocks (RUPI-520). */
+@layer components {
+  .glass.action-green {
+    background: radial-gradient(90% 70% at 100% 0%, rgb(16 185 129 / 16%) 0%, transparent 65%), var(--glass-bg);
+  }
+  .glass.action-violet {
+    background: radial-gradient(90% 70% at 100% 0%, rgb(139 92 246 / 15%) 0%, transparent 65%), var(--glass-bg);
+  }
+  .glass.action-red {
+    background: radial-gradient(90% 70% at 100% 0%, rgb(225 29 72 / 16%) 0%, transparent 65%), var(--glass-bg);
+  }
+  [data-theme="dark"] .glass.action-green {
+    background: radial-gradient(90% 70% at 100% 0%, rgb(5 150 105 / 18%) 0%, transparent 65%), var(--glass-bg);
+  }
+  [data-theme="dark"] .glass.action-violet {
+    background: radial-gradient(90% 70% at 100% 0%, rgb(124 58 237 / 20%) 0%, transparent 65%), var(--glass-bg);
+  }
+  [data-theme="dark"] .glass.action-red {
+    background: radial-gradient(90% 70% at 100% 0%, rgb(190 18 60 / 22%) 0%, transparent 65%), var(--glass-bg);
+  }
+}
+@layer components {
+  .glass.action-sky {
+    background: radial-gradient(90% 70% at 100% 0%, rgb(56 189 248 / 14%) 0%, transparent 65%), var(--glass-bg);
+  }
+  [data-theme="dark"] .glass.action-sky {
+    background: radial-gradient(90% 70% at 100% 0%, rgb(2 132 199 / 18%) 0%, transparent 65%), var(--glass-bg);
+  }
+}

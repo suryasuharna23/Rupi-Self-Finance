@@ -1,4 +1,4 @@
-# RUPI-520: The bottom bar in the same glass, and livelier quick actions
+# RUPI-520: Glass bottom bar, and one warm look for every block
 
 ## Why
 
@@ -25,10 +25,28 @@ the same set.
   (amber, rose) and a soft glow of the same colour in the corner. Every tile has
   a small ↗ that leans out on hover, and the tiles are a little taller so the
   icon and the words breathe.
+- **One shared icon look: the orb** (`components/orb.tsx`). The icon that
+  leads a block is a round white icon on a warm gradient (sun, amber, rose,
+  green, violet, red, sky, slate), and the block's glass gets a soft glow of
+  the same colour in its corner (`.glass.action-*`).
+  - **Home**: Try typing chips are glass; the Budget block has an orb whose
+    colour follows the state (green, amber, red), the money left on the right,
+    a gradient bar and a thin mark where an even pace would be today; Today
+    (amber) and Daily average (violet) have orbs and a line under the amount
+    ("12% below average", "3× your average", "Over 25 days"); Top category
+    has an orange-to-rose bar and its amount; Latest has an orb, rows with
+    hairlines and a "See all" pill; the Tip is a glass card with a glowing
+    bulb orb.
+  - **Insights**: orbs for Received (green), Balance (violet), Budget (by
+    state, gradient bar), Spending pace, Highlights (each highlight keeps a
+    colour by kind: green for good news, red for more spending, amber for the
+    top category, sky for the daily average), By category, Transactions and
+    Export.
+  - **Profile**: the setting rows use the same orbs.
 - Motion stays behind `prefers-reduced-motion: no-preference`.
 
 ## Checked
 
 - `npx tsc -b`, `npm run build`, `go test ./internal/web/`.
-- Screenshots of the bar on all four tabs, and of the quick actions at rest and
-  on hover, in light and dark.
+- Screenshots of the bar on all four tabs, the quick actions at rest and on
+  hover, and Home, Insights and Profile in full, in light and dark.
