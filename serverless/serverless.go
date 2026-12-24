@@ -34,7 +34,10 @@ const (
 	defaultMaxConns = 2
 )
 
-var safePath = regexp.MustCompile(`^[a-z][a-z/]{0,40}$`)
+// safePath is what an API path after /api/ may hold: the app's routes use
+// lowercase words, hyphens, a dot (export.csv) and ids (UUIDs). ".." and
+// "//" are refused separately.
+var safePath = regexp.MustCompile(`^[a-z][a-z0-9./-]{0,80}$`)
 
 // backend is what a request needs once the database is open.
 type backend struct {
@@ -105,7 +108,7 @@ func restorePath(r *http.Request) (*http.Request, bool) {
 		return r, r.URL.Path != "/api/index" // asking for the function by its own name is not a page
 	}
 	p := strings.Trim(q.Get(pathParam), "/")
-	if !safePath.MatchString(p) {
+	if !safePath.MatchString(p) || strings.Contains(p, "..") || strings.Contains(p, "//") {
 		return r, false
 	}
 	q.Del(pathParam)
