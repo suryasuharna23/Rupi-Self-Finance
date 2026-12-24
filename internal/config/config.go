@@ -31,6 +31,11 @@ type Config struct {
 	WebAppURL          string // shown to people in the /web reply
 	WebInsecureCookies bool   // local HTTP only
 	WebTrustProxy      bool   // behind a proxy that sets X-Forwarded-For
+
+	// Password reset links are emailed through Resend when its key is set.
+	ResendAPIKey string
+	ResendAPIURL string
+	EmailFrom    string
 }
 
 func Load() (Config, error) {
@@ -51,6 +56,10 @@ func Load() (Config, error) {
 		WebAppURL:          os.Getenv("WEB_APP_URL"),
 		WebInsecureCookies: os.Getenv("WEB_INSECURE_COOKIES") == "true",
 		WebTrustProxy:      os.Getenv("WEB_TRUST_PROXY") == "true",
+
+		ResendAPIKey: os.Getenv("RESEND_API_KEY"),
+		ResendAPIURL: os.Getenv("RESEND_API_URL"),
+		EmailFrom:    os.Getenv("EMAIL_FROM"),
 	}
 	// Render (and similar hosts) tell the program its public address, so the
 	// webhook and the /web reply need no extra setting.
@@ -70,6 +79,9 @@ func Load() (Config, error) {
 	var errs []error
 	if c.WebSessionSecret != "" && len(c.WebSessionSecret) < 32 {
 		errs = append(errs, errors.New("WEB_SESSION_SECRET must be at least 32 characters"))
+	}
+	if c.ResendAPIKey != "" && c.EmailFrom == "" {
+		errs = append(errs, errors.New("RESEND_API_KEY needs EMAIL_FROM, the sender, such as Sunrise Cash <noreply@example.com>"))
 	}
 	if c.DatabaseURL == "" {
 		errs = append(errs, errors.New("DATABASE_URL is required"))

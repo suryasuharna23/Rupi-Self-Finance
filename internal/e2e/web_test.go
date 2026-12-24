@@ -211,15 +211,14 @@ func TestAWebOnlyPersonNeedsNoTelegram(t *testing.T) {
 
 	web := h.browser(t)
 	status, raw := web.call("POST", "/api/register", signup)
-	if status != 200 || !strings.Contains(string(raw), "recovery_code") {
+	if status != 200 || strings.Contains(string(raw), "recovery") {
 		t.Fatalf("register = %d %s", status, raw)
 	}
 	var made struct {
-		Name         string `json:"name"`
-		RecoveryCode string `json:"recovery_code"`
+		Name string `json:"name"`
 	}
 	json.Unmarshal(raw, &made)
-	if made.Name != "Dina" || len(made.RecoveryCode) != 19 {
+	if made.Name != "Dina" {
 		t.Fatalf("register answered %+v", made)
 	}
 
@@ -244,12 +243,20 @@ func TestAWebOnlyPersonNeedsNoTelegram(t *testing.T) {
 		t.Errorf("the second login sees %d, want the same 18000", d.Expense)
 	}
 
-	// A forgotten password: the recovery code sets a new one and ends the other logins.
+	// A forgotten password: an emailed link sets a new one and ends the other logins.
 	time.Sleep(1100 * time.Millisecond) // sessions are dated to the second
 	third := h.browser(t)
-	status, raw = third.call("POST", "/api/recover", map[string]string{"email": mail, "recovery_code": strings.ToLower(made.RecoveryCode), "new_password": "sandi yang baru"})
+	if status, raw := third.call("POST", "/api/password-reset", map[string]string{"email": mail}); status != http.StatusNoContent {
+		t.Fatalf("ask for a reset = %d %s", status, raw)
+	}
+	_, token, ok := strings.Cut(h.mail.last(mail), "https://rupi.example/#reset=")
+	if !ok {
+		t.Fatalf("no reset link was emailed to %s", mail)
+	}
+	token = strings.Fields(token)[0]
+	status, raw = third.call("POST", "/api/password-reset/confirm", map[string]string{"token": token, "new_password": "sandi yang baru"})
 	if status != 200 {
-		t.Fatalf("recover = %d %s", status, raw)
+		t.Fatalf("reset = %d %s", status, raw)
 	}
 	if status, _ := web.call("GET", "/api/me", nil); status != http.StatusUnauthorized {
 		t.Errorf("a login from before the reset = %d, want 401", status)
@@ -257,8 +264,11 @@ func TestAWebOnlyPersonNeedsNoTelegram(t *testing.T) {
 	if status, _ := third.call("GET", "/api/me", nil); status != 200 {
 		t.Errorf("the login made by the reset = %d, want 200", status)
 	}
-	if status, _ := h.browser(t).call("POST", "/api/recover", map[string]string{"email": mail, "recovery_code": made.RecoveryCode, "new_password": "sandi ketiga ya"}); status != http.StatusUnauthorized {
-		t.Errorf("the spent recovery code = %d, want 401", status)
+	if status, _ := h.browser(t).call("POST", "/api/password-reset/confirm", map[string]string{"token": token, "new_password": "sandi ketiga ya"}); status != http.StatusUnauthorized {
+		t.Errorf("the spent reset link = %d, want 401", status)
+	}
+	if status, _ := h.browser(t).call("POST", "/api/signin", map[string]string{"email": mail, "password": "sandi yang baru"}); status != 200 {
+		t.Errorf("signin with the new password = %d", status)
 	}
 
 	// Deleting the data in the chat ends the account, the login, and frees the email.

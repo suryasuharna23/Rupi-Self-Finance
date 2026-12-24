@@ -18,11 +18,10 @@ export type Me = {
   telegram: boolean // the account came from the Telegram bot
   can_edit: boolean // the server lets the name and time zone change
 }
-// Making an account, or resetting the password, also gives a new recovery code.
-export type MeWithRecovery = Me & { recovery_code?: string }
 export type Zone = "WIB" | "WITA" | "WIT"
 export type Config = {
   accounts: boolean
+  reset: boolean // a forgotten password can be reset by email
   telegram: boolean
   ledger: boolean // the richer dashboard: periods, edits, budget, export
   categories: { expense: string[]; income: string[] }
@@ -147,9 +146,21 @@ export const register = (body: {
   password: string
   name: string
   timezone: string
-}) => api<MeWithRecovery>("/api/register", { method: "POST", body })
-export const recover = (email: string, recovery_code: string, new_password: string) =>
-  api<MeWithRecovery>("/api/recover", { method: "POST", body: { email, recovery_code, new_password } })
+}) => api<Me>("/api/register", { method: "POST", body })
+// Emails a reset link. The answer is the same whether or not the email has an account.
+export const requestReset = (email: string) =>
+  api<null>("/api/password-reset", { method: "POST", body: { email } })
+export const resetPassword = (token: string, new_password: string) =>
+  api<Me>("/api/password-reset/confirm", { method: "POST", body: { token, new_password } })
+
+// A reset link opens the app at /#reset=<token>. The token is read once and
+// taken out of the address bar, so it is not left in the history.
+export function takeResetToken(): string | null {
+  const m = /^#reset=([A-Za-z0-9_-]+)$/.exec(window.location.hash)
+  if (!m) return null
+  history.replaceState(null, "", window.location.pathname + window.location.search)
+  return m[1]
+}
 export const logout = () => api<null>("/api/logout", { method: "POST" })
 export const me = () => api<Me>("/api/me")
 export const updateProfile = (body: { name?: string; timezone?: Zone }) =>

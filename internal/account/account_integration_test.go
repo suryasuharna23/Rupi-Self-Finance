@@ -20,6 +20,40 @@ func TestMain(m *testing.M) { os.Exit(storagetest.Run(m)) }
 
 var counter int
 
+// inbox is a Mailer that keeps what it was asked to send.
+type inbox struct {
+	mu   sync.Mutex
+	sent []sentMail
+}
+
+type sentMail struct{ to, subject, text string }
+
+func (b *inbox) Send(_ context.Context, to, subject, text string) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.sent = append(b.sent, sentMail{to, subject, text})
+	return nil
+}
+
+// token is the reset token in the last email to address.
+func (b *inbox) token(t *testing.T, address string) string {
+	t.Helper()
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for i := len(b.sent) - 1; i >= 0; i-- {
+		if b.sent[i].to != address {
+			continue
+		}
+		_, after, ok := strings.Cut(b.sent[i].text, "https://rupi.test/#reset=")
+		if !ok {
+			t.Fatalf("no link in %q", b.sent[i].text)
+		}
+		return strings.Fields(after)[0]
+	}
+	t.Fatalf("no email to %s", address)
+	return ""
+}
+
 func newService(t *testing.T) (*Service, *Store) {
 	t.Helper()
 	store := NewStore(storagetest.DB(t))
@@ -28,6 +62,13 @@ func newService(t *testing.T) (*Service, *Store) {
 		t.Fatal(err)
 	}
 	return s, store
+}
+
+func newServiceWithInbox(t *testing.T) (*Service, *inbox) {
+	t.Helper()
+	s, _ := newService(t)
+	box := &inbox{}
+	return s.WithResets(box, "https://rupi.test/"), box
 }
 
 func email() string { counter++; return fmt.Sprintf("orang%d-%d@kampus.id", os.Getpid(), counter) }
@@ -59,9 +100,6 @@ func TestRegisterMakesAnOnboardedUserWithoutTelegram(t *testing.T) {
 	ou, _ := user.NewStore(storagetest.DB(t)).Get(ctx, other.UserID)
 	if ou.TelegramID == u.TelegramID {
 		t.Error("two web people share one stand-in id")
-	}
-	if len(got.RecoveryCode) != 19 {
-		t.Errorf("recovery code = %q", got.RecoveryCode)
 	}
 }
 
@@ -143,9 +181,9 @@ func TestRegisteringTheSameEmailAtOnceMakesOneAccount(t *testing.T) {
 	}
 }
 
-func TestRecoveryCodeSetsANewPasswordOnceAndEndsOldLogins(t *testing.T) {
+func TestAResetLinkSetsANewPasswordOnceAndEndsOldLogins(t *testing.T) {
 	ctx := context.Background()
-	s, _ := newService(t)
+	s, box := newServiceWithInbox(t)
 	mail := email()
 	got := register(t, s, mail)
 
@@ -153,26 +191,34 @@ func TestRecoveryCodeSetsANewPasswordOnceAndEndsOldLogins(t *testing.T) {
 	if err != nil || !before.IsZero() && before.After(time.Now()) {
 		t.Fatalf("ValidAfter at the start = %v, %v", before, err)
 	}
-	// Wrong code, wrong email: refused the same way.
-	if _, err := s.Recover(ctx, mail, "AAAA-AAAA-AAAA-AAAA", "sandi yang baru"); !errors.Is(err, ErrBadCredentials) {
-		t.Errorf("wrong code = %v", err)
+	// An unknown email gets no email, and no error either.
+	if err := s.RequestReset(ctx, "tidak.ada@kampus.id"); err != nil || len(box.sent) != 0 {
+		t.Fatalf("reset for an unknown email = %v, sent %d", err, len(box.sent))
 	}
-	if _, err := s.Recover(ctx, "tidak.ada@kampus.id", got.RecoveryCode, "sandi yang baru"); !errors.Is(err, ErrBadCredentials) {
-		t.Errorf("unknown email = %v", err)
+	if err := s.RequestReset(ctx, "  "+strings.ToUpper(mail)+" "); err != nil {
+		t.Fatal(err)
 	}
-	// A weak new password is refused before the code is spent.
+	if len(box.sent) != 1 || box.sent[0].to != mail || !strings.Contains(box.sent[0].subject, "Reset") {
+		t.Fatalf("sent = %+v", box.sent)
+	}
+	token := box.token(t, mail)
+
+	if _, err := s.ResetPassword(ctx, "wrong", "sandi yang baru"); !errors.Is(err, ErrBadResetLink) {
+		t.Errorf("wrong token = %v", err)
+	}
+	// A weak new password is refused before the link is spent.
 	var ie *InputError
-	if _, err := s.Recover(ctx, mail, got.RecoveryCode, "pendek"); !errors.As(err, &ie) {
+	if _, err := s.ResetPassword(ctx, token, "pendek"); !errors.As(err, &ie) {
 		t.Errorf("weak password = %v, want an InputError", err)
+	}
+	if _, err := s.ResetPassword(ctx, token, mail); !errors.As(err, &ie) {
+		t.Errorf("password = email: %v, want an InputError", err)
 	}
 
 	moment := time.Now()
-	rec, err := s.Recover(ctx, mail, got.RecoveryCode, "sandi yang baru")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if rec.UserID != got.UserID || rec.RecoveryCode == got.RecoveryCode {
-		t.Errorf("Recover = %+v: want the same person and a new recovery code", rec)
+	id, err := s.ResetPassword(ctx, token, "sandi yang baru")
+	if err != nil || id != got.UserID {
+		t.Fatalf("ResetPassword = %q, %v; want %q", id, err, got.UserID)
 	}
 	if _, err := s.Login(ctx, mail, "kopi susu enak"); !errors.Is(err, ErrBadCredentials) {
 		t.Error("the old password still works")
@@ -183,20 +229,82 @@ func TestRecoveryCodeSetsANewPasswordOnceAndEndsOldLogins(t *testing.T) {
 	if after, _ := s.ValidAfter(ctx, got.UserID); after.Before(moment.Add(-time.Second)) {
 		t.Errorf("ValidAfter = %v, want about now (%v): old sessions must end", after, moment)
 	}
-	// The code that was used is spent; the new one works.
-	if _, err := s.Recover(ctx, mail, got.RecoveryCode, "sandi ketiga ya"); !errors.Is(err, ErrBadCredentials) {
-		t.Errorf("a recovery code worked twice: %v", err)
-	}
-	if _, err := s.Recover(ctx, mail, rec.RecoveryCode, "sandi ketiga ya"); err != nil {
-		t.Errorf("the new recovery code does not work: %v", err)
+	if _, err := s.ResetPassword(ctx, token, "sandi ketiga ya"); !errors.Is(err, ErrBadResetLink) {
+		t.Errorf("a reset link worked twice: %v", err)
 	}
 }
 
-func TestRacingRecoveriesWithOneCodeSucceedOnce(t *testing.T) {
+func TestOnlyTheNewestResetLinkWorks(t *testing.T) {
 	ctx := context.Background()
-	s, _ := newService(t)
+	s, box := newServiceWithInbox(t)
+	mail := email()
+	register(t, s, mail)
+	s.RequestReset(ctx, mail)
+	first := box.token(t, mail)
+	s.RequestReset(ctx, mail)
+	second := box.token(t, mail)
+	if first == second {
+		t.Fatal("two emails carried one token")
+	}
+	if _, err := s.ResetPassword(ctx, first, "sandi yang baru"); !errors.Is(err, ErrBadResetLink) {
+		t.Errorf("the older link = %v, want refused", err)
+	}
+	if _, err := s.ResetPassword(ctx, second, "sandi yang baru"); err != nil {
+		t.Errorf("the newest link = %v", err)
+	}
+}
+
+func TestAResetLinkExpires(t *testing.T) {
+	ctx := context.Background()
+	s, box := newServiceWithInbox(t)
+	mail := email()
+	register(t, s, mail)
+	s.RequestReset(ctx, mail)
+	token := box.token(t, mail)
+	s.now = func() time.Time { return time.Now().Add(ResetTTL + time.Minute) }
+	if _, err := s.ResetPassword(ctx, token, "sandi yang baru"); !errors.Is(err, ErrBadResetLink) {
+		t.Errorf("an expired link = %v, want refused", err)
+	}
+	if n, err := s.PurgeResets(ctx); err != nil || n < 1 {
+		t.Errorf("PurgeResets = %d, %v; want the expired link gone", n, err)
+	}
+}
+
+func TestADeletedPersonCannotReset(t *testing.T) {
+	ctx := context.Background()
+	s, box := newServiceWithInbox(t)
 	mail := email()
 	got := register(t, s, mail)
+	s.RequestReset(ctx, mail)
+	token := box.token(t, mail)
+	if _, err := storagetest.DB(t).Exec(ctx, `UPDATE user_svc.users SET deleted_at = now() WHERE id = $1`, got.UserID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ResetPassword(ctx, token, "sandi yang baru"); !errors.Is(err, ErrBadResetLink) {
+		t.Errorf("reset of a deleted person = %v, want refused", err)
+	}
+	if err := s.RequestReset(ctx, mail); err != nil || len(box.sent) != 1 {
+		t.Errorf("a deleted person was sent another link: %v, %d sent", err, len(box.sent))
+	}
+}
+
+func TestNoResetsWithoutAMailer(t *testing.T) {
+	s, _ := newService(t)
+	if s.Resets() {
+		t.Error("Resets() with no mailer")
+	}
+	if err := s.RequestReset(context.Background(), "dina@kampus.id"); !errors.Is(err, ErrResetsOff) {
+		t.Errorf("RequestReset = %v, want ErrResetsOff", err)
+	}
+}
+
+func TestRacingResetsWithOneLinkSucceedOnce(t *testing.T) {
+	ctx := context.Background()
+	s, box := newServiceWithInbox(t)
+	mail := email()
+	register(t, s, mail)
+	s.RequestReset(ctx, mail)
+	token := box.token(t, mail)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	won := 0
@@ -204,7 +312,7 @@ func TestRacingRecoveriesWithOneCodeSucceedOnce(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if _, err := s.Recover(ctx, mail, got.RecoveryCode, fmt.Sprintf("sandi balapan %d", i)); err == nil {
+			if _, err := s.ResetPassword(ctx, token, fmt.Sprintf("sandi balapan %d", i)); err == nil {
 				mu.Lock()
 				won++
 				mu.Unlock()
@@ -213,7 +321,7 @@ func TestRacingRecoveriesWithOneCodeSucceedOnce(t *testing.T) {
 	}
 	wg.Wait()
 	if won != 1 {
-		t.Errorf("%d of 6 racing recoveries succeeded, want exactly 1", won)
+		t.Errorf("%d of 6 racing resets succeeded, want exactly 1", won)
 	}
 }
 

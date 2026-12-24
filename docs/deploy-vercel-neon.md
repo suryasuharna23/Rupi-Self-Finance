@@ -54,7 +54,8 @@ roles (the default owner role is).
 
 Run it again after every update that adds a migration: Vercel never migrates on its own.
 For example, the budget feature (RUPI-507) needs migration 000008; until it is applied, the
-Home and Insights screens cannot load their numbers. Running it twice is safe.
+Home and Insights screens cannot load their numbers. Password reset by email (RUPI-512) needs
+000009, and it is safe to apply before or after that deploy. Running it twice is safe.
 
 ## 3. Vercel
 
@@ -71,10 +72,13 @@ Home and Insights screens cannot load their numbers. Running it twice is safe.
    | `WEB_SESSION_SECRET` | 32+ random characters, e.g. `openssl rand -base64 48` |
    | `WEB_TRUST_PROXY` | `true` (Vercel sets `X-Forwarded-For`; the per-client limits need it) |
    | `CRON_SECRET` | 16+ random characters. Vercel sends it to the cron as `Authorization: Bearer …`; without it the cron endpoint is off |
+   | `WEB_APP_URL` | the address people open, e.g. `https://rupi.vercel.app`; reset links point there |
+   | `RESEND_API_KEY` | from [Resend](https://resend.com), for password reset emails. Without it there is no reset |
+   | `EMAIL_FROM` | the sender, on a domain verified in Resend, e.g. `Sunrise Cash <noreply@your-domain>` |
    | `OPENAI_API_KEY` | optional. Sign-up is open, so every account can spend this key's budget (rate-limited per account and client) |
 
 3. Deploy, then open the address Vercel gives you and follow *Try it* in
-   [deploy-render-neon.md](deploy-render-neon.md#3-try-it) (sign up, save the recovery code,
+   [deploy-render-neon.md](deploy-render-neon.md#3-try-it) (sign up, try *Forgot password?*,
    send `bakso 15rb sama es teh goceng`, install to the home screen).
 
 ## If something fails

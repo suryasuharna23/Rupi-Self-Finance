@@ -71,7 +71,9 @@ the bot's `/web` command. It is React with [shadcn/ui](https://ui.shadcn.com) in
 no Node) and served by the same Go program.
 
 ```sh
-# in .env: WEB_SESSION_SECRET=$(openssl rand -base64 32)  and  WEB_INSECURE_COOKIES=true
+# in .env: WEB_SESSION_SECRET=$(openssl rand -base64 32), WEB_INSECURE_COOKIES=true
+# and WEB_APP_URL=http://localhost:8080 (reset links point there; without
+# RESEND_API_KEY the reset email is written to the log instead of sent)
 # TELEGRAM_BOT_TOKEN is optional when WEB_SESSION_SECRET is set
 make db && make run           # then open http://localhost:8080 and choose Daftar
 make web                      # rebuild the frontend after changing web/

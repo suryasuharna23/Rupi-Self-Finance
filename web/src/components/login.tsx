@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, Mail, MessageCircle, PieChart, Send, ShieldCheck, UserRound } from "lucide-react"
+import { ArrowLeft, Eye, EyeOff, Lock, Mail, MailCheck, MessageCircle, PieChart, Send, ShieldCheck, UserRound } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Wordmark } from "@/components/wordmark"
 import { BirdLoader } from "@/components/bird-loader"
@@ -9,16 +9,16 @@ import { Label } from "@/components/ui/label"
 import {
   config as fetchConfig,
   login as loginWithCode,
-  recover,
   register,
+  requestReset,
+  resetPassword,
   signin,
   type Config,
   type Me,
-  type MeWithRecovery,
 } from "@/lib/api"
 import { cn } from "@/lib/utils"
 
-type Done = (me: Me, recoveryCode?: string) => void
+type Done = (me: Me) => void
 
 const ZONES = [
   { value: "WIB", label: "WIB", hint: "Java, Sumatra" },
@@ -31,7 +31,7 @@ function message(err: unknown): string {
 }
 
 // One form: the fields, a submit button, and the error under it.
-function useSubmit(run: () => Promise<MeWithRecovery>, onDone: Done) {
+function useSubmit<T>(run: () => Promise<T>, onDone: (got: T) => void) {
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   async function submit(e: React.FormEvent) {
@@ -39,8 +39,7 @@ function useSubmit(run: () => Promise<MeWithRecovery>, onDone: Done) {
     setError("")
     setBusy(true)
     try {
-      const { recovery_code, ...me } = await run()
-      onDone(me, recovery_code)
+      onDone(await run())
     } catch (err) {
       setError(message(err))
     } finally {
@@ -101,7 +100,7 @@ function Submit({ busy, label, busyLabel, error }: { busy: boolean; label: strin
   )
 }
 
-function SigninForm({ onDone, onForgot }: { onDone: Done; onForgot: () => void }) {
+function SigninForm({ onDone, onForgot }: { onDone: Done; onForgot?: () => void }) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const { error, busy, submit } = useSubmit(() => signin(email, password), onDone)
@@ -112,9 +111,11 @@ function SigninForm({ onDone, onForgot }: { onDone: Done; onForgot: () => void }
       <Field id="signin-password" label="Password" icon={Lock} type="password" name="password" autoComplete="current-password"
         required value={password} onChange={(e) => setPassword(e.target.value)} />
       <Submit busy={busy} label="Sign in" busyLabel="Checking…" error={error} />
-      <Button type="button" variant="link" className="h-auto justify-self-center p-0 text-orange-700 dark:text-orange-400" onClick={onForgot}>
-        Forgot password?
-      </Button>
+      {onForgot && (
+        <Button type="button" variant="link" className="h-auto justify-self-center p-0 text-orange-700 dark:text-orange-400" onClick={onForgot}>
+          Forgot password?
+        </Button>
+      )}
     </form>
   )
 }
@@ -131,7 +132,7 @@ function RegisterForm({ onDone }: { onDone: Done }) {
         value={name} onChange={(e) => setName(e.target.value)} />
       <Field id="reg-email" label="Email" icon={Mail} type="email" name="email" autoComplete="username" inputMode="email"
         autoCapitalize="none" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)}
-        hint="Only used to sign in. Sunrise Cash never sends email." />
+        hint="Used to sign in, and to send you a link if you forget your password." />
       <Field id="reg-password" label="Password" icon={Lock} type="password" name="new-password" autoComplete="new-password"
         minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)}
         hint="At least 8 characters. A long phrase you can remember is safest." />
@@ -162,28 +163,55 @@ function RegisterForm({ onDone }: { onDone: Done }) {
   )
 }
 
-function RecoverForm({ onDone, onBack }: { onDone: Done; onBack: () => void }) {
+function BackLink({ onBack }: { onBack: () => void }) {
+  return (
+    <Button type="button" variant="link" className="h-auto justify-self-center p-0 text-orange-700 dark:text-orange-400" onClick={onBack}>
+      <ArrowLeft className="size-4" /> Back to sign in
+    </Button>
+  )
+}
+
+function ForgotForm({ onBack }: { onBack: () => void }) {
   const [email, setEmail] = useState("")
-  const [code, setCode] = useState("")
-  const [password, setPassword] = useState("")
-  const { error, busy, submit } = useSubmit(() => recover(email, code, password), onDone)
+  const [sentTo, setSentTo] = useState("")
+  const { error, busy, submit } = useSubmit(() => requestReset(email), () => setSentTo(email.trim()))
+  if (sentTo) {
+    return (
+      <div role="status" className="fade-in grid gap-4">
+        <div className="flex items-start gap-3 rounded-xl bg-orange-50 p-4 text-sm text-orange-950 dark:bg-orange-500/15 dark:text-orange-50">
+          <MailCheck className="mt-0.5 size-5 shrink-0 text-orange-600 dark:text-orange-400" />
+          <p>
+            If <strong className="break-all">{sentTo}</strong> has an account, a reset link is on its way. It works for 30
+            minutes, once. Check your spam folder too.
+          </p>
+        </div>
+        <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={() => setSentTo("")}>
+          Send it again
+        </Button>
+        <BackLink onBack={onBack} />
+      </div>
+    )
+  }
   return (
     <form onSubmit={submit} className="grid gap-4">
-      <p className="text-sm text-muted-foreground">
-        Sunrise Cash has no email to send a reset link to. Use the <strong>recovery code</strong> (16 characters) you saved when
-        you created your account.
-      </p>
-      <Field id="rec-email" label="Email" icon={Mail} type="email" name="email" autoComplete="username" inputMode="email"
+      <Field id="forgot-email" label="Email" icon={Mail} type="email" name="email" autoComplete="username" inputMode="email"
         autoCapitalize="none" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)} />
-      <Field id="rec-code" label="Recovery code" icon={KeyRound} name="recovery" autoComplete="off" autoCapitalize="characters"
-        spellCheck={false} placeholder="ABCD-EFGH-JKMN-PQRS" required className="font-mono tracking-wider"
-        value={code} onChange={(e) => setCode(e.target.value)} />
-      <Field id="rec-password" label="New password" icon={Lock} type="password" name="new-password" autoComplete="new-password"
-        minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} />
-      <Submit busy={busy} label="Change password" busyLabel="Checking…" error={error} />
-      <Button type="button" variant="link" className="h-auto justify-self-center p-0 text-orange-700 dark:text-orange-400" onClick={onBack}>
-        <ArrowLeft className="size-4" /> Back to sign in
-      </Button>
+      <Submit busy={busy} label="Email me a reset link" busyLabel="Sending…" error={error} />
+      <BackLink onBack={onBack} />
+    </form>
+  )
+}
+
+function ResetForm({ token, onDone, onBack }: { token: string; onDone: Done; onBack: () => void }) {
+  const [password, setPassword] = useState("")
+  const { error, busy, submit } = useSubmit(() => resetPassword(token, password), onDone)
+  return (
+    <form onSubmit={submit} className="grid gap-4">
+      <Field id="reset-password" label="New password" icon={Lock} type="password" name="new-password" autoComplete="new-password"
+        minLength={8} required autoFocus value={password} onChange={(e) => setPassword(e.target.value)}
+        hint="At least 8 characters. Every other device is signed out." />
+      <Submit busy={busy} label="Save new password" busyLabel="Saving…" error={error} />
+      <BackLink onBack={onBack} />
     </form>
   )
 }
@@ -210,11 +238,12 @@ function CodeForm({ onDone }: { onDone: Done }) {
 
 type Mode = "signin" | "register" | "telegram"
 
-const HEADINGS: Record<Mode | "recover", { title: string; lead: string }> = {
+const HEADINGS: Record<Mode | "forgot" | "reset", { title: string; lead: string }> = {
   signin: { title: "Welcome back", lead: "Pick up where you left off." },
   register: { title: "Start fresh today", lead: "A minute to set up, then just tell it what you spent." },
   telegram: { title: "Sign in with Telegram", lead: "Use a one-time code from the bot." },
-  recover: { title: "Forgot your password?", lead: "Your recovery code gets you back in." },
+  forgot: { title: "Forgot your password?", lead: "We'll email you a link to choose a new one." },
+  reset: { title: "Choose a new password", lead: "Then you're signed in right away." },
 }
 
 const PERKS = [
@@ -223,11 +252,12 @@ const PERKS = [
   { icon: ShieldCheck, label: "Private" },
 ]
 
-export function Login({ onLogin }: { onLogin: Done }) {
+export function Login({ onLogin, resetToken, onResetDone }: { onLogin: Done; resetToken?: string; onResetDone?: () => void }) {
   const [cfg, setCfg] = useState<Config | null>(null)
   const [failed, setFailed] = useState("")
   const [tab, setTab] = useState<Mode>("signin")
-  const [recovering, setRecovering] = useState(false)
+  const [forgot, setForgot] = useState(false)
+  const view = resetToken ? "reset" : forgot ? "forgot" : tab
 
   useEffect(() => {
     fetchConfig().then((c) => {
@@ -239,7 +269,7 @@ export function Login({ onLogin }: { onLogin: Done }) {
   const modes: { value: Mode; label: string }[] = []
   if (cfg?.accounts) modes.push({ value: "signin", label: "Sign in" }, { value: "register", label: "Sign up" })
   if (cfg?.telegram) modes.push({ value: "telegram", label: "Telegram" })
-  const heading = HEADINGS[recovering ? "recover" : tab]
+  const heading = HEADINGS[view]
 
   return (
     <main className="login-sky relative isolate min-h-dvh overflow-hidden">
@@ -268,19 +298,21 @@ export function Login({ onLogin }: { onLogin: Done }) {
             )
           ) : (
             <div className="grid gap-5">
-              <div key={recovering ? "recover" : tab} className="fade-in grid gap-1">
+              <div key={view} className="fade-in grid gap-1">
                 <h2 id="auth-title" className="text-2xl leading-tight font-semibold tracking-tight">
                   {heading.title}
                 </h2>
                 <p className="text-sm text-muted-foreground">{heading.lead}</p>
               </div>
-              {recovering ? (
-                <RecoverForm onDone={onLogin} onBack={() => setRecovering(false)} />
+              {resetToken ? (
+                <ResetForm token={resetToken} onDone={onLogin} onBack={() => onResetDone?.()} />
+              ) : forgot ? (
+                <ForgotForm onBack={() => setForgot(false)} />
               ) : (
                 <>
                   {modes.length > 1 && <Segmented label="How to sign in" options={modes} value={tab} onChange={setTab} />}
                   <div key={tab} className="fade-in">
-                    {tab === "signin" && cfg.accounts && <SigninForm onDone={onLogin} onForgot={() => setRecovering(true)} />}
+                    {tab === "signin" && cfg.accounts && <SigninForm onDone={onLogin} onForgot={cfg.reset ? () => setForgot(true) : undefined} />}
                     {tab === "register" && cfg.accounts && <RegisterForm onDone={onLogin} />}
                     {tab === "telegram" && cfg.telegram && <CodeForm onDone={onLogin} />}
                   </div>
