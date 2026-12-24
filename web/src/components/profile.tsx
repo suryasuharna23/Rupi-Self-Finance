@@ -17,13 +17,14 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { Avatar } from "@/components/avatar"
+import { Money, useCountUp } from "@/components/count-up"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { dashboard as fetchDashboard, updateProfile, type Me, type Zone } from "@/lib/api"
-import { rupiah, ZONES, zoneCode } from "@/lib/format"
+import { ZONES, zoneCode } from "@/lib/format"
 import { useTheme, type ThemeChoice } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
@@ -48,46 +49,42 @@ export function Profile({ me, onChange, onLogout, onCommand }: Props) {
 
   return (
     <div className="mx-auto grid max-w-2xl gap-5 px-4 pt-6 pb-8">
-      <section className="rise grid justify-items-center gap-3 text-center">
-        <div className="rounded-full p-1 ring-2 ring-primary/25">
+      <section className="profile-sky rise relative isolate grid justify-items-center gap-3 overflow-hidden rounded-3xl border p-5 text-center shadow-sm">
+        <div aria-hidden className="login-sun float-slow pointer-events-none absolute -top-24 left-1/2 -z-10 size-72 -translate-x-1/2 rounded-full" />
+        <div className="pop-in rounded-full bg-card/80 p-1 shadow-lg shadow-orange-600/15 ring-2 ring-orange-400/40 backdrop-blur">
           <Avatar name={me.name} className="size-20 text-2xl" />
         </div>
-        <div className="grid gap-1">
+        <div className="grid min-w-0 gap-1">
           <h2 className="text-xl font-semibold tracking-tight break-words">{me.name}</h2>
           {me.email ? (
-            <p className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground">
-              <Mail className="size-3.5" aria-hidden /> {me.email}
+            <p className="flex min-w-0 items-center justify-center gap-1.5 text-sm text-muted-foreground">
+              <Mail className="size-3.5 shrink-0" aria-hidden /> <span className="break-all">{me.email}</span>
             </p>
           ) : (
             <p className="text-sm text-muted-foreground">Signs in with Telegram</p>
           )}
         </div>
         <div className="flex flex-wrap justify-center gap-2">
-          <Badge variant="secondary" className="gap-1">
+          <Badge variant="secondary" className="gap-1 bg-card/80 backdrop-blur">
             <Clock aria-hidden /> {zone ?? me.timezone}
           </Badge>
           {me.telegram && (
-            <Badge variant="secondary" className="gap-1">
+            <Badge variant="secondary" className="gap-1 bg-card/80 backdrop-blur">
               <Send aria-hidden /> Linked to Telegram
             </Badge>
           )}
         </div>
-      </section>
-
-      <div className="rise rise-1 grid grid-cols-2 gap-3">
-        <Card size="sm">
-          <CardContent className="grid gap-0.5">
+        <div className="mt-1 grid w-full grid-cols-2 gap-2.5">
+          <div className="rise rise-2 grid gap-0.5 rounded-2xl border bg-card/80 px-3 py-2.5 text-left backdrop-blur">
             <span className="text-xs text-muted-foreground">Expenses this month</span>
-            <span className="text-lg font-semibold tabular-nums">{month ? month.count : "…"}</span>
-          </CardContent>
-        </Card>
-        <Card size="sm">
-          <CardContent className="grid gap-0.5">
+            <span className="text-lg font-semibold tabular-nums">{month ? <Count value={month.count} /> : "…"}</span>
+          </div>
+          <div className="rise rise-3 grid gap-0.5 rounded-2xl border bg-card/80 px-3 py-2.5 text-left backdrop-blur">
             <span className="text-xs text-muted-foreground">Spent this month</span>
-            <span className="text-lg font-semibold tabular-nums">{month ? rupiah(month.expense) : "…"}</span>
-          </CardContent>
-        </Card>
-      </div>
+            <span className="text-lg font-semibold tabular-nums">{month ? <Money value={month.expense} /> : "…"}</span>
+          </div>
+        </div>
+      </section>
 
       {me.can_edit && <EditProfile me={me} onChange={onChange} />}
 
@@ -289,4 +286,8 @@ function ActionRow({ icon: Icon, title, onClick }: { icon: LucideIcon; title: st
       <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
     </button>
   )
+}
+
+function Count({ value }: { value: number }) {
+  return <>{Math.round(useCountUp(value))}</>
 }

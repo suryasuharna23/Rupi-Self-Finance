@@ -21,7 +21,7 @@ function resolve(choice: ThemeChoice): "light" | "dark" {
 }
 
 // Same colours as the theme-color tags in index.html.
-const BAR = { light: "#1b64be", dark: "#191919" }
+const BAR = { light: "#f9f9f9", dark: "#191919" }
 
 function apply(choice: ThemeChoice) {
   const theme = resolve(choice)

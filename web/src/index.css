@@ -57,7 +57,8 @@
     --card-foreground: #191919;
     --popover: #ffffff;
     --popover-foreground: #191919;
-    --primary: #1b64be;
+    /* Sunrise orange (RUPI-515): 5.2:1 on white, so it also works as text. */
+    --primary: #c2410c;
     --primary-foreground: #ffffff;
     --secondary: #efefef;
     --secondary-foreground: #191919;
@@ -68,10 +69,10 @@
     --destructive: #b3261e;
     --border: rgb(11 11 11 / 10%);
     --input: rgb(11 11 11 / 16%);
-    --ring: #257de0;
-    /* One blue for money amounts, validated for light and dark (see docs/web-design.md). */
-    --chart-1: #257de0;
-    --chart-2: #1b64be;
+    --ring: #f97316;
+    /* Spending in charts: the sunrise orange; income stays --good. */
+    --chart-1: #ea580c;
+    --chart-2: #f59e0b;
     --good: #006c10;
     --radius: 0.75rem;
 }
@@ -88,7 +89,7 @@
     --card-foreground: #efefef;
     --popover: #191919;
     --popover-foreground: #efefef;
-    --primary: #338ced;
+    --primary: #fb923c;
     --primary-foreground: #0b0b0b;
     --secondary: #2a2a2a;
     --secondary-foreground: #efefef;
@@ -99,9 +100,9 @@
     --destructive: #f2b8b5;
     --border: rgb(255 255 255 / 10%);
     --input: rgb(255 255 255 / 16%);
-    --ring: #338ced;
-    --chart-1: #338ced;
-    --chart-2: #6aabf1;
+    --ring: #fb923c;
+    --chart-1: #fb923c;
+    --chart-2: #fcd34d;
     --good: #53c556;
 }
 
@@ -118,19 +119,20 @@
 }
 /* ---- Home and profile: the hero card and the avatars ---- */
 
+/* The sunrise: every stop is dark enough for white text (4.5:1 or better). */
 .hero {
   background:
-    radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / 18%) 0%, transparent 55%),
-    linear-gradient(140deg, #1f6fd1 0%, #1b64be 45%, #123f7a 100%);
+    radial-gradient(90% 70% at 100% 0%, rgb(253 186 116 / 38%) 0%, transparent 60%),
+    linear-gradient(145deg, #c2410c 0%, #b91c1c 55%, #9f1239 100%);
 }
 .hero-orb {
-  background: radial-gradient(circle, rgb(255 255 255 / 22%) 0%, transparent 70%);
+  background: radial-gradient(circle, rgb(254 215 170 / 30%) 0%, transparent 70%);
 }
 [data-theme="dark"] {
   .hero {
     background:
-      radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / 10%) 0%, transparent 55%),
-      linear-gradient(140deg, #1a5aa8 0%, #154a8b 45%, #0c2a52 100%);
+      radial-gradient(90% 70% at 100% 0%, rgb(251 146 60 / 22%) 0%, transparent 60%),
+      linear-gradient(145deg, #9a3412 0%, #7f1d1d 55%, #4c0519 100%);
   }
 }
 
@@ -363,4 +365,16 @@
 @keyframes float-gentle {
   0%, 100% { transform: translateY(0) rotate(0deg); }
   50% { transform: translateY(-6px) rotate(-2deg); }
+}
+
+/* ---- Profile (RUPI-515): the header shares the sign-in page's morning sky. ---- */
+.profile-sky {
+  background:
+    radial-gradient(120% 70% at 50% 0%, #ffedd5 0%, transparent 70%),
+    linear-gradient(180deg, #fff7ed 0%, var(--card) 80%);
+}
+[data-theme="dark"] .profile-sky {
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(124, 45, 18, 0.5) 0%, transparent 70%),
+    var(--card);
 }

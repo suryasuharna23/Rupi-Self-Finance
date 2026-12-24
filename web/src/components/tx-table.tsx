@@ -303,13 +303,13 @@ export function TxTable({ timezone, categories, onAdd }: Props) {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] border-collapse text-sm">
+              <table className="w-full min-w-[680px] border-collapse text-sm">
                 <thead>
                   <tr className="border-b bg-muted text-left text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                     <th scope="col" className="sticky-col w-[210px] bg-muted px-3 py-2.5">
                       Note
                     </th>
-                    <th scope="col" className="w-[120px] px-3 py-2.5 text-right">
+                    <th scope="col" className="w-[160px] px-3 py-2.5 text-right">
                       Amount
                     </th>
                     <th scope="col" className="w-[150px] px-2 py-2.5">
