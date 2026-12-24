@@ -1,5 +1,8 @@
 # Rupi
 
+> Live as **Sunrise Cash** at <https://sunrisecash.suryasuharna.com> (Vercel + Neon, see
+> [docs/deploy-vercel-neon.md](docs/deploy-vercel-neon.md)). "Rupi" stays the code name.
+
 A personal finance assistant for university students, used entirely through
 Telegram chat. Type "beli bakso 15rb" and Rupi records, categorises, and
 reports it.

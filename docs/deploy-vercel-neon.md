@@ -81,6 +81,23 @@ Home and Insights screens cannot load their numbers. Password reset by email (RU
    [deploy-render-neon.md](deploy-render-neon.md#3-try-it) (sign up, try *Forgot password?*,
    send `bakso 15rb sama es teh goceng`, install to the home screen).
 
+## Your own address
+
+Production runs at **https://sunrisecash.suryasuharna.com** (RUPI-521). To move to another
+address the same way:
+
+1. `vercel domains add <sub.your-domain> <project>`, then `vercel domains verify <sub.your-domain>`
+   prints the record to add. With DNS at another provider (here DomaiNesia) it is one
+   `CNAME` from the subdomain to the `…vercel-dns-….com` target it shows. Vercel issues the
+   HTTPS certificate a few minutes after the record is visible.
+2. Set `WEB_APP_URL` to the new address, so reset emails link there, and redeploy (an
+   environment change only takes effect in a new deployment).
+3. Keep the old address serving. Sign-ins are per address, and an app installed from the
+   old one opens from its service worker cache, so a server redirect would leave it calling
+   `/api` across origins and failing. Instead, list the old host in `web/src/lib/moved.ts`:
+   that address then shows a "Sunrise Cash has a new home" screen with a button across,
+   carrying a reset link's `#reset=` token along.
+
 ## If something fails
 
 - **The page loads but the app says the service is not ready (503 on `/api/config`).** The
