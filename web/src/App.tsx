@@ -163,16 +163,23 @@ export default function App() {
           onCommand={(text) => toChat(text, true)}
         />
       </TabsContent>
-      <TabsList className="absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 h-auto w-auto group-data-horizontal/tabs:h-auto rounded-[1.75rem] border border-black/5 bg-background/85 p-1.5 shadow-[0_12px_32px_-12px_rgba(28,25,23,0.35)] backdrop-blur-xl dark:border-white/10 dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.8)]">
+      <TabsList className="nav-glass absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 h-auto w-auto group-data-horizontal/tabs:h-auto rounded-[2rem] bg-transparent p-1.5">
+        {/* The sunrise pill slides to the open tab (RUPI-520). */}
+        <span
+          aria-hidden
+          className="nav-pill slide-indicator pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 rounded-[1.5rem]"
+          style={{
+            width: `calc((100% - 12px) / ${NAV.length})`,
+            transform: `translateX(${Math.max(0, NAV.findIndex((n) => n.value === tab)) * 100}%)`,
+          }}
+        />
         {NAV.map(({ value, label, icon: Icon }) => (
           <TabsTrigger
             key={value}
             value={value}
-            className="group/nav h-14 flex-col gap-1 rounded-[1.35rem] border-0 text-[11px] focus-visible:ring-2 data-active:bg-transparent data-active:text-primary data-active:shadow-none group-data-[variant=default]/tabs-list:data-active:shadow-none after:hidden dark:data-active:border-transparent dark:data-active:bg-transparent dark:data-active:text-primary"
+            className="group/nav relative z-10 h-14 flex-col gap-1 rounded-[1.5rem] border-0 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 data-active:bg-transparent data-active:font-semibold data-active:text-primary data-active:shadow-none group-data-[variant=default]/tabs-list:data-active:shadow-none after:hidden dark:data-active:border-transparent dark:data-active:bg-transparent dark:data-active:text-primary"
           >
-            <span className="grid h-7 w-14 place-items-center rounded-full transition-colors group-data-[state=active]/nav:bg-primary/12">
-              <Icon className="size-5" />
-            </span>
+            <Icon key={tab === value ? "on" : "off"} className="size-5 group-data-[state=active]/nav:nav-pop" strokeWidth={tab === value ? 2.3 : 1.9} />
             {label}
           </TabsTrigger>
         ))}
