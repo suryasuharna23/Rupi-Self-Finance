@@ -22,6 +22,7 @@ import (
 
 	reportv1 "github.com/suryasuharna23/rupi/gen/rupi/report/v1"
 	"github.com/suryasuharna23/rupi/internal/account"
+	"github.com/suryasuharna23/rupi/internal/chats"
 	"github.com/suryasuharna23/rupi/internal/conversation"
 	"github.com/suryasuharna23/rupi/internal/grpcx"
 	"github.com/suryasuharna23/rupi/internal/parser"
@@ -98,6 +99,8 @@ type Options struct {
 	Profiles Profiles
 	// Ledger turns on the richer dashboard: periods, edits, budget, export.
 	Ledger Ledger
+	// Chats keeps the conversations in Record, to come back to (RUPI-522).
+	Chats Chats
 
 	// Secret signs login cookies; at least 32 bytes.
 	Secret []byte
@@ -163,6 +166,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/chat", s.authed(s.chat))
 	mux.HandleFunc("GET /api/dashboard", s.authed(s.dashboard))
 	s.ledgerRoutes(mux)
+	s.chatRoutes(mux)
 	mux.Handle("GET /", s.static()) // GET also covers HEAD; other methods get 405
 	return s.middleware(mux)
 }
@@ -425,7 +429,9 @@ type configResponse struct {
 	Reset    bool `json:"reset"`
 	Telegram bool `json:"telegram"`
 	// Ledger says the richer dashboard is there (RUPI-507).
-	Ledger     bool                `json:"ledger"`
+	Ledger bool `json:"ledger"`
+	// Chats says conversations are kept, to come back to (RUPI-522).
+	Chats      bool                `json:"chats"`
 	Categories map[string][]string `json:"categories"`
 }
 
@@ -434,6 +440,7 @@ func (s *Server) config(w http.ResponseWriter, _ *http.Request) {
 		Accounts: s.opts.Accounts != nil, Telegram: s.opts.TelegramLogin,
 		Reset:      s.opts.Accounts != nil && s.opts.Accounts.Resets(),
 		Ledger:     s.opts.Ledger != nil,
+		Chats:      s.opts.Chats != nil,
 		Categories: map[string][]string{"expense": parser.ExpenseCategories, "income": parser.IncomeCategories},
 	})
 }
@@ -705,6 +712,10 @@ type chatRequest struct {
 	ID           string `json:"id"`
 	Text         string `json:"text"`
 	CallbackData string `json:"callback_data"`
+	// Session, when chats are kept, is the conversation this message belongs
+	// to; the app makes the id. Label is what a button press showed.
+	Session string `json:"session"`
+	Label   string `json:"label"`
 }
 
 type chatButton struct {
@@ -736,6 +747,12 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request, p principal) {
 	case len(in.CallbackData) > 64:
 		writeError(w, http.StatusBadRequest, "Unknown button.")
 		return
+	case in.Session != "" && !txIDRe.MatchString(in.Session):
+		writeError(w, http.StatusBadRequest, "Unknown chat.")
+		return
+	case utf8.RuneCountInString(in.Label) > maxLabelRunes:
+		writeError(w, http.StatusBadRequest, "Unknown button.")
+		return
 	}
 	replies, err := s.conv.HandleMessage(r.Context(), conversation.Incoming{
 		Channel: Channel, MessageID: in.ID, ChatID: p.TelegramID, ExternalID: p.TelegramID,
@@ -757,7 +774,25 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request, p principal) {
 		}
 		out = append(out, m)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"messages": out})
+	resp := map[string]any{"messages": out}
+	if s.opts.Chats != nil && in.Session != "" {
+		shown := text
+		if shown == "" {
+			shown = strings.TrimSpace(in.Label)
+		}
+		if shown != "" {
+			e := chats.Exchange{SessionID: in.Session, ClientID: in.ID, Text: shown, At: s.signer.now()}
+			for _, m := range out {
+				if t := strings.TrimSpace(m.Text); t != "" {
+					e.Replies = append(e.Replies, m.Text)
+				}
+			}
+			if x := s.keepExchange(r, p, e); x != nil {
+				resp["session"] = x
+			}
+		}
+	}
+	writeJSON(w, http.StatusOK, resp)
 }
 
 // ---- dashboard ----

@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import { ArrowDown, ArrowUp, ChartPie, Check, Coffee, RotateCcw, Sparkles, UtensilsCrossed, Wallet } from "lucide-react"
-import { chat, type ChatButton } from "@/lib/api"
+import { ArrowDown, ArrowUp, ChartPie, Check, Coffee, History, RotateCcw, Sparkles, SquarePen, UtensilsCrossed, Wallet } from "lucide-react"
+import { ApiError, chat, getChat, newID, type ChatButton, type StoredMessage } from "@/lib/api"
+import { ChatHistory } from "@/components/chat-history"
 import { cn } from "@/lib/utils"
 
 // Everything the server sends is drawn as text by React, never as HTML, so a
 // transaction description cannot inject markup. Motion lives in index.css and
 // stops when the phone asks for less of it.
 
-type Payload = { text: string } | { callback_data: string }
+type Payload = { text: string } | { callback_data: string; label: string }
 
 type Msg = {
   key: number
@@ -25,6 +26,9 @@ type Msg = {
 }
 
 const CHAT_KEY = "rupi.chat" // sessionStorage: gone when the tab closes
+// localStorage: the conversation last open on this device, when chats are kept
+// on the server (RUPI-522). Only its id is here; the words stay on the server.
+export const SESSION_KEY = "rupi.chat.session"
 const MAX_SAVED = 60
 let nextKey = 1
 
@@ -78,19 +82,51 @@ const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-d
 // A request from another screen: put text in the box, or send it right away.
 export type ChatCommand = { n: number; text: string; send: boolean }
 
-export function Chat({ name, command }: { name: string; command?: ChatCommand | null }) {
+function hello(name: string): Msg {
+  return {
+    key: nextKey++,
+    who: "bot",
+    at: Date.now(),
+    text: `Hi ${name}! Tell me what you spent or received, like a normal chat: "bakso 15rb", "lunch 20k" or "gaji 2jt".`,
+  }
+}
+
+function fromServer(list: StoredMessage[]): Msg[] {
+  return list.map((m) => ({ key: nextKey++, who: m.who, text: m.text, at: Date.parse(m.at), old: true }))
+}
+
+function storedSession(): string | null {
+  try {
+    return localStorage.getItem(SESSION_KEY)
+  } catch {
+    return null
+  }
+}
+
+function keepSession(id: string | null) {
+  try {
+    if (id) localStorage.setItem(SESSION_KEY, id)
+    else localStorage.removeItem(SESSION_KEY)
+  } catch {
+    // blocked storage: the chat still works, it just opens fresh next time
+  }
+}
+
+// keep says the server keeps conversations: then there is a history to come
+// back to and a button for a new chat. Without it the chat lives in this tab.
+export function Chat({ name, command, keep = false, timezone }: { name: string; command?: ChatCommand | null; keep?: boolean; timezone: string }) {
   const [msgs, setMsgs] = useState<Msg[]>(() => {
     const saved = restore()
     if (saved.length > 0) return saved
-    return [
-      {
-        key: nextKey++,
-        who: "bot",
-        at: Date.now(),
-        text: `Hi ${name}! Tell me what you spent or received, like a normal chat: "bakso 15rb", "lunch 20k" or "gaji 2jt".`,
-      },
-    ]
+    return [hello(name)]
   })
+  // The conversation these messages belong to. The app makes the id; the
+  // server keeps the session once its first message arrives.
+  const [session, setSession] = useState(() => storedSession() ?? newID())
+  const [title, setTitle] = useState("")
+  const [loading, setLoading] = useState(false)
+  const [history, setHistory] = useState(false)
+  const sent = useRef(false) // something was sent since this screen opened
   const [text, setText] = useState("")
   const [busy, setBusy] = useState(false)
   const [sends, setSends] = useState(0) // bumps the send button's little flight
@@ -100,16 +136,55 @@ export function Chat({ name, command }: { name: string; command?: ChatCommand | 
   const first = useRef(true)
 
   useEffect(() => {
-    const keep = msgs
+    const saved = msgs
       .filter((m) => !m.typing)
       .slice(-MAX_SAVED)
       .map(({ who, text, fail, at }) => ({ who, text, fail, at }))
     try {
-      sessionStorage.setItem(CHAT_KEY, JSON.stringify(keep))
+      sessionStorage.setItem(CHAT_KEY, JSON.stringify(saved))
     } catch {
       // storage may be full or blocked; the chat still works
     }
   }, [msgs])
+
+  // Open a kept conversation: its words come from the server.
+  async function open(id: string) {
+    setLoading(true)
+    try {
+      const out = await getChat(id)
+      first.current = true // jump to its end rather than glide
+      setSession(out.session.id)
+      setTitle(out.session.title)
+      setMsgs(out.messages.length > 0 ? fromServer(out.messages) : [hello(name)])
+      keepSession(out.session.id)
+    } catch (err) {
+      // gone, or someone else's: start a fresh one
+      if (err instanceof ApiError && err.status === 404) startNew()
+      else throw err
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  function startNew() {
+    const id = newID()
+    first.current = true
+    setSession(id)
+    setTitle("")
+    setMsgs([hello(name)])
+    setText("")
+    keepSession(null)
+    requestAnimationFrame(() => inputRef.current?.focus())
+  }
+
+  // Once the server says it keeps chats, reopen the one last open here, unless
+  // something was already sent in this screen.
+  useEffect(() => {
+    if (!keep || sent.current) return
+    const id = storedSession()
+    if (id) open(id).catch(() => {}) // offline: what this tab had stays on screen
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keep])
 
   // Follow the conversation: a jump on the first paint, a glide after that.
   useLayoutEffect(() => {
@@ -127,8 +202,9 @@ export function Chat({ name, command }: { name: string; command?: ChatCommand | 
   // retryOf is the request a "Try again" repeats: its message is on screen
   // already, so only the error goes and the typing dots come back.
   async function send(payload: Payload, shown: string, fromKey?: number, retryOf?: string) {
-    if (busy) return
+    if (busy || loading) return
     setBusy(true)
+    sent.current = true
     setSends((n) => n + 1)
     const id = retryOf ?? newId()
     const typingKey = nextKey++
@@ -138,7 +214,11 @@ export function Chat({ name, command }: { name: string; command?: ChatCommand | 
       { key: typingKey, who: "bot", text: "", typing: true },
     ])
     try {
-      const out = await chat({ id, ...payload })
+      const out = await chat({ id, ...payload, ...(keep ? { session } : {}) })
+      if (out.session && out.session.id === session) {
+        setTitle(out.session.title)
+        keepSession(out.session.id)
+      }
       const at = Date.now()
       setMsgs((m) => [
         ...m.filter((x) => x.key !== typingKey),
@@ -193,20 +273,56 @@ export function Chat({ name, command }: { name: string; command?: ChatCommand | 
 
   return (
     <div className="chat-sky relative flex min-h-0 flex-1 flex-col">
+      {keep && (
+        <div className="px-3 pt-2 sm:px-4">
+          <div className="glass flex items-center gap-1 rounded-full p-1">
+            <button type="button" onClick={() => setHistory(true)} aria-label="Chat history"
+              className="press grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-orange-500/10 hover:text-foreground">
+              <History className="size-[18px]" aria-hidden />
+            </button>
+            <p className="min-w-0 flex-1 truncate text-center text-sm font-semibold">
+              {title || <span className="text-muted-foreground">New chat</span>}
+            </p>
+            <button type="button" onClick={startNew} disabled={busy || fresh} aria-label="New chat"
+              className="press grid size-9 shrink-0 place-items-center rounded-full text-orange-600 transition-colors hover:bg-orange-500/10 disabled:text-muted-foreground disabled:opacity-50 dark:text-orange-400">
+              <SquarePen className="size-[18px]" aria-hidden />
+            </button>
+          </div>
+        </div>
+      )}
+      {history && (
+        <ChatHistory timezone={timezone} current={session} onClose={() => setHistory(false)}
+          onOpen={(id) => {
+            setHistory(false)
+            if (id !== session) open(id).catch(() => {})
+          }}
+          onRenamed={(id, t) => id === session && setTitle(t)}
+          onDeleted={(id) => id === session && startNew()} />
+      )}
       <div ref={logRef} onScroll={onScroll} role="log" aria-live="polite" className="flex flex-1 flex-col overflow-y-auto px-3 pt-4 pb-3 sm:px-4">
-        {fresh && <Welcome />}
-        {msgs.map((m, i) => {
+        {loading && (
+          <div role="status" className="grid flex-1 place-items-center text-sm text-muted-foreground">
+            <span className="flex items-center gap-2">
+              <span aria-hidden className="typing-dot size-2 rounded-full bg-orange-500" />
+              <span aria-hidden className="typing-dot size-2 rounded-full bg-orange-500" />
+              <span aria-hidden className="typing-dot size-2 rounded-full bg-orange-500" />
+              <span className="sr-only">Opening the chat</span>
+            </span>
+          </div>
+        )}
+        {!loading && fresh && <Welcome />}
+        {!loading && msgs.map((m, i) => {
           const prev = msgs[i - 1]
           const next = msgs[i + 1]
           const startsRun = !prev || prev.who !== m.who
           const endsRun = !next || next.who !== m.who
           return (
             <Row key={m.key} m={m} startsRun={startsRun} endsRun={endsRun} busy={busy}
-              onButton={(b) => void send({ callback_data: b.data }, b.text, m.key)}
+              onButton={(b) => void send({ callback_data: b.data, label: b.text }, b.text, m.key)}
               onRetry={() => m.retry && void send(m.retry.payload, m.retry.shown, undefined, m.retry.id)} />
           )
         })}
-        {fresh && (
+        {!loading && fresh && (
           <div className="mt-4 flex flex-wrap gap-2 pl-9">
             {SUGGESTIONS.map(({ icon: Icon, text: s }, i) => (
               <button key={s} type="button" disabled={busy} onClick={() => void send({ text: s }, s)}

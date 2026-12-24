@@ -15,6 +15,7 @@ import (
 
 	"github.com/suryasuharna23/rupi/internal/account"
 	"github.com/suryasuharna23/rupi/internal/budget"
+	"github.com/suryasuharna23/rupi/internal/chats"
 	"github.com/suryasuharna23/rupi/internal/config"
 	"github.com/suryasuharna23/rupi/internal/conversation"
 	"github.com/suryasuharna23/rupi/internal/mail"
@@ -50,6 +51,7 @@ type App struct {
 	users    *user.Store
 	accounts *account.Service
 	attempts *web.PostgresAttempts
+	chats    *chats.Store
 }
 
 // New builds the app. telegram says whether the bot runs next to it: only then
@@ -88,12 +90,17 @@ func New(db *pgxpool.Pool, cfg config.Config, telegram bool) (*App, error) {
 		}
 	}
 	budgets := budget.NewStore(db)
-	// Deleting an account erases the transactions, the budget and, on the web, the login too.
+	talks := chats.NewStore(db)
+	// Deleting an account erases the transactions, the budget, the kept chats
+	// and, on the web, the login too.
 	erase := user.EraserFunc(func(ctx context.Context, userID string) error {
 		if err := txs.DeleteAllForUser(ctx, userID); err != nil {
 			return err
 		}
 		if err := budgets.DeleteForUser(ctx, userID); err != nil {
+			return err
+		}
+		if err := talks.DeleteForUser(ctx, userID); err != nil {
 			return err
 		}
 		if accounts != nil {
@@ -106,7 +113,7 @@ func New(db *pgxpool.Pool, cfg config.Config, telegram bool) (*App, error) {
 		svc.WithLinkCodes(conversation.NewPostgresLinkCodes(db), cfg.WebAppURL)
 	}
 
-	a := &App{Service: svc, db: db, users: users, accounts: accounts}
+	a := &App{Service: svc, db: db, users: users, accounts: accounts, chats: talks}
 	if !webEnabled {
 		return a, nil
 	}
@@ -122,6 +129,7 @@ func New(db *pgxpool.Pool, cfg config.Config, telegram bool) (*App, error) {
 		TelegramLogin:   telegram,
 		Profiles:        users,
 		Ledger:          ledger{reports: reports, Store: txs, budgets: budgets},
+		Chats:           talks,
 	})
 	if err != nil {
 		return nil, err
@@ -133,7 +141,8 @@ func New(db *pgxpool.Pool, cfg config.Config, telegram bool) (*App, error) {
 }
 
 // Purge applies the retention rules: old parser logs, accounts deleted more
-// than 30 days ago, expired reset links, and finished login-attempt windows. A long-running program
+// than 30 days ago, chats nobody wrote in for 30 days, expired reset links,
+// and finished login-attempt windows. A long-running program
 // runs it daily; a serverless one has a scheduler call it. It is safe to run
 // at any time and as often as you like.
 func (a *App) Purge(ctx context.Context) error {
@@ -151,6 +160,13 @@ func (a *App) Purge(ctx context.Context) error {
 		errs = append(errs, err)
 	} else {
 		slog.Info("purged deleted accounts", "rows", n)
+	}
+	n, err = a.chats.PurgeIdle(ctx, time.Now().Add(-chats.Retention))
+	if err != nil {
+		slog.Error("purge idle chats failed", "err", err)
+		errs = append(errs, err)
+	} else {
+		slog.Info("purged idle chats", "rows", n)
 	}
 	if a.accounts != nil {
 		if _, err := a.accounts.PurgeResets(ctx); err != nil {

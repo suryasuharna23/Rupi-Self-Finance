@@ -143,7 +143,7 @@ export function Profile({ me, onChange, onLogout, onCommand }: Props) {
         </Row>
         <Row icon={ShieldCheck} tone="green" title="Privacy" hint="What Sunrise Cash keeps">
           <p>
-            Sunrise Cash keeps your transactions, name, {me.email ? "email, " : ""}time zone and budget. A message Sunrise Cash's rules do not
+            Sunrise Cash keeps your transactions, name, {me.email ? "email, " : ""}time zone, budget, and your chats in Record until 30 days after your last message in each. A message Sunrise Cash's rules do not
             understand may be sent to an AI service, without your name or email. Your password is stored as a hash nobody can read.
           </p>
         </Row>
