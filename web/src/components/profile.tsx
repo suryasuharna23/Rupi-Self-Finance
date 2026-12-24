@@ -175,14 +175,13 @@ function Days({ month }: { month: Month }) {
   const count = month.recorded.filter(Boolean).length
   return (
     <div className="chip-in stagger-4 grid gap-1.5 border-t pt-3">
-      <div className="flex flex-wrap justify-center gap-1" role="img" aria-label={`Recorded on ${count} of ${month.elapsed} days this month`}>
+      <div className="flex h-2 gap-[3px]" role="img" aria-label={`Recorded on ${count} of ${month.elapsed} days this month`}>
         {month.recorded.map((on, i) => (
           <span
             key={i}
             className={cn(
-              "size-2 rounded-full",
+              "h-full min-w-0 flex-1 rounded-full",
               on ? "bg-primary" : i < month.elapsed ? "bg-muted-foreground/25" : "bg-muted-foreground/10",
-              i === month.elapsed - 1 && "ring-2 ring-primary/30",
             )}
           />
         ))}

@@ -23,7 +23,6 @@ import {
   Wallet,
   X,
 } from "lucide-react"
-import { Cell, Pie, PieChart as Donut } from "recharts"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -236,11 +235,16 @@ function Overview({ categories, onRecord, onAdd }: Props) {
             <Empty data={shown} onRecord={onRecord} onAdd={onAdd} />
           ) : (
             <>
-              <Card className="rise rise-2">
-                <CardHeader>
-                  <CardTitle>{shown.span === "day" ? "Spending by hour" : "Spending by day"}</CardTitle>
+              <Card className="rise rise-2 gap-3">
+                <CardHeader className="flex flex-row items-baseline justify-between gap-2">
+                  <CardTitle>Spending pace</CardTitle>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {shown.span === "day"
+                      ? `${shown.transactions.filter((t) => t.type === "expense").length} expenses`
+                      : `≈ ${rupiah(Math.round(shown.expense / Math.max(daysSoFar(shown), 1)))} a day`}
+                  </span>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="px-2">
                   <PeriodChart data={shown} />
                 </CardContent>
               </Card>
@@ -669,20 +673,20 @@ function Highlights({ data }: { data: Report }) {
 
 // ---- categories ----
 
-// Five slices at most; the rest share one grey slice.
-const SLICES = ["var(--chart-1)", "var(--chart-2)", "var(--cat-3)", "var(--cat-4)", "var(--cat-5)"]
-const INCOME_SLICES = ["var(--good)", ...SLICES.slice(1)]
+// Fixed order, checked for colour blindness in both themes (RUPI-518): no two
+// neighbours are hard to tell apart. Past five, the rest share one grey.
+const SLICES = ["var(--cat-1)", "var(--cat-2)", "var(--cat-3)", "var(--cat-4)", "var(--cat-5)"]
 const REST = "var(--cat-6)"
 
 function Categories({ data }: { data: Report }) {
   const [kind, setKind] = useState<"expense" | "income">("expense")
   const list = kind === "expense" ? data.expense_categories : data.income_categories
   const total = list.reduce((s, c) => s + c.amount, 0)
-  const palette = kind === "income" ? INCOME_SLICES : SLICES
-  const colour = (i: number) => (i < palette.length ? palette[i] : REST)
-  const slices = list.slice(0, palette.length).map((c, i) => ({ name: c.name, amount: c.amount, fill: colour(i) }))
-  const rest = list.slice(palette.length).reduce((s, c) => s + c.amount, 0)
-  if (rest > 0) slices.push({ name: "Other", amount: rest, fill: REST })
+  const colour = (i: number) => (i < SLICES.length ? SLICES[i] : REST)
+  const parts = list.slice(0, SLICES.length).map((c, i) => ({ name: c.name, amount: c.amount, fill: colour(i) }))
+  const rest = list.slice(SLICES.length).reduce((s, c) => s + c.amount, 0)
+  if (rest > 0) parts.push({ name: "Other", amount: rest, fill: REST })
+  const pct = (n: number) => Math.round((n / total) * 100)
 
   return (
     <Card className="rise rise-3">
@@ -703,62 +707,39 @@ function Categories({ data }: { data: Report }) {
         {list.length === 0 ? (
           <p className="py-4 text-center text-sm text-muted-foreground">Nothing here in this period.</p>
         ) : (
-          <div key={kind} className="fade-in grid items-center gap-5 sm:grid-cols-[11rem_1fr]">
+          <div key={kind} className="fade-in grid gap-4">
             <div
-              className="relative mx-auto size-44"
+              className="flex h-2.5 gap-0.5 overflow-hidden rounded-full"
               role="img"
               aria-label={`${kind === "income" ? "Income" : "Spending"} by category: ${list
                 .slice(0, 3)
-                .map((c) => `${categoryLabel(c.name)} ${Math.round((c.amount / total) * 100)}%`)
+                .map((c) => `${categoryLabel(c.name)} ${pct(c.amount)}%`)
                 .join(", ")}`}
             >
-              <Donut width={176} height={176}>
-                <Pie
-                  data={slices}
-                  dataKey="amount"
-                  nameKey="name"
-                  innerRadius={58}
-                  outerRadius={84}
-                  paddingAngle={slices.length > 1 ? 2 : 0}
-                  cornerRadius={6}
-                  stroke="none"
-                  startAngle={90}
-                  endAngle={-270}
-                  isAnimationActive={!reducedMotion()}
-                  animationDuration={800}
-                >
-                  {slices.map((x) => (
-                    <Cell key={x.name} fill={x.fill} />
-                  ))}
-                </Pie>
-              </Donut>
-              <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
-                <span className="text-[11px] text-muted-foreground">{kind === "income" ? "Received" : "Spent"}</span>
-                <span className="text-sm font-bold tabular-nums">{rupiah(total)}</span>
-              </div>
+              {parts.map((x) => (
+                <span
+                  key={x.name}
+                  className="grow-x h-full first:rounded-l-full last:rounded-r-full"
+                  style={{ flexGrow: x.amount, flexBasis: 0, minWidth: 3, background: x.fill }}
+                  title={`${x.name === "Other" ? "Other" : categoryLabel(x.name)} ${pct(x.amount)}%`}
+                />
+              ))}
             </div>
-            <ul className="grid gap-3">
+            <ul className="grid">
               {list.map((c, i) => (
-                <li key={c.name} className={cn("receipt-row flex items-center gap-3", i < 6 && `stagger-${i + 1}`)}>
-                  <CategoryIcon category={c.name} income={kind === "income"} />
-                  <div className="grid min-w-0 flex-1 gap-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
-                        <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: colour(i) }} />
-                        <span className="truncate">{categoryLabel(c.name)}</span>
-                      </span>
-                      <span className="text-sm font-semibold whitespace-nowrap tabular-nums">{rupiah(c.amount)}</span>
-                    </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                      <div
-                        className="grow-x h-full rounded-full"
-                        style={{ width: `${Math.max((c.amount / total) * 100, 2)}%`, background: colour(i) }}
-                      />
-                    </div>
-                    <span className="text-xs text-muted-foreground">
-                      {Math.round((c.amount / total) * 100)}% · {c.count} transaction{c.count === 1 ? "" : "s"}
-                    </span>
-                  </div>
+                <li
+                  key={c.name}
+                  className={cn(
+                    "receipt-row flex items-center gap-3 border-b py-2.5 text-sm last:border-b-0",
+                    i < 6 && `stagger-${i + 1}`,
+                  )}
+                >
+                  <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: colour(i) }} />
+                  <span className="min-w-0 flex-1 truncate font-medium">{categoryLabel(c.name)}</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {c.count}× · {pct(c.amount)}%
+                  </span>
+                  <span className="w-28 text-right font-semibold whitespace-nowrap tabular-nums">{rupiah(c.amount)}</span>
                 </li>
               ))}
             </ul>
@@ -767,10 +748,6 @@ function Categories({ data }: { data: Report }) {
       </CardContent>
     </Card>
   )
-}
-
-function reducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
 }
 
 // ---- transactions ----
