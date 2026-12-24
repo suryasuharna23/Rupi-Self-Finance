@@ -5,8 +5,8 @@
 //
 // The two placeholders are replaced by the build (see vite.config.ts). A new
 // build changes this file, so the browser installs it and drops the old cache.
-const CACHE = "rupi-3d0d338d0652"
-const SHELL = ["/","/apple-touch-icon.png","/assets/chart-JFJnAYVn.js","/assets/dashboard-1gOG-Ywe.js","/assets/geist-latin-wght-normal-BgDaEnEv.woff2","/assets/index-CCjVWi3N.css","/assets/index-HBi31SNw.js","/assets/insights-C66DgLJ8.js","/icon-192.png","/icon-512.png","/icon-maskable-512.png","/icon.svg","/manifest.webmanifest","/theme.js"]
+const CACHE = "rupi-5d147b1c4b7c"
+const SHELL = ["/","/apple-touch-icon.png","/assets/chart-CwXr6rSu.js","/assets/dashboard-DAdPqX0j.js","/assets/geist-latin-wght-normal-BgDaEnEv.woff2","/assets/index-XcDqD1Ge.css","/assets/index-yAuC920R.js","/assets/insights-CRmBCHZd.js","/icon-192.png","/icon-512.png","/icon-maskable-512.png","/icon.svg","/manifest.webmanifest","/theme.js"]
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()))
