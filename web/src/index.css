@@ -143,7 +143,7 @@
 .avatar-4 { background: linear-gradient(135deg, #d6457a, #9a2453); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .rise { animation: rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .rise { animation: rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
   .rise-1 { animation-delay: 40ms; }
   .rise-2 { animation-delay: 80ms; }
   .rise-3 { animation-delay: 120ms; }
@@ -158,15 +158,15 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .rise-5 { animation-delay: 200ms; }
-  .fade-in { animation: fade-in 240ms ease-out both; }
-  .pop-in { animation: pop-in 280ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
-  .sheet-in { animation: sheet-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  .backdrop-in { animation: fade-in 200ms ease-out both; }
+  .fade-in { animation: fade-in 240ms ease-out backwards; }
+  .pop-in { animation: pop-in 280ms cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards; }
+  .sheet-in { animation: sheet-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .backdrop-in { animation: fade-in 200ms ease-out backwards; }
   .grow-x { transform-origin: left; animation: grow-x 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   .row-new > * { animation: row-new 1600ms ease-out both; }
   .row-saved > * { animation: row-saved 1100ms ease-out both; }
   .row-out { animation: row-out 260ms ease-in both; }
-  .toast-in { animation: toast-in 300ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+  .toast-in { animation: toast-in 300ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; }
   .float-slow { animation: float 9s ease-in-out infinite; }
   .press { transition: transform 120ms ease; }
   .press:active { transform: scale(0.96); }
@@ -313,12 +313,12 @@
 /* Still frames for reduced motion: the dots stay visible, just not bouncing. */
 .typing-dot { opacity: 0.6; }
 @media (prefers-reduced-motion: no-preference) {
-  .msg-in-me { transform-origin: bottom right; animation: msg-in-me 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
-  .msg-in-bot { transform-origin: bottom left; animation: msg-in-bot 460ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
-  .avatar-in { animation: pop-in 360ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
-  .chip-in { animation: chip-in 380ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
-  .receipt-row { animation: receipt-row 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  .check-pop { animation: check-pop 560ms cubic-bezier(0.2, 0.9, 0.3, 1.6) 140ms both; }
+  .msg-in-me { transform-origin: bottom right; animation: msg-in-me 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; }
+  .msg-in-bot { transform-origin: bottom left; animation: msg-in-bot 460ms cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; }
+  .avatar-in { animation: pop-in 360ms cubic-bezier(0.2, 0.9, 0.3, 1.4) backwards; }
+  .chip-in { animation: chip-in 380ms cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards; }
+  .receipt-row { animation: receipt-row 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .check-pop { animation: check-pop 560ms cubic-bezier(0.2, 0.9, 0.3, 1.6) 140ms backwards; }
   .stagger-1 { animation-delay: 60ms; }
   .stagger-2 { animation-delay: 120ms; }
   .stagger-3 { animation-delay: 180ms; }
@@ -377,4 +377,39 @@
   background:
     radial-gradient(120% 70% at 50% 0%, rgba(124, 45, 18, 0.5) 0%, transparent 70%),
     var(--card);
+}
+
+/* ---- Home (RUPI-515): a sun rises in the hero, its rays turn slowly. ---- */
+.hero-sun {
+  background: radial-gradient(circle, rgb(254 240 138 / 55%) 0%, rgb(251 191 36 / 35%) 35%, rgb(249 115 22 / 0%) 70%);
+}
+.hero-rays {
+  background: repeating-conic-gradient(from 0deg, rgb(255 255 255 / 9%) 0deg 5deg, transparent 5deg 15deg);
+  mask-image: radial-gradient(circle, black 20%, transparent 68%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-sun { animation: sun-up 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms backwards, sun-breathe 6s ease-in-out 1400ms infinite; }
+  .hero-rays { animation: fade-in 1400ms ease-out 400ms backwards, rays-turn 60s linear infinite; }
+  .group:hover .icon-wiggle { animation: wiggle 500ms ease-in-out; }
+  .bulb-glow { animation: bulb-glow 3.2s ease-in-out infinite; }
+}
+@keyframes sun-up {
+  from { opacity: 0; transform: translateY(60px) scale(0.7); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sun-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+@keyframes rays-turn {
+  to { rotate: 360deg; }
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-12deg) scale(1.1); }
+  60% { transform: rotate(8deg) scale(1.05); }
+}
+@keyframes bulb-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 transparent); }
+  50% { filter: drop-shadow(0 0 6px rgb(249 115 22 / 70%)); }
 }

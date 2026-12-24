@@ -23,3 +23,15 @@ were broken:
 - Table: the amount column is 160px, enough for `100.000.000`.
 - Overview chart: the average is a caption above the chart ("Average Rp40.120 a day"); the
   dashed line stays. The bars grow in, except with reduced motion.
+
+## Home motion, and no emoji
+
+- The hero: a sun rises in the corner behind the numbers and its faint rays turn slowly;
+  the greeting, name, total and the two tiles come in one after another.
+- The quick actions and the "Try typing" chips pop in in turn; an action's icon wiggles on
+  hover. The budget and top-category bars grow; Today and Daily average count up like the
+  total; the Latest rows slide in one by one; the tip's bulb glows.
+- The wave emoji after the name is gone. The app shows no other emoji.
+- Entrance animations no longer hold their last frame (`backwards`, not `both`). Holding it
+  kept `transform` fixed, so the hover lift and the press shrink on the same element did
+  nothing; this also affected the + button and the chat chips.
