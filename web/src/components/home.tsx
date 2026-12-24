@@ -269,7 +269,7 @@ function QuickAction({
       type="button"
       onClick={onClick}
       className={cn(
-        "group press lift chip-in flex rounded-2xl border bg-card text-left shadow-xs",
+        "group press lift chip-in glass flex rounded-2xl text-left",
         `stagger-${order + 1}`,
         stacked ? "flex-col items-start gap-2.5 p-3" : "items-center gap-3 p-3.5",
       )}
@@ -296,7 +296,7 @@ function BudgetPrompt({ onOpenDashboard }: { onOpenDashboard: () => void }) {
     <button
       type="button"
       onClick={onOpenDashboard}
-      className="rise rise-2 flex items-center gap-3 rounded-2xl border border-dashed bg-card p-3.5 text-left transition-colors hover:bg-accent"
+      className="rise rise-2 flex items-center gap-3 glass rounded-2xl border-dashed p-3.5 text-left transition-colors hover:bg-accent"
     >
       <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
         <PiggyBank className="size-5" />
@@ -322,7 +322,7 @@ function BudgetGlance({ data, timezone, onOpenDashboard }: { data: View; timezon
     <button
       type="button"
       onClick={onOpenDashboard}
-      className="rise rise-2 grid gap-2.5 rounded-2xl border bg-card p-4 text-left shadow-xs transition-colors hover:bg-accent/50"
+      className="rise rise-2 grid gap-2.5 glass rounded-2xl p-4 text-left transition-colors hover:bg-accent/50"
     >
       <span className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-sm font-medium">
