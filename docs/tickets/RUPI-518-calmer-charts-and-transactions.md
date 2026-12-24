@@ -11,12 +11,15 @@ two native selects and a switch before the first transaction.
 
 ### Overview
 
-- **Spending pace** replaces the bar chart: the running total of the period
-  as one 2px line with a soft fill, no grid, three date ticks, and a dashed
-  line for the budget when there is one (the monthly budget shared out for a
-  week or a day). The line stops at now, where a dot softly pulses. Hovering or
-  pressing shows the total so far and what was spent in that hour or day.
-  The average a day sits beside the title.
+- **Spending pace** stays a bar chart, made quieter: one slim bar per day
+  (per hour for a day) with 4px rounded ends, no grid and no y axis. Today's
+  bar is full orange, earlier days lighter, and days with nothing spent are
+  short grey stubs, so the rhythm of the month still shows. Only the highest
+  bar carries its amount. A dashed line marks the budget for one day (the
+  monthly budget over the days of the month), or the average a day when there
+  is no budget, named in a caption above the chart. Hovering a bar dims the
+  rest and shows its day and amount. (A running-total line was tried first and
+  dropped: bars read more directly.)
 - **By category**: the donut is gone. A thin bar split by category (2px gaps)
   sits above a plain list: colour dot, name, count and share, amount.
 - **Category colours** are a fixed order: orange, violet, amber, teal, rose,

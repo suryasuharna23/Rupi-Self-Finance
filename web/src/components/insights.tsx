@@ -239,9 +239,7 @@ function Overview({ categories, onRecord, onAdd }: Props) {
                 <CardHeader className="flex flex-row items-baseline justify-between gap-2">
                   <CardTitle>Spending pace</CardTitle>
                   <span className="text-xs text-muted-foreground tabular-nums">
-                    {shown.span === "day"
-                      ? `${shown.transactions.filter((t) => t.type === "expense").length} expenses`
-                      : `≈ ${rupiah(Math.round(shown.expense / Math.max(daysSoFar(shown), 1)))} a day`}
+                    {shown.span === "day" ? "Per hour" : "Per day"}
                   </span>
                 </CardHeader>
                 <CardContent className="px-2">
