@@ -7,9 +7,10 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { CategoryIcon } from "@/components/category-icon"
 import { Money } from "@/components/count-up"
 import { Segmented } from "@/components/segmented"
+import { TxForm } from "@/components/tx-form"
 import { deleteTransaction, editTransaction, listTransactions, type Tx, type TxFilter } from "@/lib/api"
 import { notifyChanged, useOnChange } from "@/lib/changes"
-import { addDays, addMonths, categoryLabel, grouped, localDay, localTime, todayIn } from "@/lib/format"
+import { addDays, addMonths, categoryLabel, grouped, localDay, localTime, longDay, rupiah, todayIn } from "@/lib/format"
 import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 
@@ -47,8 +48,10 @@ type Props = {
   onAdd: () => void
 }
 
-// Every transaction as a table. Each cell is a field: change it and it saves
-// when you leave it. New rows come from the form (the + button).
+// Every transaction. On a wide screen it is a table where each cell is a
+// field: change it and it saves when you leave it. A phone is too narrow for
+// that, so there it is a list of cards; tapping one opens the form (RUPI-516).
+// New rows come from the form (the + button).
 export function TxTable({ timezone, categories, onAdd }: Props) {
   const today = todayIn(timezone).date
   const [period, setPeriod] = useState<Period>("all")
@@ -62,6 +65,7 @@ export function TxTable({ timezone, categories, onAdd }: Props) {
   const [more, setMore] = useState(false)
   const [error, setError] = useState("")
   const [flash, setFlash] = useState<Record<string, "new" | "saved" | "out">>({})
+  const [editing, setEditing] = useState<Tx | null>(null)
   const token = useRef(0)
   const known = useRef<Set<string>>(new Set())
   const sentinel = useRef<HTMLDivElement>(null)
@@ -189,15 +193,15 @@ export function TxTable({ timezone, categories, onAdd }: Props) {
 
   return (
     <div className="grid gap-3">
-      <div className="rise grid grid-cols-[0.55fr_1fr_1fr] gap-2">
-        <Stat label="Rows">
-          <span className="tabular-nums">{grouped(totals.count)}</span>
-        </Stat>
-        <Stat label="Spent">
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+        <Stat label="Spent" className="chip-in stagger-1">
           <Money value={totals.expense} />
         </Stat>
-        <Stat label="Received" good>
+        <Stat label="Received" good className="chip-in stagger-2">
           <Money value={totals.income} />
+        </Stat>
+        <Stat label="Balance" className="chip-in stagger-3">
+          <Money value={totals.income - totals.expense} sign />
         </Stat>
       </div>
 
@@ -302,7 +306,8 @@ export function TxTable({ timezone, categories, onAdd }: Props) {
           </CardContent>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <Cards rows={rows} flash={flash} timezone={timezone} today={today} onOpen={setEditing} />
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[680px] border-collapse text-sm">
                 <thead>
                   <tr className="border-b bg-muted text-left text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
@@ -357,16 +362,95 @@ export function TxTable({ timezone, categories, onAdd }: Props) {
           </>
         )}
       </Card>
-      <p className="text-center text-xs text-muted-foreground">Tap a cell to change it. It saves when you leave the cell.</p>
+      <p className="text-center text-xs text-muted-foreground">
+        <span className="sm:hidden">Tap a transaction to change or delete it.</span>
+        <span className="hidden sm:inline">Tap a cell to change it. It saves when you leave the cell.</span>
+      </p>
+      {editing && (
+        <TxForm tx={editing} timezone={timezone} categories={categories} onClose={() => setEditing(null)} />
+      )}
     </div>
   )
 }
 
-function Stat({ label, good, children }: { label: string; good?: boolean; children: React.ReactNode }) {
+// The phone view: the rows grouped by day, each one a card to tap.
+function Cards({
+  rows,
+  flash,
+  timezone,
+  today,
+  onOpen,
+}: {
+  rows: Tx[]
+  flash: Record<string, "new" | "saved" | "out">
+  timezone: string
+  today: string
+  onOpen: (t: Tx) => void
+}) {
+  const groups: { day: string; items: Tx[]; spent: number }[] = []
+  for (const t of rows) {
+    const day = localDay(t.occurred_at, timezone)
+    let g = groups[groups.length - 1]
+    if (!g || g.day !== day) groups.push((g = { day, items: [], spent: 0 }))
+    g.items.push(t)
+    if (t.type === "expense") g.spent += t.amount
+  }
+  let n = 0
   return (
-    <div className={cn("lift grid gap-0.5 rounded-2xl p-3 ring-1 ring-border", good ? "glow-good" : "glow-card")}>
+    <div className="grid gap-4 p-3 sm:hidden">
+      {groups.map((g) => (
+        <section key={g.day} className="grid gap-1" aria-label={longDay(g.day)}>
+          <h3 className="flex items-baseline justify-between px-1 text-xs font-medium text-muted-foreground">
+            <span>{g.day === today ? "Today" : g.day === addDays(today, -1) ? "Yesterday" : longDay(g.day)}</span>
+            {g.spent > 0 && <span className="tabular-nums">−{rupiah(g.spent)}</span>}
+          </h3>
+          <ul className="grid gap-1">
+            {g.items.map((t) => {
+              const income = t.type === "income"
+              const i = n++
+              const how = flash[t.id]
+              return (
+                <li
+                  key={t.id}
+                  className={cn(
+                    i < 6 && `receipt-row stagger-${i + 1}`,
+                    how === "new" && "row-new",
+                    how === "saved" && "row-saved",
+                    how === "out" && "row-out",
+                  )}
+                >
+                  <button
+                    type="button"
+                    onClick={() => onOpen(t)}
+                    className="press flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-accent"
+                  >
+                    <CategoryIcon category={t.category} income={income} />
+                    <span className="grid min-w-0 flex-1">
+                      <span className="truncate text-sm font-medium">{t.description || categoryLabel(t.category)}</span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {categoryLabel(t.category)} · {localTime(t.occurred_at, timezone)}
+                      </span>
+                    </span>
+                    <span className={cn("text-sm font-semibold whitespace-nowrap tabular-nums", income && "text-good")}>
+                      {income ? "+" : "−"}
+                      {rupiah(t.amount)}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+function Stat({ label, good, className, children }: { label: string; good?: boolean; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={cn("lift grid min-w-0 gap-0.5 rounded-2xl px-2.5 py-3 ring-1 ring-border sm:px-3", good ? "glow-good" : "glow-card", className)}>
       <span className="text-[11px] text-muted-foreground">{label}</span>
-      <span className={cn("truncate text-sm font-semibold", good && "text-good")}>{children}</span>
+      <span className={cn("truncate text-[13px] font-semibold tracking-tight tabular-nums sm:text-sm", good && "text-good")}>{children}</span>
     </div>
   )
 }

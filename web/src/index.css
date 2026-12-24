@@ -73,6 +73,11 @@
     /* Spending in charts: the sunrise orange; income stays --good. */
     --chart-1: #ea580c;
     --chart-2: #f59e0b;
+    /* Category slices (RUPI-516): warm first, then two cool ones to tell apart. */
+    --cat-3: #e11d48;
+    --cat-4: #9333ea;
+    --cat-5: #0d9488;
+    --cat-6: #a3a3a3;
     --good: #006c10;
     --radius: 0.75rem;
 }
@@ -103,6 +108,10 @@
     --ring: #fb923c;
     --chart-1: #fb923c;
     --chart-2: #fcd34d;
+    --cat-3: #fb7185;
+    --cat-4: #c084fc;
+    --cat-5: #2dd4bf;
+    --cat-6: #737373;
     --good: #53c556;
 }
 
