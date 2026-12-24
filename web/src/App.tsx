@@ -8,7 +8,7 @@ import { Profile } from "@/components/profile"
 import { Login } from "@/components/login"
 import { Toaster } from "@/components/toaster"
 import { BirdLoader, BirdScreen } from "@/components/bird-loader"
-import { Wordmark } from "@/components/wordmark"
+import { longDay, todayIn } from "@/lib/format"
 import { TxForm } from "@/components/tx-form"
 import { useTheme } from "@/lib/theme"
 import {
@@ -107,25 +107,36 @@ export default function App() {
   const loading = <BirdLoader label="Loading" className="py-16" />
 
   return (
-    <Tabs value={tab} onValueChange={setTab} className="relative mx-auto h-dvh max-w-2xl gap-0">
-      <header className="flex items-center gap-2.5 border-b bg-background/80 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
-        <img src="/icon.svg" alt="" className="size-8 rounded-lg" />
-        <h1 className="min-w-0 flex-1 truncate">
-          {tab === "home" ? (
-            <Wordmark className="text-lg" />
-          ) : (
-            <span key={tab} className="fade-in text-lg font-semibold tracking-tight">
-              {TITLES[tab]}
-            </span>
-          )}
-        </h1>
+    <Tabs value={tab} onValueChange={setTab} className="app-sky relative mx-auto h-dvh max-w-2xl gap-0">
+      {/* The header sits on the same sky as the screens (RUPI-520): no strip of
+          its own, just a fading sunrise hairline under it. */}
+      <header className="app-header relative flex items-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
+        <span className="logo-tile glass grid size-10 shrink-0 place-items-center rounded-2xl">
+          <img src="/icon.svg" alt="" className="size-7 rounded-lg" />
+        </span>
+        <div className="grid min-w-0 flex-1">
+          <span className="truncate text-[11px] font-medium tracking-wide text-muted-foreground">{headerDate(me.timezone)}</span>
+          <h1 className="truncate leading-tight">
+            {tab === "home" ? (
+              <span key="home" className="fade-in text-lg font-semibold tracking-tight">
+                <span className="sunrise-text">Sunrise</span> Cash
+              </span>
+            ) : (
+              <span key={tab} className="fade-in text-lg font-semibold tracking-tight">
+                {TITLES[tab]}
+              </span>
+            )}
+          </h1>
+        </div>
         <button
           type="button"
           onClick={() => setTab("profile")}
           aria-label="Open profile"
-          className="rounded-full ring-offset-2 ring-offset-background transition-shadow hover:ring-2 hover:ring-primary/40"
+          className="press avatar-ring rounded-full p-[2px] shadow-md shadow-orange-600/20"
         >
-          <Avatar name={me.name} className="size-9 text-sm" />
+          <span className="block rounded-full bg-background p-[2px]">
+            <Avatar name={me.name} className="size-8 text-sm" />
+          </span>
         </button>
         <ThemeToggle />
       </header>
@@ -134,7 +145,7 @@ export default function App() {
           <WifiOff className="size-4" /> No connection. Showing the last data.
         </p>
       )}
-      <TabsContent value="home" className="app-sky min-h-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+      <TabsContent value="home" className="min-h-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         <Home
           me={me}
           ledger={!!cfg?.ledger}
@@ -146,7 +157,7 @@ export default function App() {
       <TabsContent value="chat" forceMount className="flex min-h-0 flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom))] data-[state=inactive]:hidden">
         <Chat name={me.name} command={command} />
       </TabsContent>
-      <TabsContent value="dash" className="app-sky min-h-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+      <TabsContent value="dash" className="min-h-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         <Suspense fallback={loading}>
           {cfg?.ledger ? (
             <Insights timezone={me.timezone} categories={cfg.categories} onRecord={() => toChat("", false)} onAdd={() => setAdding(true)} />
@@ -155,7 +166,7 @@ export default function App() {
           )}
         </Suspense>
       </TabsContent>
-      <TabsContent value="profile" className="app-sky min-h-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+      <TabsContent value="profile" className="min-h-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         <Profile
           me={me}
           onChange={(next) => setScreen({ kind: "app", me: next })}
@@ -209,6 +220,11 @@ const NAV = [
   { value: "profile", label: "Profile", icon: UserRound },
 ] as const
 
+// "Friday, 25 December", in the person's own time zone.
+function headerDate(timezone: string): string {
+  return longDay(todayIn(timezone).date).replace(/,? \d{4}$/, "")
+}
+
 const TITLES: Record<string, string> = { home: "Sunrise Cash", chat: "Record", dash: "Insights", profile: "Profile" }
 
 // Flips between light and dark. Profile → Appearance can hand it back to the phone.
@@ -221,9 +237,13 @@ function ThemeToggle() {
       onClick={() => setTheme(dark ? "light" : "dark")}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       title={dark ? "Light mode" : "Dark mode"}
-      className="grid size-9 place-items-center rounded-full border bg-card text-foreground transition-colors hover:bg-accent"
+      className="press glass grid size-10 place-items-center rounded-full text-foreground transition-colors hover:text-primary"
     >
-      {dark ? <Sun className="size-4.5" aria-hidden /> : <Moon className="size-4.5" aria-hidden />}
+      {dark ? (
+        <Sun key="sun" className="theme-spin size-4.5 text-amber-300" aria-hidden />
+      ) : (
+        <Moon key="moon" className="theme-spin size-4.5" aria-hidden />
+      )}
     </button>
   )
 }

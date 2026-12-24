@@ -50,10 +50,19 @@ the same set.
   solid orbs: a thin gradient tint of the colour, a hairline border in it, a
   light top edge, and the icon drawn in the deeper shade (lighter in dark
   mode), so a long list reads calmly while each category is easy to spot.
+- **The header** sits on the same sky as the screens: the sky moved from each
+  screen to the whole app, the chat's own glow now lays over it, and the hard
+  border under the header became a sunrise hairline that fades at both ends.
+  The logo sits on a small glass tile with an orange glow (it pops in once);
+  today's date in the person's time zone is a small line above the title; on
+  Home, "Sunrise" in the wordmark is drawn in the sunrise gradient. The avatar
+  wears the same sunrise ring as Profile, and the theme button is glass, its
+  icon spinning in when the theme changes (the sun is amber in dark mode).
 - Motion stays behind `prefers-reduced-motion: no-preference`.
 
 ## Checked
 
 - `npx tsc -b`, `npm run build`, `go test ./internal/web/`.
 - Screenshots of the bar on all four tabs, the quick actions at rest and on
-  hover, and Home, Insights and Profile in full, in light and dark.
+  hover, Home, Insights and Profile in full, and the header on every tab, in
+  light and dark.
