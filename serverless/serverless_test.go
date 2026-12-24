@@ -6,7 +6,10 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -46,6 +49,8 @@ func TestTheRewriteIsUndoneBeforeTheAppSeesTheRequest(t *testing.T) {
 		{"/api/index?__p=config", "/api/config", ""},
 		{"/api/index?__p=chat&x=1", "/api/chat", "x=1"},
 		{"/api/index?__p=/me/", "/api/me", ""},
+		{"/api/index?__p=password-reset/confirm", "/api/password-reset/confirm", ""},
+		{"/api/index?__p=export.csv&from=2026-12-01", "/api/export.csv", "from=2026-12-01"},
 		{"/api/me", "/api/me", ""}, // not rewritten (a local run, a test)
 	}
 	for _, tt := range tests {
@@ -65,7 +70,8 @@ func TestOnlyPathsTheRewriteCanProduceReachTheApp(t *testing.T) {
 	h := &Handler{open: func(context.Context) (*backend, error) { return fakeBackend(&got, &purged, nil, ""), nil }}
 	for _, target := range []string{
 		"/api/index?__p=../x", "/api/index?__p=%2e%2e%2fadmin", "/api/index?__p=", "/api/index?__p=a%00b",
-		"/api/index?__p=Config", "/api/index",
+		"/api/index?__p=Config", "/api/index", "/api/index?__p=a/../b", "/api/index?__p=a//b", "/api/index?__p=-x",
+		"/api/index?__p=a%2fb%2f..%2fc", "/api/index?__p=a/./../b",
 	} {
 		got = seen{}
 		if w := serve(h, "GET", target); w.Code != 404 || got.path != "" {
@@ -195,5 +201,38 @@ func TestTheVercelEntryPointImportsNothingInternal(t *testing.T) {
 	}
 	if strings.Contains(string(src), "/internal/") {
 		t.Error("api/index.go imports an internal package; Vercel's build rejects that (\"use of internal package not allowed\")")
+	}
+}
+
+// Every route of the web app must survive the rewrite. A route the pattern
+// refuses works locally and answers 404 on Vercel (RUPI-513).
+func TestEveryWebRouteGetsThroughTheRewrite(t *testing.T) {
+	files, err := filepath.Glob("../internal/web/*.go")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no web sources: %v", err)
+	}
+	route := regexp.MustCompile(`"(?:GET|POST|PUT|PATCH|DELETE) /api/([^"]+)"`)
+	id := regexp.MustCompile(`\{[a-z]+\}`)
+	seenRoutes := 0
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range route.FindAllStringSubmatch(string(src), -1) {
+			seenRoutes++
+			p := id.ReplaceAllString(m[1], "0b9e3c1a-5d2f-4e6b-9a7c-1f2e3d4c5b6a")
+			r := httptest.NewRequest("GET", "/api/index?__p="+url.QueryEscape(p), nil)
+			got, ok := restorePath(r)
+			if !ok || got.URL.Path != "/api/"+p {
+				t.Errorf("route /api/%s does not get through the rewrite (ok=%v, path %q)", m[1], ok, got.URL.Path)
+			}
+		}
+	}
+	if seenRoutes < 10 {
+		t.Fatalf("found only %d routes: the pattern no longer matches the sources", seenRoutes)
 	}
 }
