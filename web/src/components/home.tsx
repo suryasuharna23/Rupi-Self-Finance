@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Mascot } from "@/components/mascot"
 import { CategoryIcon } from "@/components/category-icon"
 import { Money } from "@/components/count-up"
 import { useOnChange } from "@/lib/changes"
@@ -121,15 +122,15 @@ export function Home({ me, ledger, onRecord, onOpenDashboard, onAdd }: Props) {
       <Hero name={firstName} timezone={me.timezone} data={data} />
 
       {onAdd ? (
-        <div className="rise rise-1 grid grid-cols-3 gap-2.5">
-          <QuickAction icon={MessageCirclePlus} title="Record" hint="Chat it" onClick={() => onRecord()} primary stacked />
-          <QuickAction icon={PencilLine} title="Add" hint="By hand" onClick={onAdd} stacked />
-          <QuickAction icon={LayoutDashboard} title="Insights" hint="Table & charts" onClick={onOpenDashboard} stacked />
+        <div className="grid grid-cols-3 gap-2.5">
+          <QuickAction icon={MessageCirclePlus} title="Record" hint="Chat it" onClick={() => onRecord()} primary stacked order={1} />
+          <QuickAction icon={PencilLine} title="Add" hint="By hand" onClick={onAdd} stacked order={2} />
+          <QuickAction icon={LayoutDashboard} title="Insights" hint="Table & charts" onClick={onOpenDashboard} stacked order={3} />
         </div>
       ) : (
-        <div className="rise rise-1 grid grid-cols-2 gap-3">
-          <QuickAction icon={MessageCirclePlus} title="Record" hint="Just type it" onClick={() => onRecord()} primary />
-          <QuickAction icon={LayoutDashboard} title="Insights" hint="Day, week, month" onClick={onOpenDashboard} />
+        <div className="grid grid-cols-2 gap-3">
+          <QuickAction icon={MessageCirclePlus} title="Record" hint="Just type it" onClick={() => onRecord()} primary order={1} />
+          <QuickAction icon={LayoutDashboard} title="Insights" hint="Day, week, month" onClick={onOpenDashboard} order={2} />
         </div>
       )}
 
@@ -138,12 +139,15 @@ export function Home({ me, ledger, onRecord, onOpenDashboard, onAdd }: Props) {
           Try typing
         </h2>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-          {EXAMPLES.map((e) => (
+          {EXAMPLES.map((e, i) => (
             <button
               key={e}
               type="button"
               onClick={() => onRecord(e)}
-              className="shrink-0 rounded-full border bg-card px-3.5 py-2 text-sm whitespace-nowrap shadow-xs transition-colors hover:bg-accent active:scale-[0.98]"
+              className={cn(
+                "chip-in press shrink-0 rounded-full border bg-card px-3.5 py-2 text-sm whitespace-nowrap shadow-xs transition-colors hover:border-orange-300 hover:bg-orange-50 dark:hover:bg-orange-500/10",
+                `stagger-${Math.min(i + 3, 6)}`,
+              )}
             >
               “{e}”
             </button>
@@ -183,7 +187,7 @@ export function Home({ me, ledger, onRecord, onOpenDashboard, onAdd }: Props) {
 
       <Card size="sm" className="rise rise-4 border-dashed bg-transparent shadow-none">
         <CardContent className="flex gap-3">
-          <Lightbulb className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+          <Lightbulb className="bulb-glow mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
           <p className="text-sm leading-relaxed text-muted-foreground">
             <span className="font-medium text-foreground">Tip: </span>
             {tip}
@@ -199,13 +203,17 @@ function Hero({ name, timezone, data }: { name: string; timezone: string; data: 
   const change = data && data.prevExpense !== null ? percentChange(data.expense, data.prevExpense) : null
   return (
     <section className="hero shine rise relative overflow-hidden rounded-3xl p-5 text-white shadow-lg shadow-primary/20">
-      <div aria-hidden className="hero-orb float-slow pointer-events-none absolute -top-16 -right-12 size-48 rounded-full" />
-      <div aria-hidden className="hero-orb float-slow pointer-events-none absolute -bottom-20 -left-10 size-40 rounded-full opacity-60 [animation-delay:-4s]" />
+      <div aria-hidden className="hero-rays pointer-events-none absolute -top-24 -right-24 size-80 rounded-full" />
+      <div aria-hidden className="hero-sun pointer-events-none absolute -top-6 -right-4 size-36 rounded-full" />
+      <div aria-hidden className="hero-orb float-slow pointer-events-none absolute -bottom-20 -left-12 size-44 rounded-full opacity-70" />
+      <Mascot className="absolute top-3 right-2 w-28" />
       <div className="relative">
-        <p className="text-sm text-white/80">{greeting(timezone)},</p>
-        <h2 className="truncate text-[1.6rem] font-semibold tracking-tight">{name} 👋</h2>
+        <div className="pr-28">
+          <p className="rise rise-1 text-sm text-white/80">{greeting(timezone)},</p>
+          <h2 className="rise rise-2 truncate text-[1.6rem] font-semibold tracking-tight">{name}</h2>
+        </div>
 
-        <p className="mt-6 text-xs font-medium tracking-wide text-white/75 uppercase">
+        <p className="rise rise-3 mt-6 text-xs font-medium tracking-wide text-white/75 uppercase">
           Spent in {data ? monthLabel(data.year, data.month) : "this month"}
         </p>
         {data ? (
@@ -221,13 +229,13 @@ function Hero({ name, timezone, data }: { name: string; timezone: string; data: 
         )}
 
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <div className="rounded-2xl bg-white/12 px-3 py-2.5 ring-1 ring-white/15">
+          <div className="rise rise-4 rounded-2xl bg-white/12 px-3 py-2.5 ring-1 ring-white/15 backdrop-blur-sm">
             <p className="flex items-center gap-1 text-xs text-white/75">
               <ArrowDownRight className="size-3.5" aria-hidden /> Received
             </p>
             <p className="mt-0.5 font-semibold tabular-nums">{data ? <Money value={data.income} /> : "…"}</p>
           </div>
-          <div className="rounded-2xl bg-white/12 px-3 py-2.5 ring-1 ring-white/15">
+          <div className="rise rise-5 rounded-2xl bg-white/12 px-3 py-2.5 ring-1 ring-white/15 backdrop-blur-sm">
             <p className="flex items-center gap-1 text-xs text-white/75">
               <ArrowUpRight className="size-3.5" aria-hidden /> Balance
             </p>
@@ -246,6 +254,7 @@ function QuickAction({
   onClick,
   primary,
   stacked,
+  order = 1,
 }: {
   icon: typeof MessageCirclePlus
   title: string
@@ -253,13 +262,15 @@ function QuickAction({
   onClick: () => void
   primary?: boolean
   stacked?: boolean // icon above the words, for three in a row
+  order?: number // which one pops in first
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       className={cn(
-        "group press lift flex rounded-2xl border bg-card text-left shadow-xs",
+        "group press lift chip-in flex rounded-2xl border bg-card text-left shadow-xs",
+        `stagger-${order + 1}`,
         stacked ? "flex-col items-start gap-2.5 p-3" : "items-center gap-3 p-3.5",
       )}
     >
@@ -270,7 +281,7 @@ function QuickAction({
           primary ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary",
         )}
       >
-        <Icon className="size-5" />
+        <Icon className="icon-wiggle size-5" />
       </span>
       <span className="grid min-w-0">
         <span className="font-semibold">{title}</span>
@@ -323,7 +334,7 @@ function BudgetGlance({ data, timezone, onOpenDashboard }: { data: View; timezon
       </span>
       <span className="block h-2.5 overflow-hidden rounded-full bg-muted">
         <span
-          className={cn("block h-full rounded-full", over ? "bg-destructive" : share > 0.85 ? "bg-amber-500" : "bg-good")}
+          className={cn("grow-x block h-full rounded-full", over ? "bg-destructive" : share > 0.85 ? "bg-amber-500" : "bg-good")}
           style={{ width: `${Math.max(share * 100, 2)}%` }}
         />
       </span>
@@ -349,13 +360,13 @@ function Stats({ data, timezone }: { data: View; timezone: string }) {
       <Card size="sm">
         <CardContent className="grid gap-0.5">
           <span className="text-xs text-muted-foreground">Today</span>
-          <span className="text-lg font-semibold tabular-nums">{rupiah(data.todayExpense)}</span>
+          <Money value={data.todayExpense} className="text-lg font-semibold tabular-nums" />
         </CardContent>
       </Card>
       <Card size="sm">
         <CardContent className="grid gap-0.5">
           <span className="text-xs text-muted-foreground">Daily average</span>
-          <span className="text-lg font-semibold tabular-nums">{rupiah(average)}</span>
+          <Money value={average} className="text-lg font-semibold tabular-nums" />
         </CardContent>
       </Card>
       {top && (
@@ -371,7 +382,7 @@ function Stats({ data, timezone }: { data: View; timezone: string }) {
                 <span className="text-sm font-semibold tabular-nums">{share}%</span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${share}% of spending`}>
-                <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(share, 2)}%` }} />
+                <div className="grow-x h-full rounded-full bg-primary" style={{ width: `${Math.max(share, 2)}%` }} />
               </div>
             </div>
           </CardContent>
@@ -393,10 +404,10 @@ function Recent({ data, onOpenDashboard }: { data: View; onOpenDashboard: () => 
       </CardHeader>
       <CardContent>
         <ul className="grid gap-1">
-          {items.map((t) => {
+          {items.map((t, i) => {
             const income = t.type === "income"
             return (
-              <li key={t.id} className="flex items-center gap-3 rounded-xl py-1.5">
+              <li key={t.id} className={cn("receipt-row flex items-center gap-3 rounded-xl py-1.5", `stagger-${Math.min(i + 2, 6)}`)}>
                 <CategoryIcon category={t.category} income={income} />
                 <span className="grid min-w-0 flex-1">
                   <span className="truncate text-sm font-medium">{t.description || categoryLabel(t.category)}</span>

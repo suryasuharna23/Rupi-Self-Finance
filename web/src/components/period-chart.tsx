@@ -57,6 +57,15 @@ export function PeriodChart({ data }: { data: Report }) {
   const hasToday = list.some((r) => r.current)
 
   return (
+    <div className="grid gap-2">
+    {average > 0 && (
+      // The average is said here, not written on its line: a low line puts the
+      // text on top of the dates (RUPI-515).
+      <p className="flex items-center gap-2 text-xs text-muted-foreground">
+        <span aria-hidden className="w-5 border-t-2 border-dashed border-muted-foreground/70" />
+        Average {rupiah(average)} a day
+      </p>
+    )}
     <ChartContainer
       config={config}
       className="aspect-auto h-56 w-full"
@@ -90,15 +99,20 @@ export function PeriodChart({ data }: { data: Report }) {
             y={average}
             stroke="var(--muted-foreground)"
             strokeDasharray="4 4"
-            label={{ value: `avg ${compact(average)}`, position: "insideTopRight", fontSize: 11, fill: "var(--muted-foreground)" }}
           />
         )}
-        <Bar dataKey="expense" radius={[4, 4, 0, 0]} maxBarSize={data.span === "week" ? 36 : 22} isAnimationActive={false}>
+        <Bar dataKey="expense" radius={[6, 6, 0, 0]} maxBarSize={data.span === "week" ? 36 : 22}
+          isAnimationActive={!reducedMotion()} animationDuration={700} animationEasing="ease-out">
           {list.map((r) => (
             <Cell key={r.key} fill="var(--color-expense)" fillOpacity={!hasToday || r.current ? 1 : 0.55} />
           ))}
         </Bar>
       </BarChart>
     </ChartContainer>
+    </div>
   )
+}
+
+function reducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
 }

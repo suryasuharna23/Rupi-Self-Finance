@@ -57,7 +57,8 @@
     --card-foreground: #191919;
     --popover: #ffffff;
     --popover-foreground: #191919;
-    --primary: #1b64be;
+    /* Sunrise orange (RUPI-515): 5.2:1 on white, so it also works as text. */
+    --primary: #c2410c;
     --primary-foreground: #ffffff;
     --secondary: #efefef;
     --secondary-foreground: #191919;
@@ -68,10 +69,15 @@
     --destructive: #b3261e;
     --border: rgb(11 11 11 / 10%);
     --input: rgb(11 11 11 / 16%);
-    --ring: #257de0;
-    /* One blue for money amounts, validated for light and dark (see docs/web-design.md). */
-    --chart-1: #257de0;
-    --chart-2: #1b64be;
+    --ring: #f97316;
+    /* Spending in charts: the sunrise orange; income stays --good. */
+    --chart-1: #ea580c;
+    --chart-2: #f59e0b;
+    /* Category slices (RUPI-516): warm first, then two cool ones to tell apart. */
+    --cat-3: #e11d48;
+    --cat-4: #9333ea;
+    --cat-5: #0d9488;
+    --cat-6: #a3a3a3;
     --good: #006c10;
     --radius: 0.75rem;
 }
@@ -88,7 +94,7 @@
     --card-foreground: #efefef;
     --popover: #191919;
     --popover-foreground: #efefef;
-    --primary: #338ced;
+    --primary: #fb923c;
     --primary-foreground: #0b0b0b;
     --secondary: #2a2a2a;
     --secondary-foreground: #efefef;
@@ -99,9 +105,13 @@
     --destructive: #f2b8b5;
     --border: rgb(255 255 255 / 10%);
     --input: rgb(255 255 255 / 16%);
-    --ring: #338ced;
-    --chart-1: #338ced;
-    --chart-2: #6aabf1;
+    --ring: #fb923c;
+    --chart-1: #fb923c;
+    --chart-2: #fcd34d;
+    --cat-3: #fb7185;
+    --cat-4: #c084fc;
+    --cat-5: #2dd4bf;
+    --cat-6: #737373;
     --good: #53c556;
 }
 
@@ -118,19 +128,20 @@
 }
 /* ---- Home and profile: the hero card and the avatars ---- */
 
+/* The sunrise: every stop is dark enough for white text (4.5:1 or better). */
 .hero {
   background:
-    radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / 18%) 0%, transparent 55%),
-    linear-gradient(140deg, #1f6fd1 0%, #1b64be 45%, #123f7a 100%);
+    radial-gradient(90% 70% at 100% 0%, rgb(253 186 116 / 38%) 0%, transparent 60%),
+    linear-gradient(145deg, #c2410c 0%, #b91c1c 55%, #9f1239 100%);
 }
 .hero-orb {
-  background: radial-gradient(circle, rgb(255 255 255 / 22%) 0%, transparent 70%);
+  background: radial-gradient(circle, rgb(254 215 170 / 30%) 0%, transparent 70%);
 }
 [data-theme="dark"] {
   .hero {
     background:
-      radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / 10%) 0%, transparent 55%),
-      linear-gradient(140deg, #1a5aa8 0%, #154a8b 45%, #0c2a52 100%);
+      radial-gradient(90% 70% at 100% 0%, rgb(251 146 60 / 22%) 0%, transparent 60%),
+      linear-gradient(145deg, #9a3412 0%, #7f1d1d 55%, #4c0519 100%);
   }
 }
 
@@ -141,7 +152,7 @@
 .avatar-4 { background: linear-gradient(135deg, #d6457a, #9a2453); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .rise { animation: rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .rise { animation: rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
   .rise-1 { animation-delay: 40ms; }
   .rise-2 { animation-delay: 80ms; }
   .rise-3 { animation-delay: 120ms; }
@@ -156,15 +167,15 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .rise-5 { animation-delay: 200ms; }
-  .fade-in { animation: fade-in 240ms ease-out both; }
-  .pop-in { animation: pop-in 280ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
-  .sheet-in { animation: sheet-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  .backdrop-in { animation: fade-in 200ms ease-out both; }
+  .fade-in { animation: fade-in 240ms ease-out backwards; }
+  .pop-in { animation: pop-in 280ms cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards; }
+  .sheet-in { animation: sheet-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .backdrop-in { animation: fade-in 200ms ease-out backwards; }
   .grow-x { transform-origin: left; animation: grow-x 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   .row-new > * { animation: row-new 1600ms ease-out both; }
   .row-saved > * { animation: row-saved 1100ms ease-out both; }
   .row-out { animation: row-out 260ms ease-in both; }
-  .toast-in { animation: toast-in 300ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+  .toast-in { animation: toast-in 300ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; }
   .float-slow { animation: float 9s ease-in-out infinite; }
   .press { transition: transform 120ms ease; }
   .press:active { transform: scale(0.96); }
@@ -311,12 +322,12 @@
 /* Still frames for reduced motion: the dots stay visible, just not bouncing. */
 .typing-dot { opacity: 0.6; }
 @media (prefers-reduced-motion: no-preference) {
-  .msg-in-me { transform-origin: bottom right; animation: msg-in-me 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
-  .msg-in-bot { transform-origin: bottom left; animation: msg-in-bot 460ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
-  .avatar-in { animation: pop-in 360ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
-  .chip-in { animation: chip-in 380ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
-  .receipt-row { animation: receipt-row 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  .check-pop { animation: check-pop 560ms cubic-bezier(0.2, 0.9, 0.3, 1.6) 140ms both; }
+  .msg-in-me { transform-origin: bottom right; animation: msg-in-me 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; }
+  .msg-in-bot { transform-origin: bottom left; animation: msg-in-bot 460ms cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; }
+  .avatar-in { animation: pop-in 360ms cubic-bezier(0.2, 0.9, 0.3, 1.4) backwards; }
+  .chip-in { animation: chip-in 380ms cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards; }
+  .receipt-row { animation: receipt-row 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .check-pop { animation: check-pop 560ms cubic-bezier(0.2, 0.9, 0.3, 1.6) 140ms backwards; }
   .stagger-1 { animation-delay: 60ms; }
   .stagger-2 { animation-delay: 120ms; }
   .stagger-3 { animation-delay: 180ms; }
@@ -363,4 +374,94 @@
 @keyframes float-gentle {
   0%, 100% { transform: translateY(0) rotate(0deg); }
   50% { transform: translateY(-6px) rotate(-2deg); }
+}
+
+/* ---- Profile (RUPI-515): the header shares the sign-in page's morning sky. ---- */
+.profile-sky {
+  background:
+    radial-gradient(120% 70% at 50% 0%, #ffedd5 0%, transparent 70%),
+    linear-gradient(180deg, #fff7ed 0%, var(--card) 80%);
+}
+[data-theme="dark"] .profile-sky {
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(124, 45, 18, 0.5) 0%, transparent 70%),
+    var(--card);
+}
+
+/* ---- Home (RUPI-515): a sun rises in the hero, its rays turn slowly. ---- */
+.hero-sun {
+  background: radial-gradient(circle, rgb(254 240 138 / 55%) 0%, rgb(251 191 36 / 35%) 35%, rgb(249 115 22 / 0%) 70%);
+}
+.hero-rays {
+  background: repeating-conic-gradient(from 0deg, rgb(255 255 255 / 9%) 0deg 5deg, transparent 5deg 15deg);
+  mask-image: radial-gradient(circle, black 20%, transparent 68%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-sun { animation: sun-up 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms backwards, sun-breathe 6s ease-in-out 1400ms infinite; }
+  .hero-rays { animation: fade-in 1400ms ease-out 400ms backwards, rays-turn 60s linear infinite; }
+  .group:hover .icon-wiggle { animation: wiggle 500ms ease-in-out; }
+  .bulb-glow { animation: bulb-glow 3.2s ease-in-out infinite; }
+}
+@keyframes sun-up {
+  from { opacity: 0; transform: translateY(60px) scale(0.7); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sun-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+@keyframes rays-turn {
+  to { rotate: 360deg; }
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-12deg) scale(1.1); }
+  60% { transform: rotate(8deg) scale(1.05); }
+}
+@keyframes bulb-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 transparent); }
+  50% { filter: drop-shadow(0 0 6px rgb(249 115 22 / 70%)); }
+}
+
+/* ---- The mascot (RUPI-515): the sunbird perched in the Home greeting. ---- */
+.mascot-bird, .mascot-body, .mascot-sun { transform-box: fill-box; transform-origin: 50% 100%; }
+.mascot-wing { transform-box: fill-box; transform-origin: 85% 35%; }
+.mascot-eye { transform-box: fill-box; transform-origin: 50% 50%; }
+.mascot-halo { transform-box: fill-box; transform-origin: 50% 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-sun { animation: mascot-sun-up 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms backwards; }
+  .mascot-bird { animation: mascot-hop-in 800ms cubic-bezier(0.3, 1.4, 0.4, 1) 450ms backwards; }
+  .mascot-body { animation: mascot-breathe 3.4s ease-in-out 1.3s infinite; }
+  .mascot-wing { animation: mascot-flap 4.5s ease-in-out 1.6s infinite; }
+  .mascot-eye { animation: mascot-blink 5.2s ease-in-out 2s infinite; }
+  .mascot-halo { animation: mascot-halo 4s ease-in-out infinite; }
+}
+@keyframes mascot-sun-up {
+  from { opacity: 0; transform: translateY(40%); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes mascot-hop-in {
+  0% { opacity: 0; transform: translateY(-60%) scale(0.8); }
+  55% { opacity: 1; transform: translateY(0) scale(1.06, 0.92); }
+  75% { transform: translateY(-8%) scale(0.98, 1.03); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes mascot-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.015, 1.035); }
+}
+@keyframes mascot-flap {
+  0%, 78%, 100% { transform: rotate(0deg); }
+  82% { transform: rotate(-26deg); }
+  86% { transform: rotate(2deg); }
+  90% { transform: rotate(-22deg); }
+  94% { transform: rotate(0deg); }
+}
+@keyframes mascot-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes mascot-halo {
+  0%, 100% { opacity: 0.18; transform: scale(1); }
+  50% { opacity: 0.28; transform: scale(1.06); }
 }

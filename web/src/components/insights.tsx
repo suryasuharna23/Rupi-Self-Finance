@@ -12,9 +12,9 @@ import {
   type LucideIcon,
   MessageCirclePlus,
   PencilLine,
+  List,
   PieChart,
   PiggyBank,
-  Table2,
   Search,
   Sparkles,
   Target,
@@ -23,6 +23,7 @@ import {
   Wallet,
   X,
 } from "lucide-react"
+import { Cell, Pie, PieChart as Donut } from "recharts"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -68,9 +69,10 @@ type Props = {
 
 type View = "overview" | "table"
 
-// Two views: every transaction as a table (shown first), and the overview of one period.
+// Two views: the overview of one period (shown first, RUPI-516), and every
+// transaction: cards on a phone, an editable table on a wider screen.
 export function Insights(props: Props) {
-  const [view, setView] = useState<View>("table")
+  const [view, setView] = useState<View>("overview")
   return (
     <div className="mx-auto grid max-w-2xl gap-4 px-4 pt-4 pb-20">
       <Segmented
@@ -79,18 +81,18 @@ export function Insights(props: Props) {
         onChange={setView}
         options={[
           {
-            value: "table",
-            label: (
-              <>
-                <Table2 className="size-4" aria-hidden /> Table
-              </>
-            ),
-          },
-          {
             value: "overview",
             label: (
               <>
                 <PieChart className="size-4" aria-hidden /> Overview
+              </>
+            ),
+          },
+          {
+            value: "table",
+            label: (
+              <>
+                <List className="size-4" aria-hidden /> Transactions
               </>
             ),
           },
@@ -170,20 +172,35 @@ function Overview({ categories, onRecord, onAdd }: Props) {
 
   return (
     <div className="grid gap-4">
-      <div className="grid gap-3">
-        <Segmented label="Period" value={span} onChange={choose} options={SPANS} />
+      <div className="rise grid gap-1 rounded-2xl bg-card p-1.5 shadow-sm ring-1 ring-border">
+        <Segmented label="Period" size="sm" value={span} onChange={choose} options={SPANS} />
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="size-10" aria-label={`Previous ${span}`} disabled={!shown} onClick={() => move(-1)}>
+          <Button variant="ghost" size="icon" className="press size-10 rounded-xl" aria-label={`Previous ${span}`} disabled={!shown} onClick={() => move(-1)}>
             <ChevronLeft />
           </Button>
-          <div className="grid min-w-0 flex-1 text-center">
-            <h2 className="truncate text-base font-semibold">{shown ? periodTitle(shown) : "…"}</h2>
-            {shown && <p className="text-xs text-muted-foreground">{periodSubtitle(shown)}</p>}
+          <div className="grid min-w-0 flex-1 justify-items-center text-center">
+            <h2 key={shown ? shown.start + span : "wait"} className="fade-in truncate text-base font-semibold">
+              {shown ? periodTitle(shown) : "…"}
+            </h2>
+            {shown && !isCurrent(shown) ? (
+              <button
+                type="button"
+                className="chip-in text-xs font-medium text-primary"
+                onClick={() => {
+                  setData(null)
+                  setAnchor(null)
+                }}
+              >
+                Back to {span === "day" ? "today" : `this ${span}`}
+              </button>
+            ) : (
+              shown && <p className="text-xs text-muted-foreground">{periodSubtitle(shown)}</p>
+            )}
           </div>
           <Button
             variant="ghost"
             size="icon"
-            className="size-10"
+            className="press size-10 rounded-xl"
             aria-label={`Next ${span}`}
             disabled={!shown || isCurrent(shown)}
             onClick={() => move(1)}
@@ -191,19 +208,6 @@ function Overview({ categories, onRecord, onAdd }: Props) {
             <ChevronRight />
           </Button>
         </div>
-        {shown && !isCurrent(shown) && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="justify-self-center rounded-full"
-            onClick={() => {
-              setData(null)
-              setAnchor(null)
-            }}
-          >
-            Back to {span === "day" ? "today" : `this ${span}`}
-          </Button>
-        )}
       </div>
 
       {error && !shown ? (
@@ -335,21 +339,23 @@ function Totals({ data }: { data: Report }) {
   return (
     <div className="rise grid grid-cols-2 gap-3">
       <div className="hero shine relative col-span-2 grid gap-1 overflow-hidden rounded-3xl p-5 text-white shadow-lg shadow-primary/20">
-        <span aria-hidden className="hero-orb float-slow pointer-events-none absolute -top-16 -right-12 size-48 rounded-full" />
+        <span aria-hidden className="hero-rays pointer-events-none absolute -top-28 -right-24 size-80 rounded-full" />
+        <span aria-hidden className="hero-sun pointer-events-none absolute -top-10 -right-8 size-36 rounded-full" />
+        <span aria-hidden className="hero-orb float-slow pointer-events-none absolute -bottom-20 -left-12 size-44 rounded-full opacity-60" />
         <span className="relative text-xs font-medium tracking-wide text-white/75 uppercase">Spent</span>
         <Money value={data.expense} className="relative text-4xl font-bold tracking-tight tabular-nums" />
         <span className="relative">
           <Change now={data.expense} before={data.prev_expense} name={name} lowerIsGood onHero />
         </span>
       </div>
-      <Card size="sm" className="lift glow-good">
+      <Card size="sm" className="lift glow-good chip-in stagger-2">
         <CardContent className="grid gap-1">
           <span className="text-xs text-muted-foreground">Received</span>
           <Money value={data.income} className="text-lg font-semibold tabular-nums" />
           <Change now={data.income} before={data.prev_income} name={name} />
         </CardContent>
       </Card>
-      <Card size="sm" className="lift glow-card">
+      <Card size="sm" className="lift glow-card chip-in stagger-3">
         <CardContent className="grid gap-1">
           <span className="text-xs text-muted-foreground">Balance</span>
           <Money value={net} sign className={cn("text-lg font-semibold tabular-nums", net > 0 && "text-good")} />
@@ -649,7 +655,7 @@ function Highlights({ data }: { data: Report }) {
         <ul className="grid gap-3">
           {list.map((h, i) => (
             <li key={i} className="rise flex gap-3 text-sm leading-relaxed text-muted-foreground" style={{ animationDelay: `${120 + i * 60}ms` }}>
-              <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+              <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary/15 to-chart-2/15 text-primary">
                 <h.icon className="size-4" />
               </span>
               <span className="pt-1">{h.text}</span>
@@ -663,11 +669,21 @@ function Highlights({ data }: { data: Report }) {
 
 // ---- categories ----
 
+// Five slices at most; the rest share one grey slice.
+const SLICES = ["var(--chart-1)", "var(--chart-2)", "var(--cat-3)", "var(--cat-4)", "var(--cat-5)"]
+const INCOME_SLICES = ["var(--good)", ...SLICES.slice(1)]
+const REST = "var(--cat-6)"
+
 function Categories({ data }: { data: Report }) {
   const [kind, setKind] = useState<"expense" | "income">("expense")
   const list = kind === "expense" ? data.expense_categories : data.income_categories
   const total = list.reduce((s, c) => s + c.amount, 0)
-  const max = Math.max(1, ...list.map((c) => c.amount))
+  const palette = kind === "income" ? INCOME_SLICES : SLICES
+  const colour = (i: number) => (i < palette.length ? palette[i] : REST)
+  const slices = list.slice(0, palette.length).map((c, i) => ({ name: c.name, amount: c.amount, fill: colour(i) }))
+  const rest = list.slice(palette.length).reduce((s, c) => s + c.amount, 0)
+  if (rest > 0) slices.push({ name: "Other", amount: rest, fill: REST })
+
   return (
     <Card className="rise rise-3">
       <CardHeader className="flex flex-row items-center justify-between gap-2">
@@ -687,32 +703,74 @@ function Categories({ data }: { data: Report }) {
         {list.length === 0 ? (
           <p className="py-4 text-center text-sm text-muted-foreground">Nothing here in this period.</p>
         ) : (
-          <ul className="grid gap-3.5">
-            {list.map((c) => (
-              <li key={c.name} className="flex items-center gap-3">
-                <CategoryIcon category={c.name} income={kind === "income"} />
-                <div className="grid min-w-0 flex-1 gap-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-sm font-medium">{categoryLabel(c.name)}</span>
-                    <span className="text-sm font-semibold whitespace-nowrap tabular-nums">{rupiah(c.amount)}</span>
+          <div key={kind} className="fade-in grid items-center gap-5 sm:grid-cols-[11rem_1fr]">
+            <div
+              className="relative mx-auto size-44"
+              role="img"
+              aria-label={`${kind === "income" ? "Income" : "Spending"} by category: ${list
+                .slice(0, 3)
+                .map((c) => `${categoryLabel(c.name)} ${Math.round((c.amount / total) * 100)}%`)
+                .join(", ")}`}
+            >
+              <Donut width={176} height={176}>
+                <Pie
+                  data={slices}
+                  dataKey="amount"
+                  nameKey="name"
+                  innerRadius={58}
+                  outerRadius={84}
+                  paddingAngle={slices.length > 1 ? 2 : 0}
+                  cornerRadius={6}
+                  stroke="none"
+                  startAngle={90}
+                  endAngle={-270}
+                  isAnimationActive={!reducedMotion()}
+                  animationDuration={800}
+                >
+                  {slices.map((x) => (
+                    <Cell key={x.name} fill={x.fill} />
+                  ))}
+                </Pie>
+              </Donut>
+              <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
+                <span className="text-[11px] text-muted-foreground">{kind === "income" ? "Received" : "Spent"}</span>
+                <span className="text-sm font-bold tabular-nums">{rupiah(total)}</span>
+              </div>
+            </div>
+            <ul className="grid gap-3">
+              {list.map((c, i) => (
+                <li key={c.name} className={cn("receipt-row flex items-center gap-3", i < 6 && `stagger-${i + 1}`)}>
+                  <CategoryIcon category={c.name} income={kind === "income"} />
+                  <div className="grid min-w-0 flex-1 gap-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
+                        <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: colour(i) }} />
+                        <span className="truncate">{categoryLabel(c.name)}</span>
+                      </span>
+                      <span className="text-sm font-semibold whitespace-nowrap tabular-nums">{rupiah(c.amount)}</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="grow-x h-full rounded-full"
+                        style={{ width: `${Math.max((c.amount / total) * 100, 2)}%`, background: colour(i) }}
+                      />
+                    </div>
+                    <span className="text-xs text-muted-foreground">
+                      {Math.round((c.amount / total) * 100)}% · {c.count} transaction{c.count === 1 ? "" : "s"}
+                    </span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                    <div
-                      className={cn("grow-x h-full rounded-full", kind === "income" ? "bg-good" : "bg-chart-1")}
-                      style={{ width: `${Math.max((c.amount / max) * 100, 2)}%` }}
-                    />
-                  </div>
-                  <span className="text-xs text-muted-foreground">
-                    {Math.round((c.amount / total) * 100)}% · {c.count} transaction{c.count === 1 ? "" : "s"}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </CardContent>
     </Card>
   )
+}
+
+function reducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
 }
 
 // ---- transactions ----
