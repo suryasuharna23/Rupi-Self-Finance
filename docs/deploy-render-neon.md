@@ -47,6 +47,12 @@ before relying on the numbers below.
    [`render.yaml`](../render.yaml).
 3. Fill in the values Render asks for:
    - `DATABASE_URL`: the Neon connection string from step 1.
+   - `RESEND_API_KEY` and `EMAIL_FROM`: how a forgotten password is reset. Make a free
+     [Resend](https://resend.com) account, verify a domain you own, create an API key,
+     and set `EMAIL_FROM` to a sender on that domain, such as
+     `Sunrise Cash <noreply@your-domain>`. Without a key, nobody can reset a forgotten
+     password (the sign-in screen then hides *Forgot password?*). Reset links point at
+     `RENDER_EXTERNAL_URL`, or `WEB_APP_URL` if you set it.
    - `OPENAI_API_KEY`: optional. Without it the app only uses its rules and asks
      for clarification when it cannot parse a message. Sign-up is open to anyone with
      the address, so with a key set every account can spend your LLM budget (each
@@ -60,8 +66,8 @@ Render's `PORT` is read by the program itself.
 
 1. Open `https://<service>.onrender.com`, choose **Daftar**, and fill in name, email,
    password and time zone.
-2. The next screen shows a **recovery code**. Save it: there is no email, so it is the
-   only way back in if the password is forgotten. It is shown once.
+2. Sign out, choose **Forgot password?**, and check that the reset email arrives. Its
+   link opens the app to choose a new password.
 3. Send `bakso 15rb sama es teh goceng` in the chat. It should answer `Tercatat`.
    Open **Dasbor** to see the totals.
 4. Install it:
@@ -104,12 +110,14 @@ Keep dumps somewhere private: they hold people's money records. Restore with
 
 - Passwords are stored as Argon2id hashes (19 MiB, 2 passes). A password must be at least
   8 characters and not a very common one. The server never logs passwords, emails,
-  recovery codes, or what people write.
-- **The email is only a login name.** Rupi sends no email and does not check that the address
-  is real or yours. Forgetting both the password and the recovery code means the account
-  cannot be recovered. Say so to your users.
-- The recovery code (16 characters, about 79 bits) is shown once, and again after each reset;
-  each code works once. Setting a new password with it ends every login made before.
+  reset links, or what people write.
+- **The email is not verified at sign-up.** Rupi only emails it a reset link when someone asks.
+  So whoever controls the address can take the account over with a reset, and an account made
+  with a mistyped address cannot be reset. Say so to your users.
+- A reset link carries a random 256-bit token; only its SHA-256 is stored. It works once, for
+  30 minutes, and only the newest link of an account works. Setting a new password ends every
+  login made before. Asking for a link answers the same whether or not the email has an
+  account, and one address gets at most 5 links an hour.
 - Sessions are a signed `HttpOnly`, `Secure`, `SameSite=Strict` cookie that lasts 7 days.
 - Limits: per client (10 sign-in tries per 5 minutes), per account (10 per 15 minutes, from
   anywhere), 60 per 5 minutes in all, and 5 sign-ups per hour per client.
@@ -126,5 +134,5 @@ Keep dumps somewhere private: they hold people's money records. Restore with
 
 Budget status and proactive reminders arrive with Phase 3. The web app does not
 receive push notifications, and offline it shows only the app shell. There is no
-screen to change the password while signed in yet (use the recovery code), and no
+screen to change the password while signed in yet (use *Forgot password?*), and no
 email verification.

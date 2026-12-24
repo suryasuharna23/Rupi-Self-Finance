@@ -68,7 +68,12 @@ const ContentSecurityPolicy = "default-src 'none'; script-src 'self'; style-src 
 type Accounts interface {
 	Register(ctx context.Context, in account.RegisterInput) (account.Registered, error)
 	Login(ctx context.Context, email, password string) (userID string, err error)
-	Recover(ctx context.Context, email, recoveryCode, newPassword string) (account.Recovered, error)
+	// Resets says whether a forgotten password can be reset by email.
+	Resets() bool
+	// RequestReset emails a reset link, and answers nil for an unknown email too.
+	RequestReset(ctx context.Context, email string) error
+	// ResetPassword sets a new password with the token from a reset link.
+	ResetPassword(ctx context.Context, token, newPassword string) (userID string, err error)
 	// ValidAfter is the moment before which a person's sessions are refused.
 	ValidAfter(ctx context.Context, userID string) (time.Time, error)
 	// Email is the sign-in email, or "" for a person who signs in with Telegram.
@@ -149,7 +154,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/login", s.login)
 	mux.HandleFunc("POST /api/signin", s.signin)
 	mux.HandleFunc("POST /api/register", s.register)
-	mux.HandleFunc("POST /api/recover", s.recover)
+	mux.HandleFunc("POST /api/password-reset", s.requestReset)
+	mux.HandleFunc("POST /api/password-reset/confirm", s.resetPassword)
+	mux.HandleFunc("POST /api/recover", s.recoverGone)
 	mux.HandleFunc("POST /api/logout", s.logout)
 	mux.HandleFunc("GET /api/me", s.authed(s.me))
 	mux.HandleFunc("POST /api/profile", s.authed(s.updateProfile))
@@ -414,6 +421,8 @@ func accountKey(email string) string {
 
 type configResponse struct {
 	Accounts bool `json:"accounts"`
+	// Reset says a forgotten password can be reset by email.
+	Reset    bool `json:"reset"`
 	Telegram bool `json:"telegram"`
 	// Ledger says the richer dashboard is there (RUPI-507).
 	Ledger     bool                `json:"ledger"`
@@ -423,14 +432,14 @@ type configResponse struct {
 func (s *Server) config(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, configResponse{
 		Accounts: s.opts.Accounts != nil, Telegram: s.opts.TelegramLogin,
+		Reset:      s.opts.Accounts != nil && s.opts.Accounts.Resets(),
 		Ledger:     s.opts.Ledger != nil,
 		Categories: map[string][]string{"expense": parser.ExpenseCategories, "income": parser.IncomeCategories},
 	})
 }
 
-// signedIn starts a session for userID and answers with who they are. A
-// non-empty recoveryCode (a new account, a reset) is shown once.
-func (s *Server) signedIn(w http.ResponseWriter, r *http.Request, userID, recoveryCode string) {
+// signedIn starts a session for userID and answers with who they are.
+func (s *Server) signedIn(w http.ResponseWriter, r *http.Request, userID string) {
 	u, err := s.users.Get(r.Context(), userID)
 	if err != nil {
 		s.serviceError(w, r, err)
@@ -442,10 +451,7 @@ func (s *Server) signedIn(w http.ResponseWriter, r *http.Request, userID, recove
 		return
 	}
 	s.setSession(w, userID)
-	writeJSON(w, http.StatusOK, struct {
-		meJSON
-		RecoveryCode string `json:"recovery_code,omitempty"`
-	}{who, recoveryCode})
+	writeJSON(w, http.StatusOK, who)
 }
 
 // inputProblem answers a problem with what the person typed.
@@ -493,7 +499,7 @@ func (s *Server) signin(w http.ResponseWriter, r *http.Request) {
 		s.serviceError(w, r, err)
 		return
 	}
-	s.signedIn(w, r, userID, "")
+	s.signedIn(w, r, userID)
 }
 
 type registerRequest struct {
@@ -530,34 +536,63 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 		s.serviceError(w, r, err)
 		return
 	}
-	s.signedIn(w, r, got.UserID, got.RecoveryCode)
+	s.signedIn(w, r, got.UserID)
 }
 
-type recoverRequest struct {
-	Email        string `json:"email"`
-	RecoveryCode string `json:"recovery_code"`
-	NewPassword  string `json:"new_password"`
+type resetRequest struct {
+	Email string `json:"email"`
 }
 
-func (s *Server) recover(w http.ResponseWriter, r *http.Request) {
-	if s.opts.Accounts == nil {
+// requestReset emails a reset link. The answer is the same whether or not the
+// email has an account.
+func (s *Server) requestReset(w http.ResponseWriter, r *http.Request) {
+	if s.opts.Accounts == nil || !s.opts.Accounts.Resets() {
 		http.NotFound(w, r)
 		return
 	}
-	var in recoverRequest
+	var in resetRequest
 	if !readJSON(w, r, &in) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
 	defer cancel()
 	r = r.WithContext(ctx)
+	// Five links per hour for one address keeps anyone from filling an inbox.
 	if !s.allow(ctx, w, r, attempt{s.attempts, s.clientKey(r)}, attempt{s.opts.AllAttempts, "all"},
-		attempt{s.opts.AccountAttempts, accountKey(in.Email)}) {
+		attempt{s.opts.SignupAttempts, "reset:" + accountKey(in.Email)}) {
 		return
 	}
-	got, err := s.opts.Accounts.Recover(ctx, in.Email, in.RecoveryCode, in.NewPassword)
-	if errors.Is(err, account.ErrBadCredentials) {
-		writeError(w, http.StatusUnauthorized, "Wrong email or recovery code.")
+	if err := s.opts.Accounts.RequestReset(ctx, in.Email); err != nil {
+		s.log.Error("reset email failed", "err", err, "request_id", w.Header().Get("X-Request-Id"))
+		writeError(w, http.StatusServiceUnavailable, "The email could not be sent. Try again in a few minutes.")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+type resetPasswordRequest struct {
+	Token       string `json:"token"`
+	NewPassword string `json:"new_password"`
+}
+
+func (s *Server) resetPassword(w http.ResponseWriter, r *http.Request) {
+	if s.opts.Accounts == nil {
+		http.NotFound(w, r)
+		return
+	}
+	var in resetPasswordRequest
+	if !readJSON(w, r, &in) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), callTimeout)
+	defer cancel()
+	r = r.WithContext(ctx)
+	if !s.allow(ctx, w, r, attempt{s.attempts, s.clientKey(r)}, attempt{s.opts.AllAttempts, "all"}) {
+		return
+	}
+	userID, err := s.opts.Accounts.ResetPassword(ctx, in.Token, in.NewPassword)
+	if errors.Is(err, account.ErrBadResetLink) {
+		writeError(w, http.StatusUnauthorized, "This link has expired or was already used. Ask for a new one.")
 		return
 	}
 	if inputProblem(w, err) {
@@ -567,7 +602,13 @@ func (s *Server) recover(w http.ResponseWriter, r *http.Request) {
 		s.serviceError(w, r, err)
 		return
 	}
-	s.signedIn(w, r, got.UserID, got.RecoveryCode)
+	s.signedIn(w, r, userID)
+}
+
+// recoverGone answers an app opened before the update, which still offers the
+// recovery code: the code no longer exists.
+func (s *Server) recoverGone(w http.ResponseWriter, _ *http.Request) {
+	writeError(w, http.StatusGone, "Recovery codes are gone. Reload the page, then choose Forgot password? to get a reset link by email.")
 }
 
 func (s *Server) logout(w http.ResponseWriter, _ *http.Request) {

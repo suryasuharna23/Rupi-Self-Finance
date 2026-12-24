@@ -6,13 +6,22 @@ import { Chat, type ChatCommand } from "@/components/chat"
 import { Home } from "@/components/home"
 import { Profile } from "@/components/profile"
 import { Login } from "@/components/login"
-import { RecoveryCode } from "@/components/recovery-code"
 import { Toaster } from "@/components/toaster"
 import { BirdLoader, BirdScreen } from "@/components/bird-loader"
 import { Wordmark } from "@/components/wordmark"
 import { TxForm } from "@/components/tx-form"
 import { useTheme } from "@/lib/theme"
-import { ApiError, config as fetchConfig, logout, me as fetchMe, setUnauthorizedHandler, useOffline, type Config, type Me } from "@/lib/api"
+import {
+  ApiError,
+  config as fetchConfig,
+  logout,
+  me as fetchMe,
+  setUnauthorizedHandler,
+  takeResetToken,
+  useOffline,
+  type Config,
+  type Me,
+} from "@/lib/api"
 
 // The charts are the heaviest part; load them when the dashboard is first opened.
 const Dashboard = lazy(() => import("@/components/dashboard").then((m) => ({ default: m.Dashboard })))
@@ -20,13 +29,13 @@ const Insights = lazy(() => import("@/components/insights").then((m) => ({ defau
 
 type Screen = { kind: "boot" } | { kind: "login" } | { kind: "app"; me: Me } | { kind: "failed"; message: string }
 
-// The recovery code waits here until the person says they saved it, so a reload
-// before that does not lose it.
-const RECOVERY_KEY = "rupi.recovery"
+// Read once, outside React: a strict-mode double call would find the address already cleaned.
+const initialResetToken = takeResetToken()
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ kind: "boot" })
-  const [recovery, setRecovery] = useState<string | null>(() => sessionStorage.getItem(RECOVERY_KEY))
+  // Opened from a reset email: choose a new password first, signed in or not.
+  const [resetToken, setResetToken] = useState<string | null>(initialResetToken)
   const [tab, setTab] = useState("home")
   const [command, setCommand] = useState<ChatCommand | null>(null)
   const [cfg, setCfg] = useState<Config | null>(null)
@@ -36,8 +45,6 @@ export default function App() {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       sessionStorage.removeItem("rupi.chat")
-      sessionStorage.removeItem(RECOVERY_KEY)
-      setRecovery(null)
       setTab("home")
       setScreen({ kind: "login" })
     })
@@ -58,12 +65,22 @@ export default function App() {
       // clearing what is on this device is enough either way
     }
     sessionStorage.removeItem("rupi.chat")
-    sessionStorage.removeItem(RECOVERY_KEY)
-    setRecovery(null)
     setTab("home")
     setScreen({ kind: "login" })
   }
 
+  if (resetToken) {
+    return (
+      <Login
+        resetToken={resetToken}
+        onLogin={(me) => {
+          setResetToken(null)
+          setScreen({ kind: "app", me })
+        }}
+        onResetDone={() => setResetToken(null)}
+      />
+    )
+  }
   if (screen.kind === "boot") {
     return <BirdScreen label="Waking up" />
   }
@@ -76,26 +93,7 @@ export default function App() {
   }
   if (screen.kind === "login") {
     return (
-      <Login
-        onLogin={(me, code) => {
-          if (code) {
-            sessionStorage.setItem(RECOVERY_KEY, code)
-            setRecovery(code)
-          }
-          setScreen({ kind: "app", me })
-        }}
-      />
-    )
-  }
-  if (recovery) {
-    return (
-      <RecoveryCode
-        code={recovery}
-        onDone={() => {
-          sessionStorage.removeItem(RECOVERY_KEY)
-          setRecovery(null)
-        }}
-      />
+      <Login onLogin={(me) => setScreen({ kind: "app", me })} />
     )
   }
 

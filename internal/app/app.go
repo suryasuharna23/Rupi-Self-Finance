@@ -17,6 +17,7 @@ import (
 	"github.com/suryasuharna23/rupi/internal/budget"
 	"github.com/suryasuharna23/rupi/internal/config"
 	"github.com/suryasuharna23/rupi/internal/conversation"
+	"github.com/suryasuharna23/rupi/internal/mail"
 	"github.com/suryasuharna23/rupi/internal/parser"
 	"github.com/suryasuharna23/rupi/internal/report"
 	"github.com/suryasuharna23/rupi/internal/transaction"
@@ -47,6 +48,7 @@ type App struct {
 
 	db       *pgxpool.Pool
 	users    *user.Store
+	accounts *account.Service
 	attempts *web.PostgresAttempts
 }
 
@@ -74,6 +76,16 @@ func New(db *pgxpool.Pool, cfg config.Config, telegram bool) (*App, error) {
 		if accounts, err = account.NewService(account.NewStore(db)); err != nil {
 			return nil, err
 		}
+		switch {
+		case cfg.WebAppURL == "":
+			slog.Warn("no WEB_APP_URL: forgotten passwords cannot be reset by email")
+		case cfg.ResendAPIKey != "":
+			accounts.WithResets(mail.NewResend(cfg.ResendAPIKey, cfg.EmailFrom, cfg.ResendAPIURL), cfg.WebAppURL)
+		case cfg.WebInsecureCookies: // a local run: the reset link goes to the log
+			accounts.WithResets(mail.Log{}, cfg.WebAppURL)
+		default:
+			slog.Warn("no RESEND_API_KEY: forgotten passwords cannot be reset by email")
+		}
 	}
 	budgets := budget.NewStore(db)
 	// Deleting an account erases the transactions, the budget and, on the web, the login too.
@@ -94,7 +106,7 @@ func New(db *pgxpool.Pool, cfg config.Config, telegram bool) (*App, error) {
 		svc.WithLinkCodes(conversation.NewPostgresLinkCodes(db), cfg.WebAppURL)
 	}
 
-	a := &App{Service: svc, db: db, users: users}
+	a := &App{Service: svc, db: db, users: users, accounts: accounts}
 	if !webEnabled {
 		return a, nil
 	}
@@ -121,7 +133,7 @@ func New(db *pgxpool.Pool, cfg config.Config, telegram bool) (*App, error) {
 }
 
 // Purge applies the retention rules: old parser logs, accounts deleted more
-// than 30 days ago, and finished login-attempt windows. A long-running program
+// than 30 days ago, expired reset links, and finished login-attempt windows. A long-running program
 // runs it daily; a serverless one has a scheduler call it. It is safe to run
 // at any time and as often as you like.
 func (a *App) Purge(ctx context.Context) error {
@@ -139,6 +151,12 @@ func (a *App) Purge(ctx context.Context) error {
 		errs = append(errs, err)
 	} else {
 		slog.Info("purged deleted accounts", "rows", n)
+	}
+	if a.accounts != nil {
+		if _, err := a.accounts.PurgeResets(ctx); err != nil {
+			slog.Error("purge reset links failed", "err", err)
+			errs = append(errs, err)
+		}
 	}
 	if a.attempts != nil {
 		if _, err := a.attempts.Purge(ctx); err != nil {

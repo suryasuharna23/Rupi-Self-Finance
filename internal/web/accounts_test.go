@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"sync"
@@ -20,8 +21,13 @@ type fakeAccounts struct {
 	validAfter time.Time
 	now        func() time.Time
 	registered []account.RegisterInput
+	resetsTo   []string
+	noResets   bool
 	err        error
 }
+
+// goodToken is the one reset link the fake accepts, once.
+const goodToken = "tok-dina"
 
 func (f *fakeAccounts) Login(_ context.Context, email, password string) (string, error) {
 	if f.err != nil {
@@ -45,20 +51,35 @@ func (f *fakeAccounts) Register(_ context.Context, in account.RegisterInput) (ac
 	case len(in.Password) < 8:
 		return account.Registered{}, &account.InputError{Message: "The password needs at least 8 characters."}
 	}
-	return account.Registered{UserID: dinaUUID, Name: in.Name, RecoveryCode: "AAAA-BBBB-CCCC-DDDD"}, nil
+	return account.Registered{UserID: dinaUUID, Name: in.Name}, nil
 }
 
-func (f *fakeAccounts) Recover(_ context.Context, email, code, newPassword string) (account.Recovered, error) {
+func (f *fakeAccounts) Resets() bool { return !f.noResets }
+
+func (f *fakeAccounts) RequestReset(_ context.Context, email string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if email != "dina@kampus.id" || code != "AAAA-BBBB-CCCC-DDDD" {
-		return account.Recovered{}, account.ErrBadCredentials
+	if f.err != nil {
+		return f.err
+	}
+	f.resetsTo = append(f.resetsTo, email)
+	return nil
+}
+
+func (f *fakeAccounts) ResetPassword(_ context.Context, token, newPassword string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if token != goodToken || f.validAfter != (time.Time{}) {
+		return "", account.ErrBadResetLink
+	}
+	if len(newPassword) < 8 {
+		return "", &account.InputError{Message: "The password needs at least 8 characters."}
 	}
 	if f.now == nil {
 		f.now = time.Now
 	}
 	f.validAfter = f.now()
-	return account.Recovered{UserID: dinaUUID, RecoveryCode: "EEEE-FFFF-GGGG-HHHH"}, nil
+	return dinaUUID, nil
 }
 
 func (f *fakeAccounts) Email(_ context.Context, userID string) (string, error) {
@@ -164,11 +185,11 @@ func TestAnAppFromBeforeTheUpdateCanStillSignUp(t *testing.T) {
 	}
 }
 
-func TestRegisterAnswersWithTheRecoveryCodeAndStartsASession(t *testing.T) {
+func TestRegisterStartsASessionWithNoRecoveryCode(t *testing.T) {
 	fa := &fakeAccounts{}
 	r := accountsRig(t, fa)
 	w := r.do("POST", "/api/register", registerBody{Email: "baru@kampus.id", Password: "kopi susu enak", Name: "Dina", Timezone: "WIB"}, nil)
-	if w.Code != 200 || !strings.Contains(w.Body.String(), `"recovery_code":"AAAA-BBBB-CCCC-DDDD"`) {
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"name":"Dina"`) || strings.Contains(w.Body.String(), "recovery") {
 		t.Fatalf("register = %d %s", w.Code, w.Body)
 	}
 	if got := r.do("GET", "/api/me", nil, sessionCookie(t, w)); got.Code != 200 {
@@ -206,7 +227,45 @@ func TestMakingAccountsIsLimitedPerClient(t *testing.T) {
 	}
 }
 
-func TestRecoveringEndsEarlierSessions(t *testing.T) {
+func TestAResetLinkIsAskedForAndAnsweredAlikeForAnyEmail(t *testing.T) {
+	fa := &fakeAccounts{}
+	r := accountsRig(t, fa)
+	for _, email := range []string{"dina@kampus.id", "tidak.ada@kampus.id"} {
+		w := r.do("POST", "/api/password-reset", map[string]string{"email": email}, nil)
+		if w.Code != http.StatusNoContent || len(w.Result().Cookies()) != 0 {
+			t.Errorf("reset for %s = %d %s, want 204 and no cookie", email, w.Code, w.Body)
+		}
+	}
+	if len(fa.resetsTo) != 2 {
+		t.Errorf("RequestReset calls = %v", fa.resetsTo)
+	}
+}
+
+func TestResetLinksForOneEmailAreLimited(t *testing.T) {
+	fa := &fakeAccounts{}
+	r := accountsRig(t, fa) // SignupAttempts: 3 per hour
+	var codes []int
+	for range 4 {
+		codes = append(codes, r.do("POST", "/api/password-reset", map[string]string{"email": "dina@kampus.id"}, nil).Code)
+	}
+	if codes[2] != http.StatusNoContent || codes[3] != http.StatusTooManyRequests {
+		t.Errorf("four reset emails to one address = %v, want the fourth refused", codes)
+	}
+	// Another address is counted on its own.
+	if w := r.do("POST", "/api/password-reset", map[string]string{"email": "lain@kampus.id"}, nil); w.Code != http.StatusNoContent {
+		t.Errorf("reset for another email = %d", w.Code)
+	}
+}
+
+func TestAResetEmailThatCannotBeSentSaysSo(t *testing.T) {
+	r := accountsRig(t, &fakeAccounts{err: errors.New("resend: 403")})
+	w := r.do("POST", "/api/password-reset", map[string]string{"email": "dina@kampus.id"}, nil)
+	if w.Code != http.StatusServiceUnavailable || !strings.Contains(w.Body.String(), "could not be sent") {
+		t.Errorf("reset with a broken mailer = %d %s", w.Code, w.Body)
+	}
+}
+
+func TestResettingEndsEarlierSessions(t *testing.T) {
 	fa := &fakeAccounts{}
 	r := accountsRig(t, fa)
 	fa.now = func() time.Time { return r.now }
@@ -216,15 +275,18 @@ func TestRecoveringEndsEarlierSessions(t *testing.T) {
 	}
 	r.now = r.now.Add(time.Minute)
 
-	if w := r.do("POST", "/api/recover", map[string]string{"email": "dina@kampus.id", "recovery_code": "wrong", "new_password": "sandi yang baru"}, nil); w.Code != http.StatusUnauthorized {
-		t.Fatalf("recover with a wrong code = %d, want 401", w.Code)
+	if w := r.do("POST", "/api/password-reset/confirm", map[string]string{"token": "wrong", "new_password": "sandi yang baru"}, nil); w.Code != http.StatusUnauthorized {
+		t.Fatalf("reset with a wrong link = %d, want 401", w.Code)
+	}
+	if w := r.do("POST", "/api/password-reset/confirm", map[string]string{"token": goodToken, "new_password": "x"}, nil); w.Code != http.StatusBadRequest {
+		t.Fatalf("reset with a weak password = %d, want 400", w.Code)
 	}
 	if got := r.do("GET", "/api/me", nil, old); got.Code != 200 {
-		t.Errorf("a failed recovery ended the session: %d", got.Code)
+		t.Errorf("a failed reset ended the session: %d", got.Code)
 	}
-	w := r.do("POST", "/api/recover", map[string]string{"email": "dina@kampus.id", "recovery_code": "AAAA-BBBB-CCCC-DDDD", "new_password": "sandi yang baru"}, nil)
-	if w.Code != 200 || !strings.Contains(w.Body.String(), "EEEE-FFFF-GGGG-HHHH") {
-		t.Fatalf("recover = %d %s", w.Code, w.Body)
+	w := r.do("POST", "/api/password-reset/confirm", map[string]string{"token": goodToken, "new_password": "sandi yang baru"}, nil)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"name":"Dina"`) {
+		t.Fatalf("reset = %d %s", w.Code, w.Body)
 	}
 	fresh := sessionCookie(t, w)
 	if got := r.do("GET", "/api/me", nil, old); got.Code != http.StatusUnauthorized {
@@ -233,11 +295,32 @@ func TestRecoveringEndsEarlierSessions(t *testing.T) {
 	if got := r.do("GET", "/api/me", nil, fresh); got.Code != 200 {
 		t.Errorf("the session from the reset = %d, want 200", got.Code)
 	}
+	if w := r.do("POST", "/api/password-reset/confirm", map[string]string{"token": goodToken, "new_password": "sandi ketiga ya"}, nil); w.Code != http.StatusUnauthorized {
+		t.Errorf("the used link = %d, want 401", w.Code)
+	}
+}
+
+func TestAnAppFromBeforeTheUpdateIsToldRecoveryCodesAreGone(t *testing.T) {
+	r := accountsRig(t, &fakeAccounts{})
+	w := r.do("POST", "/api/recover", map[string]string{"email": "dina@kampus.id", "recovery_code": "AAAA-BBBB-CCCC-DDDD", "new_password": "sandi yang baru"}, nil)
+	if w.Code != http.StatusGone || !strings.Contains(w.Body.String(), "Forgot password?") {
+		t.Errorf("old recover = %d %s", w.Code, w.Body)
+	}
+}
+
+func TestNoResetWithoutAMailer(t *testing.T) {
+	r := accountsRig(t, &fakeAccounts{noResets: true})
+	if w := r.do("POST", "/api/password-reset", map[string]string{"email": "dina@kampus.id"}, nil); w.Code != http.StatusNotFound {
+		t.Errorf("reset with no mailer = %d, want 404", w.Code)
+	}
+	if w := r.do("GET", "/api/config", nil, nil); !strings.Contains(w.Body.String(), `"reset":false`) {
+		t.Errorf("config = %s", w.Body)
+	}
 }
 
 func TestAccountRoutesDoNotExistWithoutAccounts(t *testing.T) {
 	r := newRig(t)
-	for _, path := range []string{"/api/signin", "/api/register", "/api/recover"} {
+	for _, path := range []string{"/api/signin", "/api/register", "/api/password-reset", "/api/password-reset/confirm"} {
 		if w := r.do("POST", path, map[string]string{}, nil); w.Code != http.StatusNotFound {
 			t.Errorf("POST %s = %d, want 404", path, w.Code)
 		}
@@ -251,7 +334,7 @@ func TestAccountRoutesDoNotExistWithoutAccounts(t *testing.T) {
 func TestConfigTellsTheLoginPageWhatToOffer(t *testing.T) {
 	r := accountsRig(t, &fakeAccounts{}, func(o *Options) { o.TelegramLogin = true })
 	w := r.do("GET", "/api/config", nil, nil)
-	for _, want := range []string{`"accounts":true`, `"telegram":true`} {
+	for _, want := range []string{`"accounts":true`, `"reset":true`, `"telegram":true`} {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Errorf("config = %s, lacks %s", w.Body, want)
 		}
@@ -262,12 +345,13 @@ func TestPasswordsAndEmailsAreNeverLogged(t *testing.T) {
 	r := accountsRig(t, &fakeAccounts{})
 	r.do("POST", "/api/signin", signinBody{"dina@kampus.id", "kopi susu enak"}, nil)
 	r.do("POST", "/api/register", registerBody{Email: "rahasia.email@kampus.id", Password: "sandi-sangat-rahasia", Name: "Nama Rahasia", Timezone: "WIB"}, nil)
-	r.do("POST", "/api/recover", map[string]string{"email": "dina@kampus.id", "recovery_code": "AAAA-BBBB-CCCC-DDDD", "new_password": "sandi-baru-rahasia"}, nil)
+	r.do("POST", "/api/password-reset", map[string]string{"email": "dina@kampus.id"}, nil)
+	r.do("POST", "/api/password-reset/confirm", map[string]string{"token": goodToken, "new_password": "sandi-baru-rahasia"}, nil)
 	logs := r.logs.String()
 	if !strings.Contains(logs, "path=/api/signin") {
 		t.Fatalf("requests are not logged:\n%s", logs)
 	}
-	for _, secret := range []string{"kopi susu enak", "sandi-sangat-rahasia", "sandi-baru-rahasia", "rahasia.email", "Nama Rahasia", "AAAA-BBBB", "dina@kampus.id"} {
+	for _, secret := range []string{"kopi susu enak", "sandi-sangat-rahasia", "sandi-baru-rahasia", "rahasia.email", "Nama Rahasia", goodToken, "dina@kampus.id"} {
 		if strings.Contains(logs, secret) {
 			t.Errorf("logs contain %q:\n%s", secret, logs)
 		}

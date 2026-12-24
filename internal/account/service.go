@@ -2,8 +2,8 @@ package account
 
 import (
 	"context"
-	"crypto/subtle"
 	"errors"
+	"fmt"
 	"net/mail"
 	"strings"
 	"time"
@@ -18,11 +18,20 @@ type InputError struct{ Message string }
 func (e *InputError) Error() string { return e.Message }
 
 var (
-	// ErrBadCredentials covers a wrong password, an unknown email, and a wrong
-	// recovery code alike, so an answer never says which email has an account.
+	// ErrBadCredentials covers a wrong password and an unknown email alike, so
+	// an answer never says which email has an account.
 	ErrBadCredentials = errors.New("email or password is not right")
-	ErrEmailTaken     = &InputError{"This email already has an account. Sign in, or use your recovery code if you forgot the password."}
+	ErrEmailTaken     = &InputError{"This email already has an account. Sign in, or choose Forgot password? to get a reset link."}
+	// ErrBadResetLink is a reset link that is wrong, used, or older than ResetTTL.
+	ErrBadResetLink = errors.New("the reset link does not work")
+	// ErrResetsOff means no email can be sent, so there is no reset.
+	ErrResetsOff = errors.New("password reset by email is not set up")
 )
+
+// Mailer sends one plain-text email.
+type Mailer interface {
+	Send(ctx context.Context, to, subject, text string) error
+}
 
 const (
 	MinPasswordLength = 8
@@ -56,6 +65,9 @@ type Service struct {
 	store  *Store
 	hasher *hasher
 	now    func() time.Time
+	// mailer and appURL send reset links; without them there is no reset.
+	mailer Mailer
+	appURL string
 	// dummy is a real hash, checked when the email is unknown, so an unknown
 	// email takes as long to refuse as a known one with a wrong password.
 	dummy string
@@ -72,12 +84,23 @@ func NewService(store *Store) (*Service, error) {
 	return s, nil
 }
 
+// WithResets turns on password reset by email. appURL is where people open
+// the app, such as https://rupi.example.com: links point there, never at the
+// address a request came in on, which a caller could choose.
+func (s *Service) WithResets(mailer Mailer, appURL string) *Service {
+	s.mailer, s.appURL = mailer, strings.TrimRight(appURL, "/")
+	return s
+}
+
+// Resets says whether a forgotten password can be reset by email.
+func (s *Service) Resets() bool { return s.mailer != nil && s.appURL != "" }
+
 type RegisterInput struct {
 	Email, Password, Name, Timezone string
 }
 
 type Registered struct {
-	UserID, Name, Timezone, RecoveryCode string
+	UserID, Name, Timezone string
 }
 
 func (s *Service) Register(ctx context.Context, in RegisterInput) (Registered, error) {
@@ -100,18 +123,14 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (Registered, e
 	if err != nil {
 		return Registered{}, err
 	}
-	code, err := newRecoveryCode()
-	if err != nil {
-		return Registered{}, err
-	}
-	userID, err := s.store.create(ctx, email, hash, hashRecoveryCode(code), name, zone)
+	userID, err := s.store.create(ctx, email, hash, name, zone)
 	if errors.Is(err, errEmailTaken) {
 		return Registered{}, ErrEmailTaken
 	}
 	if err != nil {
 		return Registered{}, err
 	}
-	return Registered{UserID: userID, Name: name, Timezone: zone, RecoveryCode: FormatRecoveryCode(code)}, nil
+	return Registered{UserID: userID, Name: name, Timezone: zone}, nil
 }
 
 // Login returns the user id when the email and password match.
@@ -138,45 +157,82 @@ func (s *Service) Login(ctx context.Context, email, password string) (string, er
 	return acc.UserID, nil
 }
 
-type Recovered struct {
-	UserID, RecoveryCode string
-}
-
-// Recover sets a new password for someone who has the recovery code, and gives
-// a new recovery code: each one works once. Logins made before are ended.
-func (s *Service) Recover(ctx context.Context, email, recoveryCode, newPassword string) (Recovered, error) {
+// RequestReset emails a reset link to the account of email. It answers nil
+// for an email with no account too, so the answer never says which have one.
+func (s *Service) RequestReset(ctx context.Context, email string) error {
+	if !s.Resets() {
+		return ErrResetsOff
+	}
 	email = strings.ToLower(strings.TrimSpace(email))
-	if err := checkPassword(newPassword, email); err != nil {
-		return Recovered{}, err
+	if email == "" || len(email) > maxEmailLength {
+		return nil
 	}
 	acc, err := s.store.byEmail(ctx, email)
 	if errors.Is(err, errNoAccount) {
-		s.hasher.Verify(ctx, newPassword, s.dummy)
-		return Recovered{}, ErrBadCredentials
+		return nil
 	}
 	if err != nil {
-		return Recovered{}, err
+		return err
 	}
-	given := normalizeRecoveryCode(recoveryCode)
-	if given == "" || subtle.ConstantTimeCompare(hashRecoveryCode(given), acc.RecoveryHash) != 1 {
-		return Recovered{}, ErrBadCredentials
+	token, err := newResetToken()
+	if err != nil {
+		return err
+	}
+	if err := s.store.saveReset(ctx, acc.UserID, hashResetToken(token), s.now().Add(ResetTTL)); err != nil {
+		return err
+	}
+	// The token is after #, so it never reaches a server log or a Referer header.
+	link := s.appURL + "/#reset=" + token
+	text := fmt.Sprintf(`Hi,
+
+Someone asked to reset the password of your Sunrise Cash account. To choose a new password, open this link within %d minutes:
+
+%s
+
+The link works once. Every device signed in to your account is signed out when the password changes.
+
+If you did not ask for this, ignore this email: your password stays as it is.
+
+Sunrise Cash
+`, int(ResetTTL.Minutes()), link)
+	return s.mailer.Send(ctx, email, "Reset your Sunrise Cash password", text)
+}
+
+// ResetPassword sets a new password with the token from a reset link, and
+// returns who it belongs to. Logins made before are ended.
+func (s *Service) ResetPassword(ctx context.Context, token, newPassword string) (string, error) {
+	tokenHash := hashResetToken(strings.TrimSpace(token))
+	if tokenHash == nil {
+		return "", ErrBadResetLink
+	}
+	userID, email, err := s.store.resetOwner(ctx, tokenHash, s.now())
+	if errors.Is(err, errNoAccount) {
+		return "", ErrBadResetLink
+	}
+	if err != nil {
+		return "", err
+	}
+	// A password that is not good enough leaves the link working, to try another.
+	if err := checkPassword(newPassword, email); err != nil {
+		return "", err
 	}
 	hash, err := s.hasher.Hash(ctx, newPassword)
 	if err != nil {
-		return Recovered{}, err
+		return "", err
 	}
-	next, err := newRecoveryCode()
+	used, err := s.store.useReset(ctx, tokenHash, userID, hash, s.now())
 	if err != nil {
-		return Recovered{}, err
+		return "", err
 	}
-	changed, err := s.store.replacePassword(ctx, acc.UserID, hash, acc.RecoveryHash, hashRecoveryCode(next), s.now())
-	if err != nil {
-		return Recovered{}, err
+	if !used { // another request used this link first
+		return "", ErrBadResetLink
 	}
-	if !changed { // another request used this code first
-		return Recovered{}, ErrBadCredentials
-	}
-	return Recovered{UserID: acc.UserID, RecoveryCode: FormatRecoveryCode(next)}, nil
+	return userID, nil
+}
+
+// PurgeResets deletes reset links that no longer work.
+func (s *Service) PurgeResets(ctx context.Context) (int64, error) {
+	return s.store.PurgeResets(ctx, s.now())
 }
 
 // ValidAfter tells the web app which sessions to refuse (see Store.ValidAfter).

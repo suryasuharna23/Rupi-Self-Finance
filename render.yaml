@@ -21,6 +21,10 @@ services:
         value: "true"
       - key: OPENAI_API_KEY # optional: without it the app only uses its rules
         sync: false
+      - key: RESEND_API_KEY # emails password reset links; without it there is no reset
+        sync: false
+      - key: EMAIL_FROM # the sender, e.g. Sunrise Cash <noreply@your-domain>, verified in Resend
+        sync: false
       - key: LOG_LEVEL
         value: info
       # The Telegram bot is optional. To add it, set TELEGRAM_BOT_TOKEN,

@@ -56,38 +56,29 @@ func TestHashingWaitsForASlotAndGivesUpWithTheRequest(t *testing.T) {
 	}
 }
 
-func TestRecoveryCodes(t *testing.T) {
+func TestResetTokens(t *testing.T) {
 	seen := map[string]bool{}
 	for range 200 {
-		code, err := newRecoveryCode()
+		token, err := newResetToken()
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(code) != recoveryLength || strings.Trim(code, recoveryAlphabet) != "" {
-			t.Fatalf("code %q is not 16 characters of the alphabet", code)
+		if len(token) != resetTokenLength || hashResetToken(token) == nil {
+			t.Fatalf("token %q is not a usable token", token)
 		}
-		if seen[code] {
-			t.Fatalf("code %q repeated", code)
+		if seen[token] {
+			t.Fatalf("token %q repeated", token)
 		}
-		seen[code] = true
-		shown := FormatRecoveryCode(code)
-		if len(shown) != 19 || strings.Count(shown, "-") != 3 {
-			t.Fatalf("FormatRecoveryCode = %q", shown)
-		}
-		// People type it in any case, with or without the dashes and with spaces.
-		for _, typed := range []string{shown, strings.ToLower(shown), strings.ReplaceAll(shown, "-", " "), " " + code + " "} {
-			if got := normalizeRecoveryCode(typed); got != code {
-				t.Fatalf("normalizeRecoveryCode(%q) = %q, want %q", typed, got, code)
-			}
+		seen[token] = true
+	}
+	for _, bad := range []string{"", "short", strings.Repeat("A", resetTokenLength+1), strings.Repeat("!", resetTokenLength), "' OR 1=1 --"} {
+		if hashResetToken(bad) != nil {
+			t.Errorf("hashResetToken(%q) accepted it", bad)
 		}
 	}
-	for _, bad := range []string{"", "ABCD", "ABCD-EFGH-JKMN-PQR0", "ABCD-EFGH-JKMN-PQRSX", "' OR 1=1 --"} {
-		if got := normalizeRecoveryCode(bad); got != "" {
-			t.Errorf("normalizeRecoveryCode(%q) = %q, want nothing", bad, got)
-		}
-	}
-	if string(hashRecoveryCode("A")) == string(hashRecoveryCode("B")) {
-		t.Error("different codes hash alike")
+	a, b := strings.Repeat("A", resetTokenLength), strings.Repeat("B", resetTokenLength)
+	if string(hashResetToken(a)) == string(hashResetToken(b)) {
+		t.Error("different tokens hash alike")
 	}
 }
 

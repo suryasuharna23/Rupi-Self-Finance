@@ -23,6 +23,7 @@ import (
 
 	"github.com/suryasuharna23/rupi/internal/account"
 	"github.com/suryasuharna23/rupi/internal/conversation"
+	"github.com/suryasuharna23/rupi/internal/mail"
 	"github.com/suryasuharna23/rupi/internal/parser"
 	"github.com/suryasuharna23/rupi/internal/report"
 	"github.com/suryasuharna23/rupi/internal/storage"
@@ -73,7 +74,39 @@ type harness struct {
 	tg      *fakeTelegram
 	webhook *httptest.Server
 	web     *httptest.Server // the web app, as cmd/rupi serves it
+	mail    *fakeResend
 	nextID  int64
+}
+
+// fakeResend stands in for Resend's API and keeps every email it is sent.
+type fakeResend struct {
+	mu   sync.Mutex
+	sent []map[string]any
+}
+
+func (f *fakeResend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	var got map[string]any
+	if r.Header.Get("Authorization") != "Bearer re_test" || json.NewDecoder(r.Body).Decode(&got) != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+	f.mu.Lock()
+	f.sent = append(f.sent, got)
+	f.mu.Unlock()
+	w.Write([]byte(`{"id":"e2e"}`))
+}
+
+// last is the text of the last email sent to address, or "".
+func (f *fakeResend) last(address string) string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for i := len(f.sent) - 1; i >= 0; i-- {
+		if to, _ := f.sent[i]["to"].([]any); len(to) == 1 && to[0] == address {
+			text, _ := f.sent[i]["text"].(string)
+			return text
+		}
+	}
+	return ""
 }
 
 func setup(t *testing.T) *harness {
@@ -104,6 +137,10 @@ func setup(t *testing.T) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
+	resend := &fakeResend{}
+	resendServer := httptest.NewServer(resend)
+	t.Cleanup(resendServer.Close)
+	accounts.WithResets(mail.NewResend("re_test", "Sunrise Cash <noreply@rupi.example>", resendServer.URL), "https://rupi.example")
 	erase := user.EraserFunc(func(ctx context.Context, userID string) error {
 		if err := txs.DeleteAllForUser(ctx, userID); err != nil {
 			return err
@@ -128,7 +165,7 @@ func setup(t *testing.T) *harness {
 	webServer := httptest.NewServer(app.Handler())
 	t.Cleanup(webServer.Close)
 
-	return &harness{t: t, db: db, tg: tg, webhook: webhook, web: webServer, nextID: time.Now().UnixNano() % 1e12}
+	return &harness{t: t, db: db, tg: tg, webhook: webhook, web: webServer, mail: resend, nextID: time.Now().UnixNano() % 1e12}
 }
 
 // newUser returns a unique Telegram ID so the test can re-run without resetting the database.

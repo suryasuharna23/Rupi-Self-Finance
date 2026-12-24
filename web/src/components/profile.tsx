@@ -106,12 +106,12 @@ export function Profile({ me, onChange, onLogout, onCommand }: Props) {
           </ul>
         </Row>
         {me.email && (
-          <Row icon={KeyRound} title="Password & recovery code" hint="How to change your password">
+          <Row icon={KeyRound} title="Password" hint="How to change your password">
             <p>
-              Sign out, then choose <span className="font-medium text-foreground">Forgot password?</span> on the sign-in screen. Enter
-              your email, your recovery code and a new password. You get a new recovery code, and every other device is signed out.
+              Sign out, then choose <span className="font-medium text-foreground">Forgot password?</span> on the sign-in screen. Sunrise
+              Cash emails a link to <span className="font-medium text-foreground">{me.email}</span>; open it within 30 minutes and
+              choose a new password. Every other device is signed out.
             </p>
-            <p>Sunrise Cash never sends email, so keep your recovery code safe.</p>
           </Row>
         )}
         <Row icon={ShieldCheck} title="Privacy" hint="What Sunrise Cash keeps">
