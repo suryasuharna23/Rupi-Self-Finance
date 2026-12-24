@@ -5,6 +5,7 @@ import {
   CalendarCheck,
   ChevronLeft,
   ChevronRight,
+  BarChart3,
   Clock,
   Crown,
   Download,
@@ -15,6 +16,8 @@ import {
   List,
   PieChart,
   PiggyBank,
+  ReceiptText,
+  Scale,
   Search,
   Sparkles,
   Target,
@@ -30,6 +33,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { CategoryIcon } from "@/components/category-icon"
 import { PeriodChart } from "@/components/period-chart"
 import { Money } from "@/components/count-up"
+import { Orb, type OrbTone } from "@/components/orb"
 import { Segmented } from "@/components/segmented"
 import { TxForm } from "@/components/tx-form"
 import { TxTable } from "@/components/tx-table"
@@ -235,9 +239,11 @@ function Overview({ categories, onRecord, onAdd }: Props) {
             <Empty data={shown} onRecord={onRecord} onAdd={onAdd} />
           ) : (
             <>
-              <Card className="rise rise-2 gap-3">
+              <Card className="action-amber rise rise-2 gap-3">
                 <CardHeader className="flex flex-row items-baseline justify-between gap-2">
-                  <CardTitle>Spending pace</CardTitle>
+                  <CardTitle className="flex items-center gap-2.5">
+                    <Orb icon={BarChart3} tone="sun" small /> Spending pace
+                  </CardTitle>
                   <span className="text-xs text-muted-foreground tabular-nums">
                     {shown.span === "day" ? "Per hour" : "Per day"}
                   </span>
@@ -350,15 +356,17 @@ function Totals({ data }: { data: Report }) {
           <Change now={data.expense} before={data.prev_expense} name={name} lowerIsGood onHero />
         </span>
       </div>
-      <Card size="sm" className="lift glow-good chip-in stagger-2">
+      <Card size="sm" className="action-green lift chip-in stagger-2">
         <CardContent className="grid gap-1">
+          <Orb icon={ArrowDownRight} tone="green" small className="mb-1.5" />
           <span className="text-xs text-muted-foreground">Received</span>
           <Money value={data.income} className="text-lg font-semibold tabular-nums" />
           <Change now={data.income} before={data.prev_income} name={name} />
         </CardContent>
       </Card>
-      <Card size="sm" className="lift glow-card chip-in stagger-3">
+      <Card size="sm" className="action-violet lift chip-in stagger-3">
         <CardContent className="grid gap-1">
+          <Orb icon={Scale} tone="violet" small className="mb-1.5" />
           <span className="text-xs text-muted-foreground">Balance</span>
           <Money value={net} sign className={cn("text-lg font-semibold tabular-nums", net > 0 && "text-good")} />
           <span className="text-xs text-muted-foreground">
@@ -438,15 +446,13 @@ function BudgetCard({ data, onSaved }: { data: Report; onSaved: () => void }) {
 
   if (data.budget === 0) {
     return (
-      <Card className="rise rise-1 border-dashed">
+      <Card className="action-green rise rise-1">
         <CardContent className="grid gap-3">
           {editing ? (
             form
           ) : (
             <div className="flex items-center gap-3">
-              <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-                <Target className="size-5" />
-              </span>
+              <Orb icon={Target} tone="green" />
               <div className="grid flex-1">
                 <span className="text-sm font-medium">Set a monthly budget</span>
                 <span className="text-xs text-muted-foreground">See how much you can still spend each day.</span>
@@ -474,14 +480,19 @@ function BudgetCard({ data, onSaved }: { data: Report; onSaved: () => void }) {
   const daysLeft = totalDays - elapsed + 1
   const projected = data.span === "month" && current ? Math.round((spent / Math.max(elapsed, 1)) * monthDays) : 0
   const pace = data.span === "month" && current && !over && projected > limit
-  const tone = over ? "bg-destructive" : pace || share > 0.85 ? "bg-amber-500" : "bg-good"
+  const budgetTone: OrbTone = over ? "red" : pace || share > 0.85 ? "amber" : "green"
+  const tone = {
+    red: "bg-gradient-to-r from-rose-500 to-red-600",
+    amber: "bg-gradient-to-r from-amber-400 to-orange-500",
+    green: "bg-gradient-to-r from-emerald-400 to-green-600",
+  }[budgetTone as "red" | "amber" | "green"]
 
   return (
-    <Card className="rise rise-1">
+    <Card className={cn("rise rise-1", `action-${budgetTone}`)}>
       <CardHeader className="flex flex-row items-start justify-between gap-2">
         <div className="grid gap-1">
-          <CardTitle className="flex items-center gap-2">
-            <PiggyBank className="size-4 text-primary" aria-hidden /> Budget
+          <CardTitle className="flex items-center gap-2.5">
+            <Orb icon={PiggyBank} tone={budgetTone} small /> Budget
           </CardTitle>
           <CardDescription>
             {data.span === "month" ? `${rupiah(limit)} this month` : `${rupiah(limit)} for this ${data.span} (from ${rupiah(data.budget)} a month)`}
@@ -507,7 +518,7 @@ function BudgetCard({ data, onSaved }: { data: Report; onSaved: () => void }) {
         ) : (
           <>
             <div
-              className="h-3 overflow-hidden rounded-full bg-muted"
+              className="h-2.5 overflow-hidden rounded-full bg-muted"
               role="progressbar"
               aria-label="Budget used"
               aria-valuemin={0}
@@ -525,7 +536,7 @@ function BudgetCard({ data, onSaved }: { data: Report; onSaved: () => void }) {
               </span>
             </div>
             {current && !over && data.span !== "day" && daysLeft > 0 && (
-              <p className="flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-sm">
+              <p className="flex items-center gap-2 rounded-xl bg-muted/70 px-3 py-2 text-sm">
                 <Wallet className="size-4 shrink-0 text-primary" aria-hidden />
                 <span>
                   You can spend <span className="font-semibold tabular-nums">{rupiah(Math.floor(left / daysLeft))}</span> a day for the
@@ -551,6 +562,16 @@ function BudgetCard({ data, onSaved }: { data: Report; onSaved: () => void }) {
 // ---- highlights ----
 
 type Highlight = { icon: LucideIcon; text: React.ReactNode }
+
+// Each kind of highlight keeps its own colour.
+function highlightTone(icon: LucideIcon): OrbTone {
+  if (icon === TrendingDown || icon === CalendarCheck || icon === PiggyBank) return "green"
+  if (icon === TrendingUp) return "red"
+  if (icon === Crown) return "amber"
+  if (icon === Clock) return "violet"
+  if (icon === Wallet) return "sky"
+  return "rose"
+}
 
 const WEEKDAYS = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"]
 
@@ -647,19 +668,17 @@ function Highlights({ data }: { data: Report }) {
   const list = highlights(data)
   if (list.length === 0) return null
   return (
-    <Card className="rise rise-3">
+    <Card className="action-rose rise rise-3">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Sparkles className="size-4 text-primary" aria-hidden /> Highlights
+        <CardTitle className="flex items-center gap-2.5">
+          <Orb icon={Sparkles} tone="rose" small /> Highlights
         </CardTitle>
       </CardHeader>
       <CardContent>
         <ul className="grid gap-3">
           {list.map((h, i) => (
             <li key={i} className="rise flex gap-3 text-sm leading-relaxed text-muted-foreground" style={{ animationDelay: `${120 + i * 60}ms` }}>
-              <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary/15 to-chart-2/15 text-primary">
-                <h.icon className="size-4" />
-              </span>
+              <Orb icon={h.icon} tone={highlightTone(h.icon)} small />
               <span className="pt-1">{h.text}</span>
             </li>
           ))}
@@ -689,7 +708,9 @@ function Categories({ data }: { data: Report }) {
   return (
     <Card className="rise rise-3">
       <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle>By category</CardTitle>
+        <CardTitle className="flex items-center gap-2.5">
+          <Orb icon={PieChart} tone="violet" small /> By category
+        </CardTitle>
         <Segmented
           label="Kind"
           size="sm"
@@ -776,7 +797,9 @@ function Transactions({ data, onEdit }: { data: Report; onEdit: (t: Tx) => void 
   return (
     <Card className="rise rise-4">
       <CardHeader>
-        <CardTitle>Transactions</CardTitle>
+        <CardTitle className="flex items-center gap-2.5">
+          <Orb icon={ReceiptText} tone="sun" small /> Transactions
+        </CardTitle>
         <CardDescription>Tap one to fix or delete it.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3">
@@ -894,7 +917,7 @@ function Empty({ data, onRecord, onAdd }: { data: Report; onRecord: () => void; 
   return (
     <Card className="rise rise-2">
       <CardContent className="grid justify-items-center gap-3 py-6 text-center">
-        <span aria-hidden className="pop-in grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
+        <span aria-hidden className="pop-in grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-orange-500 to-rose-600 text-white shadow-lg shadow-orange-600/30">
           <Sparkles className="size-7" />
         </span>
         <div className="grid gap-1">
@@ -919,12 +942,10 @@ function Empty({ data, onRecord, onAdd }: { data: Report; onRecord: () => void; 
 function ExportCard({ data }: { data: Report }) {
   const year = data.today.slice(0, 4)
   return (
-    <Card size="sm" className="rise rise-4">
+    <Card size="sm" className="action-sky rise rise-4">
       <CardContent className="grid gap-3">
         <div className="flex items-center gap-3">
-          <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted">
-            <Download className="size-5" />
-          </span>
+          <Orb icon={Download} tone="sky" />
           <div className="grid flex-1">
             <span className="text-sm font-medium">Export to a spreadsheet</span>
             <span className="text-xs text-muted-foreground">A CSV file that opens in Excel or Google Sheets.</span>
